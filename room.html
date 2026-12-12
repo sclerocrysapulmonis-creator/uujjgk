@@ -29,13 +29,13 @@
   .bar .fill { height: 100%; }
   .bar.off { opacity: 0.45; }
   #hpnum { width: auto !important; font-size: 10px !important; color: #E6E1D6 !important; }
-  #online { right: 12px; top: 128px; min-width: 200px; display: flex; flex-direction: column; gap: 4px; }
+  #online { right: 12px; top: 142px; min-width: 200px; display: flex; flex-direction: column; gap: 4px; }
   #online .row { display: flex; align-items: center; gap: 8px; }
   #online .dot { width: 8px; height: 8px; border-radius: 50%; background: #7BC47F; flex-shrink: 0; }
   #online .me { color: #fff; font-weight: 600; }
   #hint { left: 50%; bottom: 12px; transform: translateX(-50%); color: #BDB7AA; white-space: nowrap; }
   #hint kbd { border: 1px solid #5A5852; padding: 0 5px; font-family: inherit; color: #E6E1D6; }
-  #leave { position: fixed; left: 12px; top: 92px; height: 32px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 1px; padding: 0 12px; cursor: pointer; }
+  #leave { position: fixed; left: 12px; top: 106px; height: 32px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 1px; padding: 0 12px; cursor: pointer; }
   #leave:hover, #leave:focus-visible { color: #fff; border-color: #fff; outline: none; }
   #net { right: 12px; bottom: 12px; color: #A9A396; }
   #net.bad { color: #F0B04A; border-color: #8A6A2A; }
@@ -47,7 +47,14 @@
   #runbtn.on { background: #C8101A; border-color: #C8101A; }
   #punchbtn { position: fixed; right: 132px; bottom: 34px; width: 104px; height: 104px; border-radius: 50%; background: rgba(200,16,26,0.75); border: 2px solid #C8101A; color: #fff; font-family: inherit; font-weight: 600; letter-spacing: 1px; display: none; }
   #runbtn { bottom: 150px; right: 40px; width: 76px; height: 76px; }
-  body.touch #stick, body.touch #runbtn, body.touch #punchbtn { display: block; }
+  body.touch #stick, body.touch #runbtn, body.touch #punchbtn, body.touch #weaponbtn { display: block; }
+  #healbtn { position: fixed; right: 250px; bottom: 40px; width: 80px; height: 80px; border-radius: 50%; background: rgba(60,140,80,0.8); border: 2px solid #5FBF77; color: #fff; font-family: inherit; font-weight: 600; display: none; }
+  body.touch.medic #healbtn { display: block; }
+  #weaponbtn { position: fixed; right: 40px; bottom: 240px; width: 64px; height: 64px; border-radius: 50%; background: rgba(10,10,10,0.5); border: 2px solid rgba(230,225,214,0.5); color: #E6E1D6; font-family: inherit; font-size: 10px; font-weight: 600; display: none; }
+  #weaponbtn.on { border-color: #E0A93A; color: #F3D9A0; }
+  #ffbtn { position: fixed; left: 12px; top: 146px; height: 30px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: 1px; padding: 0 10px; cursor: pointer; }
+  #ffbtn.on { border-color: #C8101A; color: #FF8A80; }
+  #ffbtn:disabled { cursor: default; opacity: 0.8; }
   #respawn { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); height: 52px; padding: 0 28px; background: #C8101A; border: none; color: #fff; font-family: inherit; font-size: 16px; font-weight: 600; letter-spacing: 2px; cursor: pointer; z-index: 5; }
   #youdied { position: fixed; left: 50%; top: 24%; transform: translate(-50%, -50%); font-size: 44px; font-weight: 600; letter-spacing: 8px; color: #C8101A; text-shadow: 0 2px 0 #000; pointer-events: none; z-index: 5; }
   body.touch #hint { display: none; }
@@ -61,25 +68,29 @@
 <body>
 <canvas id="c"></canvas>
 
-<div class="panel" id="info"><b>TEST ROOM · <span id="code" style="color:#E6E1D6"></span></b><span>Hotel lobby · no zombies yet</span><span id="speed"></span></div>
+<div class="panel" id="info"><b>TEST ROOM · <span id="code" style="color:#E6E1D6"></span></b><span>Hotel lobby · 4 zombies</span><span id="speed"></span><span id="weapon"></span></div>
+<button id="ffbtn" aria-pressed="false">Friendly fire: OFF</button>
 <button id="leave">← LOBBY</button>
 <section class="panel" id="card" aria-label="Your survivor">
   <div id="portrait" role="img" aria-label="Portrait"></div>
   <div class="who">
     <div class="top"><span class="cname" id="cname">—</span><span class="pname" id="pname"></span></div>
     <div class="bar"><span>HEALTH</span><div class="track"><div class="fill" id="hpfill" style="background:#C8101A;width:100%"></div></div><span id="hpnum"></span></div>
+    <div class="bar"><span>STAMINA</span><div class="track"><div class="fill" id="stfill" style="background:#5FBF77;width:100%"></div></div></div>
     <div class="bar off" title="Not active yet"><span>HUNGER</span><div class="track"><div class="fill" style="background:#E8C547;width:100%"></div></div></div>
     <div class="bar off" title="Not active yet"><span>THIRST</span><div class="track"><div class="fill" style="background:#6FB3E8;width:100%"></div></div></div>
     <div class="bar off" title="Not active yet"><span>ENERGY</span><div class="track"><div class="fill" style="background:#8E7CF0;width:100%"></div></div></div>
   </div>
 </section>
 <div class="panel" id="online" aria-live="polite"></div>
-<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move · hold <kbd>Shift</kbd> to run · <kbd>Space</kbd> to punch</div>
+<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to move · <kbd>Shift</kbd> run · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> heal (Jerome)</div>
 <div class="panel" id="net">Connecting…</div>
 <div id="reconnect" role="status" hidden>RECONNECTING… your survivor is safe</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
 <button id="runbtn" aria-pressed="false">RUN</button>
 <button id="punchbtn">PUNCH</button>
+<button id="healbtn">HEAL</button>
+<button id="weaponbtn" aria-label="Draw or put away weapon">WEAPON</button>
 <div id="youdied" hidden>YOU DIED</div>
 <button id="respawn" hidden>RESPAWN (R)</button>
 
@@ -139,11 +150,27 @@
   // Missing right-facing frames are mirrored from the left ones; missing sides fall back to the front.
   const FRAMES_BY_CHAR = {
     adrian: ['front', 'back', 'side_l', 'side_r', 'walk_l', 'walk_r', 'run_l', 'run_r', 'punch_r', 'hit_r', 'dead'],
-    jerome: ['front', 'back', 'side_l', 'walk_l', 'run_l', 'run2_l', 'hit_l', 'dead'],
-    mina:   ['front', 'back', 'side_l', 'walk_l', 'run_l'],
-    sofia:  ['front', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l'],
-    oliver: ['front', 'front_walk1', 'front_walk2', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l', 'hit_l', 'dead']
+    jerome: ['front', 'back', 'side_l', 'walk_l', 'run_l', 'run2_l', 'hit_l', 'dead', 'w_front', 'w_side_l'],
+    mina:   ['front', 'back', 'side_l', 'walk_l', 'run_l', 'w_front', 'w_side_l', 'w_back'],
+    sofia:  ['front', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l', 'shoot_l', 'w_run_l'],
+    oliver: ['front', 'front_walk1', 'front_walk2', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l', 'hit_l', 'dead', 'w_front', 'w_side_l'],
+    zombie: ['front', 'side_r']
   };
+  // Each survivor's weapon. Melee damage = fist damage (from STRENGTH) + bonus; cost = stamina per swing.
+  const WEAPONS = {
+    adrian: { name: 'Fists',         verb: 'PUNCH', kind: 'melee', bonus: 0,  range: 100, cd: 0.55, cost: 10 },
+    oliver: { name: 'Kitchen knife', verb: 'STAB',  kind: 'melee', bonus: 6,  range: 95,  cd: 0.40, cost: 8 },
+    jerome: { name: 'Fire axe',      verb: 'CHOP',  kind: 'melee', bonus: 12, range: 115, cd: 0.85, cost: 18 },
+    mina:   { name: 'Garden hoe',    verb: 'SWING', kind: 'melee', bonus: 8,  range: 140, cd: 0.70, cost: 14 },
+    sofia:  { name: 'Pistol',        verb: 'SHOOT', kind: 'gun',   dmg: 24,   range: 560, cd: 0.50, cost: 5 }
+  };
+  let WEAPON = WEAPONS.adrian;
+  // STAMINA stat (1-10) sets how fast stamina comes back; running and attacking use it up.
+  function staminaFor(charId) {
+    const c = CHARACTERS.find((x) => x.id === charId);
+    const sta = c ? c.vals[4] : 6;
+    return { sta, regen: +(6 + sta * 1.6).toFixed(1), runDrain: charId === 'adrian' ? 22 : 16 }; // Adrian's bad knee
+  }
   // HEALTH stat -> max HP, STRENGTH stat -> punch damage.
   function combatFor(charId) {
     const c = CHARACTERS.find((x) => x.id === charId);
@@ -182,8 +209,10 @@
   }
   const SPR_W = 224, SPR_H = 334, SPR_SCALE = 0.46, FEET = 826 / 836;
 
-  // Pick the image (and whether to mirror it) for a direction and motion.
-  function pickFrame(set, dir, motion, t, act, face) {
+  // Pick the image (and whether to mirror it) for an actor's direction, motion and action.
+  // `still` = the frame has no leg animation, so the drawer bobs it instead.
+  function pickFrame(set, a, t) {
+    const { dir, motion, act } = a, face = a.face || 'r';
     const has = (n) => !!set[n];
     let name = 'front', flip = false;
     const sided = (base, side) => {
@@ -193,8 +222,19 @@
       return null;
     };
     if (act === 'dead' && has('dead')) return { img: set.dead, flip: face === 'r' };
-    if (act === 'punch') { const f = sided('punch', face) || sided('run', face); if (f) return f; }
-    if (act === 'hit') { const f = sided('hit', face) || sided('side', face); if (f) return f; }
+    if (act === 'hit') { const f = sided('hit', face); if (f) return f; }
+    // Weapon out (or attacking): use the drawn weapon poses.
+    if (a.w || act === 'punch') {
+      let f = null;
+      if (act === 'punch' && has('punch_r')) f = sided('punch', face);
+      else if (dir === 'up' && has('w_back')) f = { img: set.w_back, flip: false };
+      else if (dir === 'down' && !act && has('w_front')) f = { img: set.w_front, flip: false };
+      else if (has('shoot_l')) f = (motion === 2 && act !== 'punch' && sided('w_run', face)) || sided('shoot', face);
+      else f = sided('w_side', face) || (dir === 'down' && has('w_front') ? { img: set.w_front, flip: false } : null);
+      if (f) return { ...f, still: true, weapon: true };
+      if (act === 'punch') { const r = sided('run', face); if (r) return r; }
+    }
+    if (act === 'hit') { const f = sided('side', face); if (f) return f; }
     const sideFrames = (side) => {
       const s = side === 'l' ? 'l' : 'r';
       const native = has('side_' + s);
@@ -209,45 +249,56 @@
       const walk = has('walk_' + base) ? 'walk_' + base : idle;
       return Math.floor(t * (motion === 2 ? 8 : 5)) % 2 ? walk : idle;
     };
-    // Front/back: cycle the drawn step frames when there are any.
     const vertical = (prefix) => {
-      const a = prefix + '_walk1', b = prefix + '_walk2';
-      if (motion === 0 || !has(a)) return prefix;
+      const p1 = prefix + '_walk1', p2 = prefix + '_walk2';
+      if (motion === 0 || !has(p1)) return prefix;
       const step = Math.floor(t * (motion === 2 ? 9 : 6));
-      if (motion === 2) return step % 2 ? (has(b) ? b : prefix) : a;
-      return [a, prefix, has(b) ? b : a, prefix][step % 4];
+      if (motion === 2) return step % 2 ? (has(p2) ? p2 : prefix) : p1;
+      return [p1, prefix, has(p2) ? p2 : p1, prefix][step % 4];
     };
     if (dir === 'up' && has('back')) name = vertical('back');
     else if (dir === 'down' && has('front')) name = vertical('front');
     else if ((dir === 'left' || dir === 'right') && has('side_l')) name = sideFrames(dir === 'left' ? 'l' : 'r');
+    else if ((dir === 'left' || dir === 'right') && has('side_r')) { name = 'side_r'; flip = dir === 'left'; }
     else name = 'front';
     if (!has(name)) { name = 'front'; flip = false; }
-    return { img: set[name], flip };
+    const steps = dir === 'up' ? has('back_walk1') : dir === 'down' ? has('front_walk1') : has('side_l') || has('walk_r');
+    return { img: set[name], flip, still: !steps };
+  }
+
+  function drawSprite(a, t, set, frame, alpha) {
+    const { img, flip } = frame;
+    const lyingFallback = a.act === 'dead' && !set.dead;
+    const shake = a.act === 'hit' ? Math.sin(t * 90) * 3 : 0;
+    const lunge = a.act === 'punch' && !(set.punch_r && !frame.weapon) ? (a.face === 'l' ? -12 : 12) : 0;
+    const usesBob = a.motion && frame.still;
+    const speed = a.motion === 2 ? 14 : 9;
+    const bob = usesBob ? Math.abs(Math.sin((t + a.phase) * speed)) * 6 : 0;
+    const tilt = usesBob ? Math.sin((t + a.phase) * speed) * 0.04 : 0;
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath(); ctx.ellipse(a.x, a.y, 28, 9, 0, 0, Math.PI * 2); ctx.fill();
+    if (!img) return;
+    const w = SPR_W * SPR_SCALE, h = SPR_H * SPR_SCALE;
+    ctx.save();
+    ctx.translate(a.x + shake + lunge, a.y - bob);
+    ctx.rotate(tilt);
+    if (lyingFallback) { ctx.rotate(Math.PI / 2 * (a.face === 'l' ? -1 : 1)); ctx.translate(-h * 0.45, h * 0.1); ctx.globalAlpha = 0.85; }
+    if (alpha != null) ctx.globalAlpha = alpha;
+    if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(img, -w / 2, -h * FEET, w, h);
+    ctx.restore();
   }
 
   function drawActor(a, t, isMe) {
     const set = loadChar(a.char);
-    const { img, flip } = pickFrame(set, a.dir, a.motion, t + a.phase, a.act, a.face || 'r');
-    const lyingFallback = a.act === 'dead' && !set.dead;
-    const shake = a.act === 'hit' ? Math.sin(t * 90) * 3 : 0;
-    const lunge = a.act === 'punch' && !set.punch_r && !set.punch_l ? (a.face === 'l' ? -10 : 10) : 0;
-    const sideways = a.dir === 'left' || a.dir === 'right';
-    const hasSteps = a.dir === 'up' ? !!set.back_walk1 : a.dir === 'down' ? !!set.front_walk1 : !!set.side_l;
-    const usesBob = a.motion && (!hasSteps || (!sideways && !set.side_l));
-    const bob = usesBob ? Math.abs(Math.sin((t + a.phase) * (a.motion === 2 ? 14 : 9))) * 6 : 0;
-    const tilt = usesBob ? Math.sin((t + a.phase) * (a.motion === 2 ? 14 : 9)) * 0.04 : 0;
-    // shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    ctx.beginPath(); ctx.ellipse(a.x, a.y, 28, 9, 0, 0, Math.PI * 2); ctx.fill();
-    if (img) {
-      const w = SPR_W * SPR_SCALE, h = SPR_H * SPR_SCALE;
-      ctx.save();
-      ctx.translate(a.x + shake + lunge, a.y - bob);
-      ctx.rotate(tilt);
-      if (lyingFallback) { ctx.rotate(Math.PI / 2 * (a.face === 'l' ? -1 : 1)); ctx.translate(-h * 0.45, h * 0.1); ctx.globalAlpha = 0.85; }
-      if (flip) ctx.scale(-1, 1);
-      ctx.drawImage(img, -w / 2, -h * FEET, w, h);
-      ctx.restore();
+    const frame = pickFrame(set, a, t + a.phase);
+    drawSprite(a, t, set, frame);
+    // gunshot: muzzle flash and tracer for a moment after firing
+    if (a.act === 'punch' && WEAPONS[a.char] && WEAPONS[a.char].kind === 'gun') {
+      const dirX = a.face === 'l' ? -1 : 1, mx = a.x + dirX * 78, my = a.y - 104;
+      ctx.strokeStyle = 'rgba(255,214,120,0.9)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + dirX * (a.shotLen || 420), my); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,190,80,0.95)'; ctx.beginPath(); ctx.arc(mx, my, 9, 0, Math.PI * 2); ctx.fill();
     }
     // name tag
     const label = a.name + (a.charName ? ' · ' + a.charName : '') + (a.act === 'dead' ? ' · DEAD' : '');
@@ -259,11 +310,37 @@
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(label, a.x, ty);
-    // health bar under the name
     const frac = a.maxHp ? Math.max(0, a.hp) / a.maxHp : 1;
     ctx.fillStyle = 'rgba(10,10,10,0.78)'; ctx.fillRect(a.x - tw / 2, ty + 10, tw, 6);
     ctx.fillStyle = frac > 0.5 ? '#7BC47F' : frac > 0.25 ? '#E0A93A' : '#F04A50';
     ctx.fillRect(a.x - tw / 2 + 1, ty + 11, (tw - 2) * frac, 4);
+  }
+
+  function drawZombie(z, t) {
+    const set = loadChar('zombie');
+    const frame = z.dir === 'left' || z.dir === 'right' || z.act === 'attack'
+      ? { img: set.side_r, flip: z.face === 'l', still: true }
+      : { img: set.front, flip: false, still: true };
+    drawSprite({ ...z, act: z.act === 'attack' ? 'punch' : z.act, motion: z.act === 'dead' ? 0 : z.motion }, t, set, frame, z.act === 'dead' ? 0.7 : null);
+    if (z.act !== 'dead' && z.hp < z.maxHp) {
+      const y = z.y - SPR_H * SPR_SCALE * FEET - 8;
+      ctx.fillStyle = 'rgba(10,10,10,0.7)'; ctx.fillRect(z.x - 26, y, 52, 6);
+      ctx.fillStyle = '#7A9A3A'; ctx.fillRect(z.x - 25, y + 1, 50 * Math.max(0, z.hp) / z.maxHp, 4);
+    }
+  }
+
+  // floating "+25" / "-19" numbers
+  const floats = [];
+  function floatText(x, y, text, color) { floats.push({ x, y, text, color, t0: performance.now() }); }
+  function drawFloats() {
+    const now = performance.now();
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i], age = (now - f.t0) / 1000;
+      if (age > 1) { floats.splice(i, 1); continue; }
+      ctx.globalAlpha = 1 - age; ctx.fillStyle = f.color; ctx.font = '700 18px Inter, sans-serif';
+      ctx.textAlign = 'center'; ctx.fillText(f.text, f.x, f.y - 150 - age * 40);
+      ctx.globalAlpha = 1;
+    }
   }
 
   // ------------------------------------------------------------ drawing the room
@@ -332,8 +409,11 @@
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
     keys.add(e.key.toLowerCase());
     if (!me || e.repeat) return;
-    if (e.key === ' ' || e.key.toLowerCase() === 'f') punch();
-    if (e.key.toLowerCase() === 'r' && me.act === 'dead') respawn();
+    const k = e.key.toLowerCase();
+    if (k === ' ' || k === 'f') attack();
+    if (k === 'q') toggleWeapon();
+    if (k === 'e') heal();
+    if (k === 'r' && me.act === 'dead') respawn();
   });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
   addEventListener('blur', () => keys.clear());
@@ -354,7 +434,11 @@
     stick.x = dx / max; stick.y = dy / max;
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
   }
-  $('punchbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) punch(); });
+  $('punchbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) attack(); });
+  $('healbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) heal(); });
+  $('weaponbtn').addEventListener('click', () => toggleWeapon());
+  $('ffbtn').addEventListener('click', () => setFriendlyFire(!friendlyFire));
+  function toggleWeapon() { if (!me || me.act === 'dead') return; me.w = !me.w; $('weaponbtn').classList.toggle('on', me.w); send(true); }
   $('respawn').addEventListener('click', () => respawn());
   $('runbtn').addEventListener('click', () => {
     runToggle = !runToggle;
@@ -375,7 +459,7 @@
   function update(dt) {
     const now = performance.now() / 1000;
     if ((me.act === 'punch' || me.act === 'hit') && now > me.actUntil) { me.act = ''; send(true); }
-    if (me.kb) { // knockback slide after being punched
+    if (me.kb) { // knockback slide after being hit
       const sx = me.x + me.kb * dt;
       if (!blocked(sx, me.y)) me.x = sx;
       me.kb *= Math.pow(0.002, dt); if (Math.abs(me.kb) < 5) me.kb = 0;
@@ -389,10 +473,11 @@
     if (keys.has('s') || keys.has('arrowdown')) iy += 1;
     if (stick.id !== null && Math.hypot(stick.x, stick.y) > 0.15) { ix = stick.x; iy = stick.y; }
     const len = Math.hypot(ix, iy);
-    const running = keys.has('shift') || runToggle || (stick.id !== null && len > 0.9 && runToggle);
+    const wantRun = keys.has('shift') || runToggle;
+    const running = wantRun && !me.exhausted && me.st > 0 && len > 0.01 && !frozen;
     if (len > 0.01 && !frozen) {
       const nx = ix / Math.max(1, len), ny = iy / Math.max(1, len);
-      const speed = running ? me.speed.run : me.speed.walk;
+      const speed = running ? me.speed.run : me.speed.walk * (me.exhausted ? 0.8 : 1);
       const sx = me.x + nx * speed * dt, sy = me.y + ny * speed * dt;
       if (!blocked(sx, me.y)) me.x = sx;
       if (!blocked(me.x, sy)) me.y = sy;
@@ -401,12 +486,19 @@
       if (Math.abs(nx) > 0.2) me.face = nx < 0 ? 'l' : 'r';
     } else me.motion = 0;
 
+    // stamina: running drains it, resting refills it at this survivor's own rate
+    if (running) spendStamina(me.stamina.runDrain * dt);
+    else if (now > me.stPause && me.act !== 'dead') me.st = Math.min(me.maxSt, me.st + me.stamina.regen * dt * (me.motion ? 0.6 : 1));
+    if (me.exhausted && me.st >= me.maxSt * 0.25) me.exhausted = false;
+    updateStaminaBar();
+
     // remote smoothing
     const k = 1 - Math.exp(-dt * 12);
     others.forEach((o) => {
       o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k;
       if (Math.hypot(o.tx - o.x, o.ty - o.y) > 400) { o.x = o.tx; o.y = o.ty; }
     });
+    updateZombies(dt, now);
   }
 
   // ------------------------------------------------------------ camera + render
@@ -435,8 +527,10 @@
     // depth-sort props and actors by their feet
     const items = PROPS.map((p) => ({ y: p.y + p.h, draw: () => drawProp(p) }));
     others.forEach((o) => items.push({ y: o.y, draw: () => drawActor(o, t, false) }));
+    zombies.forEach((z) => items.push({ y: z.act === 'dead' ? z.y - 40 : z.y, draw: () => drawZombie(z, t) }));
     items.push({ y: me.y, draw: () => drawActor(me, t, true) });
     items.sort((a, b) => a.y - b.y).forEach((i) => i.draw());
+    drawFloats();
   }
 
   // ------------------------------------------------------------ networking (Appwrite presence)
@@ -447,7 +541,9 @@
   function payload() {
     const now = performance.now() / 1000;
     return { room: code, x: Math.round(me.x), y: Math.round(me.y), d: me.dir, m: me.motion, c: me.char, n: me.name,
-             hp: me.hp, mh: me.maxHp, a: me.act, ai: me.actId, f: me.face, h: me.hit && now < me.hitUntil ? me.hit : null };
+             hp: me.hp, mh: me.maxHp, a: me.act, ai: me.actId, f: me.face, h: me.hit && now < me.hitUntil ? me.hit : null,
+             sl: me.slot, w: me.w ? 1 : 0, hl: me.heal && now < me.healUntil ? me.heal : null,
+             z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx }) => ({ t, id, d, fx })) : null };
   }
   async function send(force) {
     if (!presenceApi) return;
@@ -482,7 +578,7 @@
     }
     const prevAi = o.actId;
     Object.assign(o, { userId: pr.userId, tx: meta.x, ty: meta.y, dir: meta.d || 'down', motion: meta.m || 0, char: meta.c || 'adrian', name: meta.n || 'Survivor', charName: charInfo ? charInfo.name : '', seen: Date.now(),
-                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0 });
+                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w });
     const now = performance.now() / 1000;
     if (meta.a === 'dead') { if (o.act !== 'dead') playDeath(volAt(o.x, o.y)); o.act = 'dead'; }
     else if (meta.ai && meta.ai !== prevAi && (meta.a === 'punch' || meta.a === 'hit')) {
@@ -491,8 +587,22 @@
       if (meta.a === 'hit' && prevAi !== undefined && !iJustHitThem) playPunch(volAt(o.x, o.y));
     } else if (!meta.a && o.act === 'dead') o.act = '';
     // Did this player land a punch on me?
-    if (meta.h && meta.h.t === user.$id && !seenHits.has(meta.h.id)) { seenHits.add(meta.h.id); takeHit(meta.h.d, o.tx); }
+    if (meta.h && meta.h.t === user.$id && !seenHits.has(meta.h.id)) { seenHits.add(meta.h.id); if (friendlyFire) takeHit(meta.h.d, o.tx); }
+    // ...or on a zombie (only the player running the zombies applies it)
+    if (meta.h && typeof meta.h.t === 'string' && meta.h.t[0] === 'z' && amHost()) { const z = zombies.get(meta.h.t); if (z) damageZombie(z, meta.h.d, o.tx, meta.h.id); }
+    // Jerome treated me
+    if (meta.hl && meta.hl.t === user.$id && !seenHits.has(meta.hl.id)) { seenHits.add(meta.hl.id); receiveHeal(meta.hl); }
+    // Zombie state and zombie bites come from whoever runs the zombies
+    if (meta.z && !amHost() && senderIsHost(pr.userId)) unpackZombies(meta.z);
+    (meta.zh || []).forEach((zh) => { if (zh.t === user.$id && !seenHits.has(zh.id)) { seenHits.add(zh.id); takeHit(zh.d, zh.fx); } });
     renderOnline();
+  }
+
+  function senderIsHost(id) {
+    const s = others.get(id); if (!s || s.slot == null) return false;
+    if (s.slot > me.slot) return false;
+    let ok = true; others.forEach((o, oid) => { if (oid !== id && o.slot != null && o.slot < s.slot) ok = false; });
+    return ok;
   }
 
   function renderOnline() {
@@ -526,7 +636,11 @@
   // Open (or reopen) the live channel and reload who is in the room.
   async function connect() {
     if (sub) { try { await sub.unsubscribe(); } catch (e) {} sub = null; }
-    sub = await realtime.subscribe('presences', (res) => {
+    const channels = ['presences'];
+    if (roomRow) channels.push(`tablesdb.${DB_ID}.tables.${ROOMS}.rows.${roomRow.$id}`);
+    sub = await realtime.subscribe(channels, (res) => {
+      const p = flat(res.payload || {});
+      if (p && p.$tableId === ROOMS) { if (typeof p.friendlyFire === 'boolean') applyFriendlyFire(p.friendlyFire); return; }
       const del = (res.events || []).some((ev) => ev.endsWith('.delete'));
       applyPresence(res.payload, del);
     });
@@ -598,59 +712,256 @@
   // ------------------------------------------------------------ combat
   const seenHits = new Set();
   const landedOn = new Map();
-  let hitSeq = 0;
+  let hitSeq = 0, friendlyFire = false;
+  const uid = () => user.$id.slice(-6) + '-' + (++hitSeq) + '-' + (Date.now() % 100000);
   function startAct(act, dur) { me.act = act; me.actId = (me.actId || 0) + 1; me.actUntil = performance.now() / 1000 + dur; }
 
-  function punch() {
+  function spendStamina(n) {
+    me.st = Math.max(0, me.st - n);
+    me.stPause = performance.now() / 1000 + 0.7;
+    if (me.st <= 0) me.exhausted = true;
+  }
+  let tiredToastAt = 0;
+  function tooTired() {
+    const now = performance.now();
+    if (now - tiredToastAt > 1200) { floatText(me.x, me.y + 40, 'Too tired', '#E0A93A'); tiredToastAt = now; }
+  }
+
+  function inFront(dx, dy, range) {
+    if (me.dir === 'up') return dy < 0 && dy > -range * 0.85 && Math.abs(dx) < 50;
+    if (me.dir === 'down') return dy > 0 && dy < range * 0.85 && Math.abs(dx) < 50;
+    return (me.face === 'r' ? dx > 0 && dx < range : dx < 0 && dx > -range) && Math.abs(dy) < (WEAPON.kind === 'gun' ? 38 : 42);
+  }
+
+  function attack() {
     const now = performance.now() / 1000;
     if (me.act === 'dead' || me.act === 'hit' || now < me.nextPunch) return;
-    me.nextPunch = now + 0.55;
-    startAct('punch', 0.3);
-    // nearest living player in front of me
+    if (me.exhausted || me.st < WEAPON.cost) { tooTired(); return; }
+    me.w = true;                                   // attacking draws your weapon
+    me.nextPunch = now + WEAPON.cd;
+    spendStamina(WEAPON.cost);
+    startAct('punch', WEAPON.kind === 'gun' ? 0.18 : 0.3);
+    if (WEAPON.kind === 'gun') { me.dir = me.face === 'l' ? 'left' : 'right'; gunshot(1); }
+    // targets: zombies always; other players only when friendly fire is on
     let best = null, bestD = Infinity;
-    others.forEach((o) => {
+    const consider = (o, isZombie) => {
       if (o.act === 'dead') return;
       const dx = o.x - me.x, dy = o.y - me.y;
-      const inFront = me.dir === 'up' ? (dy < 0 && dy > -85 && Math.abs(dx) < 50)
-        : me.dir === 'down' ? (dy > 0 && dy < 85 && Math.abs(dx) < 50)
-        : (me.face === 'r' ? dx > 0 && dx < 100 : dx < 0 && dx > -100) && Math.abs(dy) < 42;
-      const d = Math.hypot(dx, dy);
-      if (inFront && d < bestD) { best = o; bestD = d; }
-    });
+      if (!inFront(dx, dy, WEAPON.range)) return;
+      const d = Math.hypot(dx, dy) - (isZombie ? 30 : 0);   // prefer zombies at similar distance
+      if (d < bestD) { best = { o, isZombie }; bestD = d; }
+    };
+    zombies.forEach((z) => consider(z, true));
+    if (friendlyFire) others.forEach((o) => consider(o, false));
+    me.shotLen = best ? Math.abs(best.o.x - me.x) - 60 : WEAPON.range;
     if (best) {
-      me.hit = { t: best.userId, id: user.$id.slice(-6) + '-' + (++hitSeq) + '-' + Date.now() % 100000, d: me.dmg };
+      const id = uid();
+      if (best.isZombie) {
+        if (amHost()) damageZombie(best.o, me.dmg, me.x, id);
+        else { best.o.act = 'hit'; best.o.actUntil = now + 0.3; floatText(best.o.x, best.o.y, '-' + me.dmg, '#C8101A'); }
+      } else landedOn.set(best.o.userId, now);
+      me.hit = { t: best.isZombie ? best.o.id : best.o.userId, id, d: me.dmg };
       me.hitUntil = now + 1.5;   // repeated in a few updates so it is not missed
-      landedOn.set(best.userId, now);
-      playPunch(1);
+      if (WEAPON.kind !== 'gun') playPunch(1);
     }
     send(true);
-    updateCard();
   }
 
   function takeHit(dmg, fromX) {
     if (me.act === 'dead') return;
     me.hp = Math.max(0, me.hp - dmg);
     me.face = fromX > me.x ? 'r' : 'l';           // turn toward the attacker
+    floatText(me.x, me.y, '-' + dmg, '#C8101A');
     if (me.hp <= 0) {
       startAct('dead', 0); me.motion = 0; me.kb = 0;
       playDeath(1);
       $('youdied').hidden = false; $('respawn').hidden = false;
-      saveSoon();
     } else {
       startAct('hit', 0.35);
       me.kb = (me.x >= fromX ? 1 : -1) * 260;
       playPunch(1);
-      saveSoon();
     }
+    saveSoon();
     send(true);
     updateCard(); renderOnline();
   }
 
+  // Jerome: heal the nearest teammate, or bring a downed one back.
+  function heal() {
+    if (!me.canHeal || me.act === 'dead') return;
+    const now = performance.now() / 1000;
+    if (now < me.nextHeal) { floatText(me.x, me.y + 40, 'Not ready', '#A9A396'); return; }
+    let best = null, bestD = 120;
+    others.forEach((o) => { const d = Math.hypot(o.x - me.x, o.y - me.y); if (d < bestD && (o.act === 'dead' || o.hp < o.maxHp)) { best = o; bestD = d; } });
+    if (!best) { floatText(me.x, me.y + 40, 'No one to treat', '#A9A396'); return; }
+    const revive = best.act === 'dead';
+    const cost = revive ? 40 : 25;
+    if (me.exhausted || me.st < cost) { tooTired(); return; }
+    spendStamina(cost);
+    me.nextHeal = now + 3;
+    const amt = revive ? 30 : 25;
+    me.heal = { t: best.userId, id: uid(), amt, rev: revive };
+    me.healUntil = now + 1.5;
+    floatText(best.x, best.y, (revive ? 'REVIVED +' : '+') + amt, '#7BC47F');
+    send(true);
+  }
+
+  function receiveHeal(h) {
+    if (me.act === 'dead' && !h.rev) return;
+    if (me.act === 'dead') { me.act = ''; me.actId++; me.hp = Math.min(me.maxHp, h.amt); $('youdied').hidden = true; $('respawn').hidden = true; }
+    else me.hp = Math.min(me.maxHp, me.hp + h.amt);
+    floatText(me.x, me.y, '+' + h.amt, '#7BC47F');
+    saveSoon(); send(true); updateCard(); renderOnline();
+  }
+
   function respawn() {
     if (me.act !== 'dead') return;
-    me.hp = me.maxHp; me.act = ''; me.actId++; me.x = me.spawn.x; me.y = me.spawn.y; me.dir = 'down';
+    me.hp = me.maxHp; me.st = me.maxSt; me.exhausted = false; me.act = ''; me.actId++; me.x = me.spawn.x; me.y = me.spawn.y; me.dir = 'down';
     $('youdied').hidden = true; $('respawn').hidden = true;
     send(true); updateCard(); renderOnline(); saveSoon();
+  }
+
+  // gunshot made from noise so no extra file is needed
+  let actx = null;
+  function gunshot(vol) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const len = actx.sampleRate * 0.25, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
+      const src = actx.createBufferSource(), g = actx.createGain(), f = actx.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = 2400; g.gain.value = 0.8 * vol;
+      src.buffer = buf; src.connect(f); f.connect(g); g.connect(actx.destination); src.start();
+    } catch (e) {}
+  }
+
+  // ------------------------------------------------------------ zombies
+  // One player (the lowest slot online) runs the zombies and shares them; if they leave, the next one takes over.
+  const ZOMBIE_SPAWNS = [[3, 15], [25, 15], [14, 13.6], [25, 8], [2.5, 8], [14, 2.7]].map(([x, y]) => ({ x: x * T, y: y * T }));
+  const ZOMBIE = { hp: 70, walk: 34, chase: 82, sight: 430, reach: 50, dmg: 9, cd: 1.3, respawn: 15 };
+  const zombies = new Map();
+  let zHits = [], zombieOwner = null;
+
+  function amHost() {
+    let best = { slot: me.slot, id: user.$id };
+    others.forEach((o, id) => { if (o.slot != null && o.slot < best.slot) best = { slot: o.slot, id }; });
+    return best.id === user.$id;
+  }
+  function spawnZombie(id, at) {
+    zombies.set(id, { id, x: at.x, y: at.y, tx: at.x, ty: at.y, face: 'r', dir: 'down', motion: 0, act: '', actUntil: 0,
+                      hp: ZOMBIE.hp, maxHp: ZOMBIE.hp, nextAtk: 0, wander: null, wanderUntil: 0, respawnAt: 0, phase: Math.random() * 3 });
+  }
+  function ensureZombies() { if (!zombies.size) ['z1', 'z2', 'z3', 'z4'].forEach((id, i) => spawnZombie(id, ZOMBIE_SPAWNS[i])); }
+
+  function damageZombie(z, dmg, fromX, id) {
+    if (z.act === 'dead') return;
+    if (id) { if (seenHits.has(id)) return; seenHits.add(id); }
+    z.hp -= dmg;
+    floatText(z.x, z.y, '-' + dmg, '#C8101A');
+    if (z.hp <= 0) { z.hp = 0; z.act = 'dead'; z.motion = 0; z.respawnAt = performance.now() / 1000 + ZOMBIE.respawn; playDeath(volAt(z.x, z.y)); }
+    else { z.act = 'hit'; z.actUntil = performance.now() / 1000 + 0.3; z.kb = (z.x >= fromX ? 1 : -1) * 200; playPunch(volAt(z.x, z.y) * 0.8); }
+  }
+
+  function livingPlayers() {
+    const list = [];
+    if (me.act !== 'dead') list.push({ id: user.$id, x: me.x, y: me.y, self: true });
+    others.forEach((o, id) => { if (o.act !== 'dead') list.push({ id, x: o.x, y: o.y }); });
+    return list;
+  }
+
+  function updateZombies(dt, now) {
+    const host = amHost();
+    if (host) ensureZombies();
+    zHits = zHits.filter((h) => now < h.until);
+    zombies.forEach((z) => {
+      if ((z.act === 'hit' || z.act === 'attack') && now > z.actUntil) z.act = '';
+      if (!host) { // follow what the host shares
+        const k = 1 - Math.exp(-dt * 10);
+        z.x += (z.tx - z.x) * k; z.y += (z.ty - z.y) * k;
+        return;
+      }
+      if (z.act === 'dead') {
+        if (now > z.respawnAt) {
+          const players = livingPlayers();
+          const far = ZOMBIE_SPAWNS.map((p) => ({ p, d: Math.min(...players.map((q) => Math.hypot(q.x - p.x, q.y - p.y)), 1e9) })).sort((a, b) => b.d - a.d)[0].p;
+          Object.assign(z, { x: far.x, y: far.y, tx: far.x, ty: far.y, hp: z.maxHp, act: '', motion: 0 });
+        }
+        return;
+      }
+      if (z.kb) { const sx = z.x + z.kb * dt; if (!blocked(sx, z.y)) z.x = sx; z.kb *= Math.pow(0.002, dt); if (Math.abs(z.kb) < 5) z.kb = 0; }
+      // nearest living player in sight
+      let target = null, td = Infinity;
+      livingPlayers().forEach((p) => { const d = Math.hypot(p.x - z.x, p.y - z.y); if (d < td) { td = d; target = p; } });
+      let gx, gy, speed;
+      if (target && td < ZOMBIE.sight) { gx = target.x; gy = target.y; speed = ZOMBIE.chase; }
+      else {
+        if (!z.wander || now > z.wanderUntil) { z.wander = { x: z.x + (Math.random() - 0.5) * 500, y: z.y + (Math.random() - 0.5) * 400 }; z.wanderUntil = now + 3 + Math.random() * 3; }
+        gx = z.wander.x; gy = z.wander.y; speed = ZOMBIE.walk;
+      }
+      const dx = gx - z.x, dy = gy - z.y, d = Math.hypot(dx, dy);
+      if (target && td < ZOMBIE.reach) {
+        z.motion = 0;
+        if (now > z.nextAtk && z.act !== 'hit') {
+          z.nextAtk = now + ZOMBIE.cd; z.act = 'attack'; z.actUntil = now + 0.4; z.face = target.x < z.x ? 'l' : 'r'; z.dir = z.face === 'l' ? 'left' : 'right';
+          if (target.self) takeHit(ZOMBIE.dmg, z.x);
+          else zHits.push({ t: target.id, id: z.id + '-' + Math.round(now * 1000), d: ZOMBIE.dmg, fx: Math.round(z.x), until: now + 1.5 });
+        }
+      } else if (d > 6 && z.act !== 'attack') {
+        const sx = z.x + dx / d * speed * dt, sy = z.y + dy / d * speed * dt;
+        let moved = false;
+        if (!blocked(sx, z.y)) { z.x = sx; moved = true; }
+        if (!blocked(z.x, sy)) { z.y = sy; moved = true; }
+        if (!moved) z.wander = null;
+        z.motion = 1;
+        z.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+        if (Math.abs(dx) > 4) z.face = dx < 0 ? 'l' : 'r';
+      } else z.motion = 0;
+      z.tx = z.x; z.ty = z.y;
+    });
+    // keep zombies from stacking on top of each other
+    const list = [...zombies.values()].filter((z) => z.act !== 'dead');
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+      if (d > 0 && d < 40 && host) { const push = (40 - d) / 2; a.x -= dx / d * push; b.x += dx / d * push; a.y -= dy / d * push; b.y += dy / d * push; }
+    }
+  }
+
+  const ZACT = ['', 'attack', 'hit', 'dead'];
+  function packZombies() {
+    return [...zombies.values()].map((z) => [z.id, Math.round(z.x), Math.round(z.y), z.face, ZACT.indexOf(z.act), Math.max(0, Math.round(z.hp)), z.motion, z.dir[0]]);
+  }
+  const DIRS = { u: 'up', d: 'down', l: 'left', r: 'right' };
+  function unpackZombies(list) {
+    const now = performance.now() / 1000;
+    list.forEach(([id, x, y, face, ac, hp, motion, d]) => {
+      let z = zombies.get(id);
+      if (!z) { spawnZombie(id, { x, y }); z = zombies.get(id); }
+      const act = ZACT[ac] || '';
+      if (act === 'dead' && z.act !== 'dead') playDeath(volAt(x, y));
+      if ((act === 'hit' || act === 'attack') && z.act !== act) z.actUntil = now + 0.35;
+      Object.assign(z, { tx: x, ty: y, face, act, hp, motion, dir: DIRS[d] || 'down' });
+      if (Math.hypot(x - z.x, y - z.y) > 300) { z.x = x; z.y = y; }
+    });
+  }
+
+  // ------------------------------------------------------------ friendly fire (room setting, host only)
+  let roomRow = null;
+  function applyFriendlyFire(on) {
+    friendlyFire = !!on;
+    $('ffbtn').textContent = 'Friendly fire: ' + (friendlyFire ? 'ON' : 'OFF');
+    $('ffbtn').classList.toggle('on', friendlyFire);
+    $('ffbtn').setAttribute('aria-pressed', String(friendlyFire));
+  }
+  async function setFriendlyFire(on) {
+    if (!roomRow || roomRow.hostId !== user.$id) { floatText(me.x, me.y + 40, 'Only the host can change this', '#A9A396'); return; }
+    applyFriendlyFire(on);
+    try { await tables.updateRow({ databaseId: DB_ID, tableId: ROOMS, rowId: roomRow.$id, data: { friendlyFire: !!on } }); }
+    catch (e) { applyFriendlyFire(!on); floatText(me.x, me.y + 40, 'Could not save setting', '#F04A50'); }
+  }
+
+  function updateStaminaBar() {
+    const pct = (100 * me.st / me.maxSt).toFixed(1) + '%';
+    if ($('stfill').style.width !== pct) $('stfill').style.width = pct;
+    $('stfill').style.background = me.exhausted ? '#E0A93A' : '#5FBF77';
   }
 
   // ------------------------------------------------------------ profile card
@@ -661,12 +972,12 @@
       const mood = me.act === 'dead' ? set.dead : f > 0.66 ? set.normal : f > 0.33 ? set.injured : set.critical;
       return `assets/portraits/${me.char}/${mood}.png`;
     }
-    return `assets/full-${me.char}.png`;
+    return `assets/sprites/${me.char}/front.png`;
   }
   function setupCard(playerName) {
     $('cname').textContent = me.charName;
     $('pname').textContent = playerName;
-    if (!PORTRAITS[me.char]) { $('portrait').style.backgroundSize = '260%'; $('portrait').style.backgroundPosition = '50% 7%'; }
+    if (!PORTRAITS[me.char]) { const st = $('portrait').style; st.backgroundSize = '230%'; st.backgroundPosition = '50% 2%'; st.backgroundColor = '#EDE6D8'; }
     updateCard();
   }
   let lastPortrait = '';
@@ -696,8 +1007,18 @@
     const info = CHARACTERS.find((c) => c.id === charId);
     const spawnX = (6 + row.slot * 3) * T, spawnY = 14 * T;
     const combat = combatFor(charId);
+    WEAPON = WEAPONS[charId] || WEAPONS.adrian;
+    if (WEAPON.kind === 'gun') combat.dmg = WEAPON.dmg; else combat.dmg += WEAPON.bonus;
+    const stam = staminaFor(charId);
     me = { x: spawnX, y: spawnY, dir: 'down', motion: 0, char: charId, charName: info ? info.name : charId, name: row.name || profile.name, phase: 0, speed: speedsFor(charId),
-           hp: combat.maxHp, maxHp: combat.maxHp, dmg: combat.dmg, act: '', actId: 0, actUntil: 0, face: 'r', kb: 0, hit: null, hitUntil: 0, nextPunch: 0, spawn: { x: spawnX, y: spawnY } };
+           hp: combat.maxHp, maxHp: combat.maxHp, dmg: combat.dmg, act: '', actId: 0, actUntil: 0, face: 'r', kb: 0, hit: null, hitUntil: 0, nextPunch: 0, spawn: { x: spawnX, y: spawnY },
+           slot: row.slot, w: false, st: 100, maxSt: 100, stamina: stam, stPause: 0, exhausted: false,
+           canHeal: charId === 'jerome', nextHeal: 0, heal: null, healUntil: 0 };
+    document.body.classList.toggle('medic', me.canHeal);
+    $('punchbtn').textContent = WEAPON.verb;
+    try { roomRow = await findRoom(code); } catch (e) {}
+    applyFriendlyFire(roomRow && roomRow.friendlyFire);
+    $('ffbtn').disabled = !(roomRow && roomRow.hostId === user.$id);
     me.rowId = row.$id;
     // Coming back after a reload or a dropped connection: pick up where we left off.
     if (typeof row.hp === 'number') me.hp = Math.min(me.maxHp, Math.max(0, row.hp));
@@ -705,7 +1026,8 @@
     if (me.hp <= 0) { me.act = 'dead'; $('youdied').hidden = false; $('respawn').hidden = false; }
     lastSaved = { hp: me.hp, x: me.x, y: me.y, t: performance.now() };
     setupCard(row.name || profile.name);
-    $('speed').textContent = 'Speed ' + me.speed.spd + '/10 · ' + me.maxHp + ' HP · punch ' + me.dmg;
+    $('speed').textContent = 'Speed ' + me.speed.spd + '/10 · ' + me.maxHp + ' HP · stamina regen ' + me.stamina.regen + '/s';
+    $('weapon').textContent = WEAPON.name + ' · ' + me.dmg + ' damage' + (me.canHeal ? ' · E to heal' : '');
     cam.x = me.x; cam.y = me.y;
     CHARACTERS.forEach((c) => loadChar(c.id));
     $('overlay').hidden = true;
