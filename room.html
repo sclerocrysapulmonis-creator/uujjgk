@@ -29,11 +29,11 @@
   .bar .fill { height: 100%; }
   .bar.off { opacity: 0.45; }
   #hpnum { width: auto !important; font-size: 10px !important; color: #E6E1D6 !important; }
-  #online { right: 12px; top: 142px; min-width: 200px; display: flex; flex-direction: column; gap: 4px; }
+  #online { right: 12px; top: 160px; min-width: 200px; display: flex; flex-direction: column; gap: 4px; }
   #online .row { display: flex; align-items: center; gap: 8px; }
   #online .dot { width: 8px; height: 8px; border-radius: 50%; background: #7BC47F; flex-shrink: 0; }
   #online .me { color: #fff; font-weight: 600; }
-  #hint { left: 50%; bottom: 12px; transform: translateX(-50%); color: #BDB7AA; white-space: nowrap; }
+  #hint { left: 50%; bottom: 96px; transform: translateX(-50%); color: #BDB7AA; white-space: nowrap; }
   #hint kbd { border: 1px solid #5A5852; padding: 0 5px; font-family: inherit; color: #E6E1D6; }
   #leave { position: fixed; left: 12px; top: 106px; height: 32px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 1px; padding: 0 12px; cursor: pointer; }
   #leave:hover, #leave:focus-visible { color: #fff; border-color: #fff; outline: none; }
@@ -62,13 +62,41 @@
   #overlay h1 { margin: 0; font-size: 28px; letter-spacing: 3px; }
   #overlay p { margin: 0; color: #BDB7AA; max-width: 520px; line-height: 1.5; }
   #overlay a { color: #F04A50; font-weight: 600; }
+  #invwrap { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 4; max-width: 56vw; }
+  #invlabel { font-size: 10px; letter-spacing: 2px; color: #A9A396; font-weight: 600; background: rgba(10,10,10,0.7); padding: 1px 8px; }
+  #inv { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 5px; background: rgba(10,10,10,0.85); border: 1px solid #4A4844; }
+  .slot { position: relative; width: 52px; height: 52px; background: #1E1D1B; border: 1px solid #3A3936; color: #E6E1D6; padding: 0; cursor: pointer; touch-action: none; }
+  .slot:hover:not(.empty), .slot:focus-visible { border-color: #E6E1D6; outline: none; }
+  .slot.empty { cursor: default; }
+  .slot svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .slot .key { position: absolute; left: 4px; top: 2px; font-size: 10px; color: #8C877E; }
+  .slot .count { position: absolute; right: 4px; bottom: 2px; font-size: 11px; font-weight: 600; }
+  #prompt { position: fixed; left: 50%; top: 62%; transform: translateX(-50%); background: rgba(10,10,10,0.88); border: 1px solid #F3D9A0; color: #F3D9A0; font-family: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; cursor: pointer; z-index: 4; }
+  #prompt kbd { border: 1px solid #F3D9A0; padding: 0 5px; font-family: inherit; }
+  body.touch #prompt kbd { display: none; }
+  #loot { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, 90vw); z-index: 7; padding: 0; }
+  .lhead { display: flex; justify-content: space-between; align-items: center; padding: 8px 6px 8px 12px; background: #2B2A28; }
+  .lhead b { font-size: 13px; letter-spacing: 1px; }
+  #loot-close { background: none; border: none; color: #E6E1D6; font-size: 16px; width: 32px; height: 32px; cursor: pointer; }
+  #loot-list { max-height: 50vh; overflow-y: auto; padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .lrow { display: flex; align-items: center; gap: 10px; }
+  .lrow svg { width: 28px; height: 28px; flex-shrink: 0; fill: none; stroke: #E6E1D6; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .lname { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .lname b { font-size: 13px; } .lname span { font-size: 11px; color: #A9A396; }
+  .take, #loot-all { height: 34px; background: #3A3936; border: 1px solid #5A5852; color: #E6E1D6; font-family: inherit; font-weight: 600; font-size: 12px; padding: 0 12px; cursor: pointer; }
+  .take:hover, #loot-all:hover { border-color: #E6E1D6; }
+  #loot-all { display: block; width: calc(100% - 20px); margin: 4px 10px 10px; background: #C8101A; border-color: #C8101A; }
+  .lempty { margin: 6px 0; color: #A9A396; font-size: 12px; }
+  #moodles { position: fixed; left: 12px; top: 186px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; z-index: 3; pointer-events: none; }
+  .moodle { display: flex; align-items: center; gap: 6px; background: rgba(10,10,10,0.85); border: 1px solid; padding: 3px 8px; font-size: 11px; font-weight: 600; }
+  .moodle i { width: 7px; height: 7px; border-radius: 50%; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 
-<div class="panel" id="info"><b>TEST ROOM · <span id="code" style="color:#E6E1D6"></span></b><span>Hotel lobby · 4 zombies</span><span id="speed"></span><span id="weapon"></span></div>
+<div class="panel" id="info"><b>TEST ROOM · <span id="code" style="color:#E6E1D6"></span></b><span>Hotel floor · 5 rooms · 8 zombies</span><span id="speed"></span><span id="weapon"></span></div>
 <button id="ffbtn" aria-pressed="false">Friendly fire: OFF</button>
 <button id="leave">← LOBBY</button>
 <section class="panel" id="card" aria-label="Your survivor">
@@ -77,13 +105,13 @@
     <div class="top"><span class="cname" id="cname">—</span><span class="pname" id="pname"></span></div>
     <div class="bar"><span>HEALTH</span><div class="track"><div class="fill" id="hpfill" style="background:#C8101A;width:100%"></div></div><span id="hpnum"></span></div>
     <div class="bar"><span>STAMINA</span><div class="track"><div class="fill" id="stfill" style="background:#5FBF77;width:100%"></div></div></div>
-    <div class="bar off" title="Not active yet"><span>HUNGER</span><div class="track"><div class="fill" style="background:#E8C547;width:100%"></div></div></div>
-    <div class="bar off" title="Not active yet"><span>THIRST</span><div class="track"><div class="fill" style="background:#6FB3E8;width:100%"></div></div></div>
+    <div class="bar"><span>FOOD</span><div class="track"><div class="fill" id="foodfill" style="background:#E8C547;width:100%"></div></div></div>
+    <div class="bar"><span>WATER</span><div class="track"><div class="fill" id="waterfill" style="background:#6FB3E8;width:100%"></div></div></div>
     <div class="bar off" title="Not active yet"><span>ENERGY</span><div class="track"><div class="fill" style="background:#8E7CF0;width:100%"></div></div></div>
   </div>
 </section>
 <div class="panel" id="online" aria-live="polite"></div>
-<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to move · <kbd>Shift</kbd> run · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> heal (Jerome)</div>
+<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search · <kbd>1</kbd>–<kbd>0</kbd> use item · <kbd>H</kbd> heal (Jerome)</div>
 <div class="panel" id="net">Connecting…</div>
 <div id="reconnect" role="status" hidden>RECONNECTING… your survivor is safe</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
@@ -91,6 +119,14 @@
 <button id="punchbtn">PUNCH</button>
 <button id="healbtn">HEAL</button>
 <button id="weaponbtn" aria-label="Draw or put away weapon">WEAPON</button>
+<div id="moodles" aria-live="polite"></div>
+<div id="invwrap"><span id="invlabel">POCKETS</span><div id="inv" role="toolbar" aria-label="Inventory"></div></div>
+<button id="prompt" hidden><kbd>E</kbd> <span id="prompt-text">Search</span></button>
+<section id="loot" class="panel" hidden aria-label="Container">
+  <div class="lhead"><b id="loot-title">Container</b><button id="loot-close" aria-label="Close">✕</button></div>
+  <div id="loot-list"></div>
+  <button id="loot-all">Take all</button>
+</section>
 <div id="youdied" hidden>YOU DIED</div>
 <button id="respawn" hidden>RESPAWN (R)</button>
 
@@ -103,47 +139,78 @@
   const cv = $('c'), ctx = cv.getContext('2d');
 
   // ------------------------------------------------------------ world
-  const T = 64;                 // tile size in world px
-  const MAP = [                 // # wall  . floor  c carpet
-    '############################',
-    '#..........................#',
-    '#..........................#',
-    '#....cccccccccccccccccc....#',
-    '#....cccccccccccccccccc....#',
-    '#....cccccccccccccccccc....#',
-    '#....cccccccccccccccccc....#',
-    '#....cccccccccccccccccc....#',
-    '#....cccccccccccccccccc....#',
-    '#....cccccccccccccccccc....#',
-    '#....cccccccccccccccccc....#',
-    '#....cccccccccccccccccc....#',
-    '#..........................#',
-    '#..........................#',
-    '#..........................#',
-    '#..........................#',
-    '#..........................#',
-    '############################'
+  // Test map: five rooms off a corridor, plus the lobby.
+  //   # wall/void  h corridor  c lobby carpet  . lobby tiles  k kitchen  w restaurant  s storage  r guest room  b staff room
+  const T = 64;
+  const COLS = 56, ROWS = 38;
+  const GRID = Array.from({ length: ROWS }, () => Array(COLS).fill('#'));
+  const ROOMS_DEF = [
+    { name: 'KITCHEN',    x0: 0,  y0: 0,  x1: 18, y1: 15, ch: 'k' },
+    { name: 'RESTAURANT', x0: 18, y0: 0,  x1: 38, y1: 15, ch: 'w' },
+    { name: 'STORAGE',    x0: 38, y0: 0,  x1: 55, y1: 15, ch: 's' },
+    { name: '',           x0: 0,  y0: 15, x1: 55, y1: 19, ch: 'h' },
+    { name: 'LOBBY',      x0: 0,  y0: 19, x1: 28, y1: 37, ch: '.' },
+    { name: 'GUEST ROOM', x0: 28, y0: 19, x1: 42, y1: 31, ch: 'r' },
+    { name: 'STAFF ROOM', x0: 42, y0: 19, x1: 55, y1: 31, ch: 'b' }
   ];
-  const W = MAP[0].length * T, H = MAP.length * T;
-  // Furniture: x, y, w, h = footprint (collides); tall = how high it is drawn above the footprint.
+  ROOMS_DEF.forEach((r) => { for (let y = r.y0 + 1; y < r.y1; y++) for (let x = r.x0 + 1; x < r.x1; x++) GRID[y][x] = r.ch; });
+  for (let y = 22; y <= 30; y++) for (let x = 5; x <= 22; x++) GRID[y][x] = 'c';
+  // doorways
+  [[8, 15, 2, 1, 'h'], [18, 6, 1, 2, 'w'], [27, 15, 3, 1, 'h'], [46, 15, 2, 1, 'h'], [12, 19, 4, 1, 'h'], [34, 19, 2, 1, 'h'], [48, 19, 2, 1, 'h']]
+    .forEach(([x, y, w, h, ch]) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) GRID[y + j][x + i] = ch; });
+  const MAP = GRID.map((r) => r.join(''));
+  const W = COLS * T, H = ROWS * T;
+  const FLOOR = { h: ['#C9BFAE', '#C3B8A6'], '.': ['#EDE6D8', '#E6DECD'], c: ['#D9C7A6', '#D9C7A6'], k: ['#E4E8E6', '#D5DBD8'],
+                  w: ['#B98E66', '#B08560'], s: ['#B9B6AE', '#B1AEA6'], r: ['#C9B7C9', '#C9B7C9'], b: ['#C7CDB8', '#BEC4AF'] };
+  const isWall = (tx, ty) => tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS || MAP[ty][tx] === '#';
+
+  // Furniture: x, y, w, h = footprint (collides); tall = drawn height above it.
+  // `box` marks a container you can search (E); its loot is rolled from `box` below, the same for everyone in the room.
+  const P = (kind, x, y, w, h, tall, extra) => ({ kind, x: x * T, y: y * T, w: w * T, h: h * T, tall, ...extra });
   const PROPS = [
-    { kind: 'desk',   x: 9 * T,  y: 1.2 * T, w: 10 * T, h: 1.1 * T, tall: 40, label: 'RECEPTION' },
-    { kind: 'pillar', x: 4 * T,  y: 3 * T,   w: 0.8 * T, h: 0.8 * T, tall: 150 },
-    { kind: 'pillar', x: 23.2 * T, y: 3 * T, w: 0.8 * T, h: 0.8 * T, tall: 150 },
-    { kind: 'pillar', x: 4 * T,  y: 11 * T,  w: 0.8 * T, h: 0.8 * T, tall: 150 },
-    { kind: 'pillar', x: 23.2 * T, y: 11 * T, w: 0.8 * T, h: 0.8 * T, tall: 150 },
-    { kind: 'sofa',   x: 8 * T,  y: 6 * T,   w: 3 * T,  h: 1 * T,  tall: 36 },
-    { kind: 'table',  x: 12.5 * T, y: 6.2 * T, w: 3 * T, h: 1.2 * T, tall: 24 },
-    { kind: 'sofa',   x: 17 * T, y: 6 * T,   w: 3 * T,  h: 1 * T,  tall: 36 },
-    { kind: 'sofa',   x: 12.5 * T, y: 9 * T, w: 3 * T,  h: 1 * T,  tall: 36 },
-    { kind: 'plant',  x: 1.3 * T, y: 1.3 * T, w: 0.7 * T, h: 0.7 * T, tall: 70 },
-    { kind: 'plant',  x: 26 * T,  y: 1.3 * T, w: 0.7 * T, h: 0.7 * T, tall: 70 },
-    { kind: 'plant',  x: 1.3 * T, y: 15.6 * T, w: 0.7 * T, h: 0.7 * T, tall: 70 },
-    { kind: 'plant',  x: 26 * T,  y: 15.6 * T, w: 0.7 * T, h: 0.7 * T, tall: 70 },
-    { kind: 'luggage', x: 21 * T, y: 14 * T, w: 1.4 * T, h: 0.8 * T, tall: 44 }
+    // lobby (offset 19 rows down)
+    P('pillar', 4, 22, 0.8, 0.8, 150), P('pillar', 23.2, 22, 0.8, 0.8, 150), P('pillar', 4, 30, 0.8, 0.8, 150), P('pillar', 23.2, 30, 0.8, 0.8, 150),
+    P('sofa', 8, 25, 3, 1, 36), P('table', 12.5, 25.2, 3, 1.2, 24), P('sofa', 17, 25, 3, 1, 36), P('sofa', 12.5, 28, 3, 1, 36),
+    P('plant', 1.3, 20.3, 0.7, 0.7, 70), P('plant', 26, 20.3, 0.7, 0.7, 70), P('plant', 1.3, 35.6, 0.7, 0.7, 70), P('plant', 26, 35.6, 0.7, 0.7, 70),
+    P('desk', 9, 34.2, 10, 1.1, 40, { label: 'RECEPTION', box: 'desk', cname: 'Reception desk', cid: 'lobby-desk' }),
+    P('luggage', 21, 33, 1.4, 0.8, 44, { box: 'luggage', cname: 'Luggage', cid: 'lobby-luggage' }),
+    // kitchen
+    P('counter', 1.2, 1, 4, 1.1, 50, { box: 'cupboard', cname: 'Cupboard', cid: 'k-cup1' }),
+    P('counter', 5.4, 1, 4, 1.1, 50, { box: 'cupboard', cname: 'Cupboard', cid: 'k-cup2' }),
+    P('stove', 9.6, 1, 2.4, 1.1, 50),
+    P('fridge', 14.6, 1, 2, 1.1, 120, { box: 'fridge', cname: 'Fridge', cid: 'k-fridge' }),
+    P('counter', 5, 7, 6, 1.4, 44, { box: 'drawers', cname: 'Prep counter drawers', cid: 'k-island' }),
+    P('fridge', 1.2, 12, 2, 1.1, 120, { box: 'fridge', cname: 'Cold store', cid: 'k-cold' }),
+    // restaurant
+    P('bar', 20, 2, 10, 1.2, 46, { box: 'bar', cname: 'Bar', cid: 'r-bar' }),
+    P('vending', 35, 1.1, 1.6, 1, 120, { box: 'vending', cname: 'Vending machine', cid: 'r-vend' }),
+    P('rtable', 21, 7, 2, 2, 26), P('rtable', 26, 7, 2, 2, 26), P('rtable', 31, 7, 2, 2, 26),
+    P('rtable', 21, 11, 2, 2, 26), P('rtable', 31, 11, 2, 2, 26),
+    // storage
+    P('shelf', 40, 3, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf1' }), P('shelf', 48, 3, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf2' }),
+    P('shelf', 40, 8, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf3' }), P('shelf', 48, 8, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf4' }),
+    P('crate', 51, 12, 1.4, 1.2, 50, { box: 'crate', cname: 'Crate', cid: 's-crate1' }), P('crate', 39.5, 12.4, 1.4, 1.2, 50, { box: 'crate', cname: 'Crate', cid: 's-crate2' }),
+    // guest room
+    P('bed', 30, 21, 3.2, 4, 30),
+    P('minibar', 38.4, 20.3, 1.4, 0.9, 60, { box: 'minibar', cname: 'Minibar', cid: 'g-minibar' }),
+    P('wardrobe', 39.6, 25, 1.8, 1, 120, { box: 'wardrobe', cname: 'Wardrobe', cid: 'g-wardrobe' }),
+    P('luggage', 33, 28, 1.4, 0.8, 44, { box: 'suitcase', cname: 'Suitcase', cid: 'g-suitcase' }),
+    // staff room
+    P('locker', 43.4, 20.3, 1.6, 0.9, 120, { box: 'locker', cname: 'Locker', cid: 'st-locker1' }),
+    P('locker', 45.2, 20.3, 1.6, 0.9, 120, { box: 'locker', cname: 'Locker', cid: 'st-locker2' }),
+    P('firstaid', 52.4, 20.3, 1.4, 0.7, 70, { box: 'firstaid', cname: 'First-aid cabinet', cid: 'st-firstaid' }),
+    P('rtable', 47, 25, 3, 2, 26)
   ];
+  const CONTAINERS = PROPS.filter((p) => p.box);
   const SOLIDS = PROPS.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h }));
   MAP.forEach((row, ty) => [...row].forEach((ch, tx) => { if (ch === '#') SOLIDS.push({ x: tx * T, y: ty * T, w: T, h: T }); }));
+
+  // clear line between two points (walls only), used by zombies
+  function lineOfSight(ax, ay, bx, by) {
+    const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 24);
+    for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, y = ay - 30 + (by - ay) * i / n; if (isWall(Math.floor(x / T), Math.floor(y / T))) return false; }
+    return true;
+  }
 
   // ------------------------------------------------------------ sprites
   // Frames each character has drawn so far (assets/sprites/<id>/<frame>.png).
@@ -344,54 +411,49 @@
   }
 
   // ------------------------------------------------------------ drawing the room
+  function viewTiles() {
+    const vw = innerWidth / zoom, vh = innerHeight / zoom;
+    return { x0: Math.max(0, Math.floor((cam.x - vw / 2) / T) - 1), x1: Math.min(COLS - 1, Math.ceil((cam.x + vw / 2) / T) + 1),
+             y0: Math.max(0, Math.floor((cam.y - vh / 2) / T) - 1), y1: Math.min(ROWS - 1, Math.ceil((cam.y + vh / 2) / T) + 3) };
+  }
   function drawFloor() {
-    for (let ty = 0; ty < MAP.length; ty++) for (let tx = 0; tx < MAP[0].length; tx++) {
-      const ch = MAP[ty][tx], x = tx * T, y = ty * T;
+    const v = viewTiles();
+    for (let ty = v.y0; ty <= v.y1; ty++) for (let tx = v.x0; tx <= v.x1; tx++) {
+      const ch = MAP[ty][tx];
       if (ch === '#') continue;
-      ctx.fillStyle = ch === 'c' ? '#D9C7A6' : ((tx + ty) % 2 ? '#EDE6D8' : '#E6DECD');
-      ctx.fillRect(x - 0.5, y - 0.5, T + 1, T + 1); // overlap a hair so no seams show when zoomed
+      const pal = FLOOR[ch] || FLOOR['.'];
+      ctx.fillStyle = pal[(tx + ty) % 2];
+      ctx.fillRect(tx * T - 0.5, ty * T - 0.5, T + 1, T + 1);
     }
-    // carpet border
     ctx.strokeStyle = '#B9A27A'; ctx.lineWidth = 6;
-    ctx.strokeRect(5 * T + 10, 3 * T + 10, 18 * T - 20, 9 * T - 20);
+    ctx.strokeRect(5 * T + 10, 22 * T + 10, 18 * T - 20, 9 * T - 20);
+    // room names on the floor
+    ctx.font = '700 22px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(40,30,20,0.16)';
+    ROOMS_DEF.forEach((r) => { if (r.name) ctx.fillText(r.name, (r.x0 + r.x1) / 2 * T, (r.y1 - 1.3) * T); });
   }
   function drawWalls() {
-    MAP.forEach((row, ty) => [...row].forEach((ch, tx) => {
-      if (ch !== '#') return;
+    const v = viewTiles();
+    for (let ty = v.y0; ty <= v.y1; ty++) for (let tx = v.x0; tx <= v.x1; tx++) {
+      if (MAP[ty][tx] !== '#') continue;
       const x = tx * T, y = ty * T;
-      ctx.fillStyle = '#3A3531'; ctx.fillRect(x - 0.5, y - 0.5, T + 1, T + 1);
-      if (ty === 0) { ctx.fillStyle = '#5A514A'; ctx.fillRect(x, y + T * 0.45, T, T * 0.55); }
-    }));
-    // elevator doors on the top wall
-    [[12, 'LIFT 1'], [15, 'LIFT 2']].forEach(([tx, txt]) => {
-      const x = tx * T + 6, y = T * 0.45;
-      ctx.fillStyle = '#8D877E'; ctx.fillRect(x, y, T * 2 - 12, T * 0.55);
-      ctx.fillStyle = '#6E6961'; ctx.fillRect(x + T - 7, y, 2, T * 0.55);
-      ctx.fillStyle = '#E6E1D6'; ctx.font = '600 10px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(txt, x + T - 6, y - 8);
-    });
+      const nearFloor = !isWall(tx, ty + 1) || !isWall(tx, ty - 1) || !isWall(tx + 1, ty) || !isWall(tx - 1, ty);
+      ctx.fillStyle = nearFloor ? '#3A3531' : '#1C1A18';
+      ctx.fillRect(x - 0.5, y - 0.5, T + 1, T + 1);
+      if (!isWall(tx, ty + 1)) { ctx.fillStyle = '#5A514A'; ctx.fillRect(x - 0.5, y + T * 0.45, T + 1, T * 0.55 + 0.5); } // wall face
+    }
   }
   function drawProp(p) {
     const top = p.y - p.tall;
+    const box = (base, lid) => { ctx.fillStyle = base; ctx.fillRect(p.x, top, p.w, p.h + p.tall); ctx.fillStyle = lid; ctx.fillRect(p.x, top, p.w, Math.min(p.h, 18)); };
     switch (p.kind) {
       case 'desk':
-        ctx.fillStyle = '#6B4F3A'; ctx.fillRect(p.x, top, p.w, p.h + p.tall);
-        ctx.fillStyle = '#8A6A50'; ctx.fillRect(p.x, top, p.w, p.h * 0.55);
+        box('#6B4F3A', '#8A6A50');
         ctx.fillStyle = '#E6E1D6'; ctx.font = '600 13px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(p.label, p.x + p.w / 2, p.y + p.h - 10);
         break;
-      case 'pillar':
-        ctx.fillStyle = '#BDB4A3'; ctx.fillRect(p.x, top, p.w, p.h + p.tall);
-        ctx.fillStyle = '#D6CDBC'; ctx.fillRect(p.x, top, p.w, 14);
-        break;
-      case 'sofa':
-        ctx.fillStyle = '#7A2E2A'; ctx.fillRect(p.x, top, p.w, p.h + p.tall);
-        ctx.fillStyle = '#933A35'; ctx.fillRect(p.x + 8, top + 10, p.w - 16, p.h);
-        break;
-      case 'table':
-        ctx.fillStyle = '#5A4637'; ctx.fillRect(p.x, top, p.w, p.h + p.tall);
-        ctx.fillStyle = '#76604D'; ctx.fillRect(p.x, top, p.w, p.h);
-        break;
+      case 'pillar': box('#BDB4A3', '#D6CDBC'); break;
+      case 'sofa': ctx.fillStyle = '#7A2E2A'; ctx.fillRect(p.x, top, p.w, p.h + p.tall); ctx.fillStyle = '#933A35'; ctx.fillRect(p.x + 8, top + 10, p.w - 16, p.h); break;
+      case 'table': case 'rtable': box('#5A4637', '#76604D'); break;
       case 'plant':
         ctx.fillStyle = '#7B6B5A'; ctx.fillRect(p.x + 6, p.y - 18, p.w - 12, p.h + 18);
         ctx.fillStyle = '#4E7A4A'; ctx.beginPath(); ctx.arc(p.x + p.w / 2, top + 20, 30, 0, Math.PI * 2); ctx.fill();
@@ -400,7 +462,21 @@
         ctx.fillStyle = '#4A5A6E'; ctx.fillRect(p.x, top, p.w * 0.45, p.h + p.tall);
         ctx.fillStyle = '#6E5A3A'; ctx.fillRect(p.x + p.w * 0.5, top + 14, p.w * 0.5, p.h + p.tall - 14);
         break;
+      case 'counter': box('#8E9A9A', '#C9D1D0'); ctx.fillStyle = '#6E7878'; for (let i = 1; i < p.w / 48; i++) ctx.fillRect(p.x + i * 48, top + 24, 2, p.h + p.tall - 28); break;
+      case 'stove': box('#3E3E40', '#5A5A5E'); ctx.fillStyle = '#222'; [0.25, 0.75].forEach((f) => { ctx.beginPath(); ctx.arc(p.x + p.w * f, top + 10, 8, 0, 7); ctx.fill(); }); break;
+      case 'fridge': box('#D7DCDD', '#EEF1F1'); ctx.fillStyle = '#9AA3A5'; ctx.fillRect(p.x + p.w - 14, top + 30, 4, 40); break;
+      case 'bar': box('#4A3426', '#6E4E38'); break;
+      case 'vending': box('#8C1D22', '#B8282E'); ctx.fillStyle = '#E8E2D2'; ctx.fillRect(p.x + 8, top + 20, p.w - 30, p.tall - 30); break;
+      case 'shelf': box('#7A6A52', '#9A8868'); ctx.fillStyle = '#5E513F'; [0.3, 0.6].forEach((f) => ctx.fillRect(p.x, top + p.tall * f, p.w, 4)); break;
+      case 'crate': box('#9C7B4E', '#B8955F'); ctx.strokeStyle = '#6E5434'; ctx.lineWidth = 3; ctx.strokeRect(p.x + 4, top + 4, p.w - 8, p.h + p.tall - 8); break;
+      case 'bed': ctx.fillStyle = '#6B4F3A'; ctx.fillRect(p.x, top, p.w, p.h + p.tall); ctx.fillStyle = '#F2EEE6'; ctx.fillRect(p.x + 6, top + 6, p.w - 12, p.h + p.tall - 12); ctx.fillStyle = '#9DB3C9'; ctx.fillRect(p.x + 6, top + 50, p.w - 12, p.h + p.tall - 56); break;
+      case 'minibar': box('#3D3A36', '#5C5852'); break;
+      case 'wardrobe': box('#6B4F3A', '#866449'); ctx.fillStyle = '#4E3A2B'; ctx.fillRect(p.x + p.w / 2 - 1, top + 16, 2, p.h + p.tall - 20); break;
+      case 'locker': box('#6E7F8E', '#8A9BAA'); ctx.fillStyle = '#4C5A66'; ctx.fillRect(p.x + 8, top + 20, p.w - 16, 3); ctx.fillRect(p.x + 8, top + 30, p.w - 16, 3); break;
+      case 'firstaid': box('#F0EEEA', '#FFFFFF'); ctx.fillStyle = '#C8101A'; ctx.fillRect(p.x + p.w / 2 - 4, top + 14, 8, 28); ctx.fillRect(p.x + p.w / 2 - 14, top + 24, 28, 8); break;
     }
+    if (p.box && searchedBoxes.has(p.cid) && !boxItems(p).length) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(p.x, top, p.w, p.h + p.tall); }
+    if (p === nearBox) { ctx.strokeStyle = '#F3D9A0'; ctx.lineWidth = 3; ctx.strokeRect(p.x - 2, top - 2, p.w + 4, p.h + p.tall + 4); }
   }
 
   // ------------------------------------------------------------ input
@@ -412,7 +488,10 @@
     const k = e.key.toLowerCase();
     if (k === ' ' || k === 'f') attack();
     if (k === 'q') toggleWeapon();
-    if (k === 'e') heal();
+    if (k === 'e') interact();
+    if (k === 'h') heal();
+    if (k === 'escape') closeLoot();
+    if (/^[0-9]$/.test(k)) useSlot(k === '0' ? 9 : +k - 1);
     if (k === 'r' && me.act === 'dead') respawn();
   });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
@@ -437,6 +516,9 @@
   $('punchbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) attack(); });
   $('healbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) heal(); });
   $('weaponbtn').addEventListener('click', () => toggleWeapon());
+  $('prompt').addEventListener('click', () => interact());
+  $('loot-close').addEventListener('click', () => closeLoot());
+  $('loot-all').addEventListener('click', () => takeAll());
   $('ffbtn').addEventListener('click', () => setFriendlyFire(!friendlyFire));
   function toggleWeapon() { if (!me || me.act === 'dead') return; me.w = !me.w; $('weaponbtn').classList.toggle('on', me.w); send(true); }
   $('respawn').addEventListener('click', () => respawn());
@@ -488,7 +570,10 @@
 
     // stamina: running drains it, resting refills it at this survivor's own rate
     if (running) spendStamina(me.stamina.runDrain * dt);
-    else if (now > me.stPause && me.act !== 'dead') me.st = Math.min(me.maxSt, me.st + me.stamina.regen * dt * (me.motion ? 0.6 : 1));
+    else if (now > me.stPause && me.act !== 'dead') me.st = Math.min(me.maxSt, me.st + me.stamina.regen * dt * (me.motion ? 0.6 : 1) * needsFactor());
+    updateNeeds(dt);
+    findNearBox();
+    if (now - (update.lastHud || 0) > 0.5) { update.lastHud = now; renderMoodles(); updateCard(); }
     if (me.exhausted && me.st >= me.maxSt * 0.25) me.exhausted = false;
     updateStaminaBar();
 
@@ -638,9 +723,11 @@
     if (sub) { try { await sub.unsubscribe(); } catch (e) {} sub = null; }
     const channels = ['presences'];
     if (roomRow) channels.push(`tablesdb.${DB_ID}.tables.${ROOMS}.rows.${roomRow.$id}`);
+    channels.push(`tablesdb.${DB_ID}.tables.claims.rows`);
     sub = await realtime.subscribe(channels, (res) => {
       const p = flat(res.payload || {});
       if (p && p.$tableId === ROOMS) { if (typeof p.friendlyFire === 'boolean') applyFriendlyFire(p.friendlyFire); return; }
+      if (p && (p.$tableId === 'claims' || (p.cid && p.idx !== undefined))) { onClaim(p); return; }
       const del = (res.events || []).some((ev) => ev.endsWith('.delete'));
       applyPresence(res.payload, del);
     });
@@ -693,10 +780,13 @@
     if (!me || !me.rowId) return;
     const moved = Math.hypot(me.x - lastSaved.x, me.y - lastSaved.y) > 24;
     const hpChanged = me.hp !== lastSaved.hp;
+    const food = Math.round((me.food ?? 0) * 10), water = Math.round((me.water ?? 0) * 10), inv = JSON.stringify(me.inv || null);
+    const needsDrift = Math.abs(food - (lastSaved.food ?? food)) >= 20 || Math.abs(water - (lastSaved.water ?? water)) >= 20; // every ~2%
+    const invChanged = inv !== lastSaved.inv;
     const due = performance.now() - lastSaved.t > 5000;
-    if (!now && !hpChanged && !(moved && due)) return;
-    const data = { hp: me.hp, x: Math.round(me.x), y: Math.round(me.y) };
-    lastSaved = { hp: me.hp, x: me.x, y: me.y, t: performance.now() };
+    if (!now && !hpChanged && !invChanged && !(moved && due) && !(needsDrift && due)) return;
+    const data = { hp: me.hp, x: Math.round(me.x), y: Math.round(me.y), food, water, inv };
+    lastSaved = { hp: me.hp, x: me.x, y: me.y, t: performance.now(), food, water, inv };
     tables.updateRow({ databaseId: DB_ID, tableId: PLAYERS, rowId: me.rowId, data }).catch(() => { lastSaved.hp = null; });
   }
   function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveState(true), 300); }
@@ -708,6 +798,224 @@
     others.forEach((o, id) => { if (now - o.seen > 15000) { others.delete(id); changed = true; } });
     if (changed) renderOnline();
   }, 3000);
+
+  // ------------------------------------------------------------ items, food and water
+  const ITEMS = {
+    water_bottle: { name: 'Water bottle', water: 35, icon: 'bottle' },
+    soda:         { name: 'Soda', water: 20, food: 4, icon: 'can' },
+    juice:        { name: 'Juice box', water: 25, food: 3, icon: 'box' },
+    canned_beans: { name: 'Canned beans', food: 32, water: -2, icon: 'can' },
+    bread:        { name: 'Bread', food: 20, water: -3, icon: 'bread' },
+    sandwich:     { name: 'Sandwich', food: 28, icon: 'bread' },
+    chips:        { name: 'Chips', food: 12, water: -4, icon: 'bag' },
+    chocolate:    { name: 'Chocolate', food: 10, stamina: 25, icon: 'bar' },
+    energy_bar:   { name: 'Energy bar', food: 16, stamina: 15, icon: 'bar' },
+    apple:        { name: 'Apple', food: 12, water: 6, icon: 'apple' },
+    bandage:      { name: 'Bandage', hp: 12, icon: 'bandage' },
+    backpack:     { name: 'Backpack', bag: true, icon: 'backpack', stack: 1 }
+  };
+  const ICONS = {
+    bottle: '<path d="M10 2h4v3l2 3v13a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V8l2-3z"/><path d="M8 12h8"/>',
+    can: '<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M6 8h12M6 16h12"/>',
+    box: '<path d="M6 7h12v14H6z"/><path d="M14 7l1-4h2"/><path d="M6 12h12"/>',
+    bread: '<path d="M4 11a8 5 0 0 1 16 0v8H4z"/><path d="M9 9v3M12 8v3M15 9v3"/>',
+    bag: '<path d="M6 4h12l-1 4 1 12H6l1-12z"/><path d="M9 12h6"/>',
+    bar: '<rect x="3" y="8" width="18" height="8" rx="1"/><path d="M8 8v8M13 8v8"/>',
+    apple: '<path d="M12 7c-4-2-8 1-7 6s4 8 7 6c3 2 6-1 7-6s-3-8-7-6z"/><path d="M12 7c0-2 1-3 3-4"/>',
+    bandage: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-30 12 12)"/><path d="M11 11l2 2"/>',
+    backpack: '<path d="M7 8a5 5 0 0 1 10 0v12H7z"/><path d="M9 4h6M9 14h6"/>'
+  };
+  // What each kind of container can hold: [min items, max items, [item, weight], ...]
+  const LOOT = {
+    fridge:   [2, 4, ['water_bottle', 4], ['soda', 3], ['juice', 3], ['sandwich', 2], ['apple', 3]],
+    cupboard: [1, 3, ['canned_beans', 4], ['bread', 2], ['chips', 3], ['chocolate', 1]],
+    drawers:  [1, 3, ['chocolate', 2], ['chips', 2], ['bandage', 1], ['bread', 1]],
+    bar:      [2, 4, ['soda', 4], ['juice', 3], ['water_bottle', 2], ['chips', 2]],
+    vending:  [2, 5, ['soda', 3], ['chips', 3], ['chocolate', 2], ['energy_bar', 2], ['water_bottle', 2]],
+    shelf:    [1, 4, ['canned_beans', 4], ['water_bottle', 3], ['energy_bar', 2], ['bread', 1]],
+    crate:    [1, 3, ['canned_beans', 3], ['water_bottle', 3], ['bandage', 1]],
+    minibar:  [2, 4, ['water_bottle', 3], ['soda', 3], ['chocolate', 2], ['chips', 2]],
+    wardrobe: [1, 2, ['backpack', 3], ['bandage', 1]],
+    suitcase: [1, 3, ['chocolate', 2], ['water_bottle', 2], ['backpack', 1], ['apple', 1]],
+    locker:   [0, 2, ['energy_bar', 2], ['soda', 2], ['bandage', 1]],
+    firstaid: [2, 3, ['bandage', 1]],
+    desk:     [1, 2, ['water_bottle', 2], ['chocolate', 2]],
+    luggage:  [1, 2, ['chips', 2], ['juice', 2], ['apple', 1]]
+  };
+  // The same container rolls the same items for everyone in a room code.
+  function seeded(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+    return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  }
+  const rolled = {};
+  function rollBox(p) {
+    if (rolled[p.cid]) return rolled[p.cid];
+    const [min, max, ...table] = LOOT[p.box]; const rnd = seeded(code + ':' + p.cid);
+    const total = table.reduce((s, [, w]) => s + w, 0), n = min + Math.floor(rnd() * (max - min + 1)), out = [];
+    for (let i = 0; i < n; i++) { let r = rnd() * total; for (const [id, w] of table) { if ((r -= w) <= 0) { out.push(id); break; } } }
+    return (rolled[p.cid] = out);
+  }
+  const claimed = new Set();       // "cid:idx" already taken by someone
+  const searchedBoxes = new Set(); // containers this player has opened
+  const boxItems = (p) => rollBox(p).map((id, idx) => ({ id, idx })).filter((it) => !claimed.has(p.cid + ':' + it.idx));
+
+  async function loadClaims() {
+    let cursor = null;
+    for (let page = 0; page < 10; page++) {
+      const q = [Query.equal('code', code), Query.limit(200)];
+      if (cursor) q.push(Query.cursorAfter(cursor));
+      const res = await tables.listRows({ databaseId: DB_ID, tableId: 'claims', queries: q });
+      res.rows.map(flat).forEach((c) => claimed.add(c.cid + ':' + c.idx));
+      if (res.rows.length < 200) break;
+      cursor = res.rows[res.rows.length - 1].$id;
+    }
+  }
+  function onClaim(row) { const c = flat(row); if (c && c.code === code) { claimed.add(c.cid + ':' + c.idx); if (openBox && openBox.cid === c.cid) renderLoot(); } }
+
+  // ---- inventory (slots at the bottom; a backpack adds more)
+  const BASE_SLOTS = 6, BAG_SLOTS = 12;
+  const stackOf = (id) => ITEMS[id].stack || 5;
+  function invAdd(id) {
+    const inv = me.inv;
+    const st = inv.items.find((s) => s && s.id === id && s.n < stackOf(id));
+    if (st) { st.n++; return true; }
+    if (inv.items.length < inv.slots) { inv.items.push({ id, n: 1 }); return true; }
+    return false;
+  }
+  function invRemoveAt(i) {
+    const s = me.inv.items[i]; if (!s) return;
+    if (--s.n <= 0) me.inv.items.splice(i, 1);
+  }
+  function useSlot(i) {
+    const s = me.inv.items[i]; if (!s || me.act === 'dead') return;
+    const it = ITEMS[s.id]; if (!it) return;
+    if (it.bag) {
+      if (me.inv.slots >= BAG_SLOTS) { floatText(me.x, me.y + 40, 'Already wearing a backpack', '#A9A396'); return; }
+      me.inv.slots = BAG_SLOTS; invRemoveAt(i); floatText(me.x, me.y, 'Backpack on · +6 slots', '#F3D9A0');
+    } else {
+      if (it.food) me.food = clamp(me.food + it.food);
+      if (it.water) me.water = clamp(me.water + it.water);
+      if (it.stamina) me.st = Math.min(me.maxSt, me.st + it.stamina);
+      if (it.hp) { const amt = it.hp * (me.canHeal ? 2 : 1); me.hp = Math.min(me.maxHp, me.hp + amt); floatText(me.x, me.y, '+' + amt, '#7BC47F'); }
+      else floatText(me.x, me.y, it.water && !it.food ? 'Drank ' + it.name : 'Ate ' + it.name, '#F3D9A0');
+      invRemoveAt(i);
+      play('punch3', 0); // keeps audio unlocked on iOS; silent
+    }
+    invDirty = true; renderInventory(); updateCard(); saveSoon(); send(true);
+  }
+  function dropSlot(i) {
+    const s = me.inv.items[i]; if (!s) return;
+    floatText(me.x, me.y + 40, 'Dropped ' + ITEMS[s.id].name, '#A9A396');
+    invRemoveAt(i); invDirty = true; renderInventory(); saveSoon();
+  }
+  let invDirty = false;
+  function renderInventory() {
+    const bar = $('inv'); const kids = [];
+    for (let i = 0; i < me.inv.slots; i++) {
+      const s = me.inv.items[i];
+      const btn = el('button', { class: 'slot' + (s ? '' : ' empty'), 'aria-label': s ? `Slot ${i + 1}: ${ITEMS[s.id].name}${s.n > 1 ? ' ×' + s.n : ''}. Tap to use, hold or right-click to drop` : `Slot ${i + 1}: empty` },
+        el('span', { class: 'key' }, i < 9 ? String(i + 1) : i === 9 ? '0' : ''));
+      if (s) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.innerHTML = ICONS[ITEMS[s.id].icon] || '';
+        btn.append(svg);
+        if (s.n > 1) btn.append(el('span', { class: 'count' }, String(s.n)));
+        let holdTimer = null, held = false;
+        btn.addEventListener('pointerdown', () => { held = false; holdTimer = setTimeout(() => { held = true; dropSlot(i); }, 550); });
+        btn.addEventListener('pointerup', () => { clearTimeout(holdTimer); if (!held) useSlot(i); });
+        btn.addEventListener('pointerleave', () => clearTimeout(holdTimer));
+        btn.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(holdTimer); held = true; dropSlot(i); });
+        btn.title = ITEMS[s.id].name + describe(ITEMS[s.id]);
+      }
+      kids.push(btn);
+    }
+    bar.replaceChildren(...kids);
+    $('invlabel').textContent = me.inv.slots > BASE_SLOTS ? 'BACKPACK' : 'POCKETS';
+  }
+  function describe(it) {
+    const parts = [];
+    if (it.food) parts.push((it.food > 0 ? '+' : '') + it.food + ' food');
+    if (it.water) parts.push((it.water > 0 ? '+' : '') + it.water + ' water');
+    if (it.stamina) parts.push('+' + it.stamina + ' stamina');
+    if (it.hp) parts.push('+' + it.hp + ' health');
+    if (it.bag) parts.push('+6 slots');
+    return parts.length ? ' (' + parts.join(', ') + ')' : '';
+  }
+  const clamp = (v) => Math.max(0, Math.min(100, v));
+
+  // ---- searching containers
+  let nearBox = null, openBox = null;
+  function boxDistance(p) {
+    const cx = Math.max(p.x, Math.min(me.x, p.x + p.w)), cy = Math.max(p.y, Math.min(me.y, p.y + p.h));
+    return Math.hypot(me.x - cx, me.y - cy);
+  }
+  function findNearBox() {
+    let best = null, bd = 70;
+    CONTAINERS.forEach((p) => { const d = boxDistance(p); if (d < bd) { best = p; bd = d; } });
+    nearBox = best;
+    $('prompt').hidden = !best || !!openBox || me.act === 'dead';
+    if (best) $('prompt-text').textContent = 'Search ' + best.cname;
+    if (openBox && boxDistance(openBox) > 110) closeLoot();
+  }
+  function interact() {
+    if (openBox) { closeLoot(); return; }
+    if (!nearBox || me.act === 'dead') return;
+    openBox = nearBox; searchedBoxes.add(openBox.cid);
+    renderLoot(); $('loot').hidden = false; $('prompt').hidden = true;
+  }
+  function closeLoot() { openBox = null; $('loot').hidden = true; }
+  function renderLoot() {
+    if (!openBox) return;
+    $('loot-title').textContent = openBox.cname;
+    const items = boxItems(openBox);
+    const rows = items.map((it) => {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.innerHTML = ICONS[ITEMS[it.id].icon] || '';
+      return el('div', { class: 'lrow' }, svg,
+        el('div', { class: 'lname' }, el('b', null, ITEMS[it.id].name), el('span', null, describe(ITEMS[it.id]).replace(/[()]/g, ''))),
+        el('button', { class: 'take', onclick: () => take(openBox, it) }, 'Take'));
+    });
+    $('loot-list').replaceChildren(...(rows.length ? rows : [el('p', { class: 'lempty' }, 'Nothing useful left.')]));
+    $('loot-all').hidden = !items.length;
+  }
+  async function take(box, it) {
+    if (!invAdd(it.id)) { floatText(me.x, me.y + 40, 'No room · find a backpack', '#E0A93A'); return; }
+    claimed.add(box.cid + ':' + it.idx); renderLoot(); renderInventory();
+    try {
+      await tables.createRow({ databaseId: DB_ID, tableId: 'claims', rowId: ID.unique(), data: { code, cid: box.cid, idx: it.idx, userId: user.$id } });
+      invDirty = true; saveSoon();
+    } catch (e) {
+      // someone grabbed it first: give it back
+      const i = me.inv.items.findIndex((s) => s.id === it.id); if (i >= 0) invRemoveAt(i);
+      renderInventory();
+      floatText(me.x, me.y + 40, isUniqueError(e) ? 'Someone took it first' : 'Could not take it', '#E0A93A');
+    }
+  }
+  async function takeAll() { if (!openBox) return; for (const it of boxItems(openBox)) await take(openBox, it); }
+
+  // ---- hunger and thirst: slow on purpose (about 40 and 30 minutes from full to empty)
+  const FOOD_PER_SEC = 100 / 2400, WATER_PER_SEC = 100 / 1800;
+  let starveTick = 0;
+  function updateNeeds(dt) {
+    if (me.act === 'dead') return;
+    me.food = clamp(me.food - FOOD_PER_SEC * dt);
+    me.water = clamp(me.water - WATER_PER_SEC * dt * (me.motion === 2 ? 1.6 : 1));
+    if (me.food <= 0 || me.water <= 0) {
+      starveTick += dt;
+      if (starveTick >= 4) { starveTick = 0; me.hp = Math.max(0, me.hp - 1); if (me.hp <= 0) takeHit(0, me.x); updateCard(); }
+    } else starveTick = 0;
+  }
+  function needsFactor() { return me.food < 20 || me.water < 20 ? 0.6 : 1; } // low food/water slows stamina recovery
+  function renderMoodles() {
+    const m = [];
+    if (me.water <= 0) m.push(['Parched · losing health', '#F04A50']); else if (me.water < 20) m.push(['Very thirsty', '#E0A93A']); else if (me.water < 45) m.push(['Thirsty', '#6FB3E8']);
+    if (me.food <= 0) m.push(['Starving · losing health', '#F04A50']); else if (me.food < 20) m.push(['Very hungry', '#E0A93A']); else if (me.food < 45) m.push(['Hungry', '#E8C547']);
+    if (me.exhausted) m.push(['Exhausted', '#9C8CE0']);
+    const key = m.map((x) => x[0]).join('|');
+    if (key === renderMoodles.last) return; renderMoodles.last = key;
+    $('moodles').replaceChildren(...m.map(([t, c]) => el('span', { class: 'moodle', style: 'border-color:' + c }, el('i', { style: 'background:' + c }), t)));
+  }
 
   // ------------------------------------------------------------ combat
   const seenHits = new Set();
@@ -836,7 +1144,7 @@
 
   // ------------------------------------------------------------ zombies
   // One player (the lowest slot online) runs the zombies and shares them; if they leave, the next one takes over.
-  const ZOMBIE_SPAWNS = [[3, 15], [25, 15], [14, 13.6], [25, 8], [2.5, 8], [14, 2.7]].map(([x, y]) => ({ x: x * T, y: y * T }));
+  const ZOMBIE_SPAWNS = [[3, 34], [25, 34], [14, 9], [28, 5], [47, 6], [36, 23], [50, 27], [6, 17.5], [40, 17.5]].map(([x, y]) => ({ x: x * T, y: y * T }));
   const ZOMBIE = { hp: 70, walk: 34, chase: 82, sight: 430, reach: 50, dmg: 9, cd: 1.3, respawn: 15 };
   const zombies = new Map();
   let zHits = [], zombieOwner = null;
@@ -850,7 +1158,7 @@
     zombies.set(id, { id, x: at.x, y: at.y, tx: at.x, ty: at.y, face: 'r', dir: 'down', motion: 0, act: '', actUntil: 0,
                       hp: ZOMBIE.hp, maxHp: ZOMBIE.hp, nextAtk: 0, wander: null, wanderUntil: 0, respawnAt: 0, phase: Math.random() * 3 });
   }
-  function ensureZombies() { if (!zombies.size) ['z1', 'z2', 'z3', 'z4'].forEach((id, i) => spawnZombie(id, ZOMBIE_SPAWNS[i])); }
+  function ensureZombies() { if (!zombies.size) ['z1', 'z2', 'z3', 'z4', 'z5', 'z6', 'z7', 'z8'].forEach((id, i) => spawnZombie(id, ZOMBIE_SPAWNS[i + 1])); }
 
   function damageZombie(z, dmg, fromX, id) {
     if (z.act === 'dead') return;
@@ -890,7 +1198,7 @@
       if (z.kb) { const sx = z.x + z.kb * dt; if (!blocked(sx, z.y)) z.x = sx; z.kb *= Math.pow(0.002, dt); if (Math.abs(z.kb) < 5) z.kb = 0; }
       // nearest living player in sight
       let target = null, td = Infinity;
-      livingPlayers().forEach((p) => { const d = Math.hypot(p.x - z.x, p.y - z.y); if (d < td) { td = d; target = p; } });
+      livingPlayers().forEach((p) => { const d = Math.hypot(p.x - z.x, p.y - z.y); if (d < td && (d < 90 || lineOfSight(z.x, z.y, p.x, p.y))) { td = d; target = p; } });
       let gx, gy, speed;
       if (target && td < ZOMBIE.sight) { gx = target.x; gy = target.y; speed = ZOMBIE.chase; }
       else {
@@ -988,6 +1296,7 @@
     $('portrait').setAttribute('aria-label', me.charName + (me.act === 'dead' ? ', dead' : ', ' + me.hp + ' of ' + me.maxHp + ' health'));
     $('hpfill').style.width = (100 * me.hp / me.maxHp) + '%';
     $('hpnum').textContent = me.hp + '/' + me.maxHp;
+    if (me.food != null) { $('foodfill').style.width = me.food.toFixed(1) + '%'; $('waterfill').style.width = me.water.toFixed(1) + '%'; }
   }
 
   // ------------------------------------------------------------ boot
@@ -1005,7 +1314,7 @@
     if (!row) { overlay('NOT IN THIS ROOM', 'Join room ' + code + ' from the <a href="lobby.html?code=' + code + '">lobby</a> first.'); return; }
     const charId = row.character || 'adrian';
     const info = CHARACTERS.find((c) => c.id === charId);
-    const spawnX = (6 + row.slot * 3) * T, spawnY = 14 * T;
+    const spawnX = (6 + row.slot * 3) * T, spawnY = 32 * T;
     const combat = combatFor(charId);
     WEAPON = WEAPONS[charId] || WEAPONS.adrian;
     if (WEAPON.kind === 'gun') combat.dmg = WEAPON.dmg; else combat.dmg += WEAPON.bonus;
@@ -1024,13 +1333,21 @@
     if (typeof row.hp === 'number') me.hp = Math.min(me.maxHp, Math.max(0, row.hp));
     if (typeof row.x === 'number' && typeof row.y === 'number' && !blocked(row.x, row.y)) { me.x = row.x; me.y = row.y; }
     if (me.hp <= 0) { me.act = 'dead'; $('youdied').hidden = false; $('respawn').hidden = false; }
-    lastSaved = { hp: me.hp, x: me.x, y: me.y, t: performance.now() };
+    me.food = typeof row.food === 'number' ? row.food / 10 : 85;
+    me.water = typeof row.water === 'number' ? row.water / 10 : 80;
+    try { me.inv = row.inv ? JSON.parse(row.inv) : null; } catch (e) { me.inv = null; }
+    if (!me.inv || !Array.isArray(me.inv.items)) me.inv = { slots: BASE_SLOTS, items: [{ id: 'water_bottle', n: 1 }, { id: 'chocolate', n: 1 }] };
+    me.inv.items = me.inv.items.filter((s) => s && ITEMS[s.id]);
+    renderInventory();
+    loadClaims().catch(() => {});
+    lastSaved = { hp: me.hp, x: me.x, y: me.y, t: performance.now(), food: Math.round(me.food * 10), water: Math.round(me.water * 10), inv: JSON.stringify(me.inv) };
     setupCard(row.name || profile.name);
     $('speed').textContent = 'Speed ' + me.speed.spd + '/10 · ' + me.maxHp + ' HP · stamina regen ' + me.stamina.regen + '/s';
     $('weapon').textContent = WEAPON.name + ' · ' + me.dmg + ' damage' + (me.canHeal ? ' · E to heal' : '');
     cam.x = me.x; cam.y = me.y;
     CHARACTERS.forEach((c) => loadChar(c.id));
     $('overlay').hidden = true;
+    setTimeout(() => { $('hint').style.transition = 'opacity 1s'; $('hint').style.opacity = '0'; }, 25000);
     renderOnline();
     startNetwork().catch((e) => setNet('error: ' + e.message));
 
