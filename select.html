@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UUJJGK — Choose your survivor</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/herr-von-muellerhoff/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/600.css">
+<script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
+<script src="game.js"></script>
+<style>
+  :root { --red: #C8101A; --red-text: #F04A50; --paper: #F2EFE8; --muted: #9C9890; --bebas: "Bebas Neue", Impact, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0A0A0B; color: var(--paper); overflow: hidden; font-family: Inter, system-ui, sans-serif; }
+  button { font-family: inherit; cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  button:focus-visible { outline: 2px dashed var(--paper); outline-offset: 2px; }
+
+  /* Fixed 1280x720 stage, scaled to fit the window like a game screen */
+  .viewport { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .stage {
+    width: 1280px; height: 720px; flex-shrink: 0; transform-origin: center center;
+    padding: 22px 48px 28px; display: flex; flex-direction: column; gap: 18px; position: relative;
+  }
+
+  .topbar { display: flex; align-items: center; justify-content: space-between; height: 44px; border-bottom: 1px solid #26262A; padding-bottom: 10px; }
+  .topbar .left { display: flex; align-items: center; gap: 14px; }
+  .sq { width: 10px; height: 10px; background: var(--red); }
+  .hotel { font-family: var(--bebas); font-size: 22px; letter-spacing: 3px; }
+  .sub { font-size: 12px; letter-spacing: 2px; color: var(--muted); }
+  .topbar .right { display: flex; align-items: center; gap: 12px; }
+  .label { font-size: 11px; letter-spacing: 2px; color: var(--muted); font-weight: 600; }
+  .codebtn { display: flex; align-items: center; gap: 10px; height: 34px; background: #141416; border: 1px solid #3A3A3F; color: var(--paper); padding: 2px 10px 0 12px; }
+  .codebtn .code { font-family: var(--bebas); font-size: 24px; letter-spacing: 4px; }
+  .codebtn .hint { font-size: 11px; font-weight: 600; letter-spacing: 1px; color: var(--muted); }
+  .chip { font-family: var(--bebas); font-size: 20px; letter-spacing: 2px; border: 1px solid #3A3A3F; padding: 4px 12px 1px; }
+  .startbtn { height: 34px; border: none; background: #7BC47F; color: #0A0A0B; font-family: var(--bebas); font-size: 20px; letter-spacing: 2px; padding: 3px 14px 0; }
+  .leavebtn { height: 34px; background: transparent; border: 1px solid #3A3A3F; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 1px; padding: 0 12px; }
+  .leavebtn:hover { color: var(--paper); border-color: var(--paper); }
+
+  .main { display: flex; gap: 40px; flex: 1; min-height: 0; }
+
+  .info { width: 500px; flex-shrink: 0; display: flex; flex-direction: column; }
+  .kicker { font-size: 12px; letter-spacing: 3px; color: var(--muted); font-weight: 600; }
+  .bigname { margin: -6px 0 -14px -6px; font-family: "Herr Von Muellerhoff", cursive; font-weight: 400; font-size: 132px; line-height: 1.05; color: #fff; }
+  .meta { display: flex; align-items: center; gap: 14px; font-family: var(--bebas); font-size: 28px; letter-spacing: 2px; line-height: 1; }
+  .meta .dot { width: 6px; height: 6px; background: var(--red); }
+  .band { margin-top: 18px; align-self: flex-start; background: var(--red); color: #fff; padding: 8px 16px 5px; transform: rotate(-1.5deg); font-family: var(--bebas); font-size: 24px; letter-spacing: 2px; line-height: 1; }
+  .info p { margin: 10px 0 0; font-size: 14px; line-height: 1.45; color: #D9D5CC; }
+  .radar-row { margin-top: auto; display: flex; gap: 20px; }
+  .radar-card { width: 184px; height: 184px; flex-shrink: 0; background: var(--paper); display: flex; align-items: center; justify-content: center; }
+  .stats { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .statgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; }
+  .stat { display: flex; justify-content: space-between; border-bottom: 1px solid #2A2A2E; padding-bottom: 2px; font-family: var(--bebas); font-size: 18px; letter-spacing: 1px; }
+  .stat span:first-child { color: var(--muted); }
+  .pro, .con { display: flex; gap: 8px; font-size: 13px; line-height: 1.4; color: #D9D5CC; }
+  .pro b { color: #7BC47F; width: 12px; } .con b { color: var(--red-text); width: 12px; }
+
+  .portrait { position: relative; width: 400px; flex-shrink: 0; }
+  .frame { position: absolute; inset: 0; background: #fff; overflow: hidden; }
+  .frame img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+  .taken-overlay { position: absolute; inset: 0; background: rgba(10,10,11,.55); display: flex; align-items: center; justify-content: center; }
+  .stamp { transform: rotate(-10deg); background: var(--red); color: #fff; padding: 10px 22px 6px; font-family: var(--bebas); font-size: 34px; letter-spacing: 3px; line-height: 1; text-align: center; max-width: 340px; }
+  .stamp small { display: block; font-size: 20px; letter-spacing: 2px; margin-top: 4px; }
+  .mine-band { position: absolute; top: 0; left: 0; right: 0; background: #0A0A0B; color: #fff; text-align: center; padding: 9px 0 6px; font-family: var(--bebas); font-size: 22px; letter-spacing: 4px; line-height: 1; }
+  .chibi { position: absolute; right: -34px; bottom: -14px; height: 290px; pointer-events: none; }
+  .arrow { position: absolute; top: 50%; margin-top: -24px; width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--paper); background: #0A0A0B; color: var(--paper); display: flex; align-items: center; justify-content: center; padding: 0; }
+  .arrow.prev { left: -24px; } .arrow.next { right: -24px; }
+  .gray { filter: grayscale(1); }
+
+  .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .roster-btn { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 10px 0 6px; border: none; background: #141416; color: var(--paper); text-align: left; }
+  .roster-btn.sel { background: var(--red); }
+  .roster-btn.dim { opacity: .5; }
+  .roster-btn .head { width: 44px; height: 46px; overflow: hidden; flex-shrink: 0; }
+  .roster-btn .head img { width: 44px; display: block; }
+  .roster-btn .rname { font-family: var(--bebas); font-size: 24px; letter-spacing: 2px; line-height: 1; display: block; }
+  .roster-btn .rstatus { font-size: 11px; font-weight: 600; letter-spacing: 1px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
+  .lobby-head { margin-top: 14px; display: flex; justify-content: space-between; align-items: baseline; }
+  .pl { display: flex; align-items: center; gap: 9px; height: 30px; }
+  .av { position: relative; width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #fff; background: #5865F2; }
+  .av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+  .av .dot { position: absolute; right: -3px; bottom: -3px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #0A0A0B; }
+  .av.empty { background: transparent; border: 1px dashed #4A4A50; color: #6E6B65; }
+  .pl .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+  .pl .n { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl .s { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl .id { font-size: 10px; letter-spacing: 1px; color: var(--muted); font-weight: 600; }
+  .lockbtn { margin-top: auto; height: 56px; border: none; background: var(--red); color: #fff; font-family: var(--bebas); font-size: 22px; letter-spacing: 2px; padding-top: 4px; }
+  .lockbtn.cancel { background: transparent; border: 2px solid var(--paper); }
+  .lockbtn:disabled { background: #1E1E21; color: #6E6B65; }
+
+  .toast { position: absolute; left: 50%; bottom: 40px; transform: translate(-50%, 20px); background: var(--red); color: #fff; font-family: var(--bebas); font-size: 24px; letter-spacing: 2px; padding: 10px 24px 6px; opacity: 0; transition: .25s; pointer-events: none; z-index: 20; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .overlay { position: absolute; inset: 0; z-index: 30; background: rgba(10,10,11,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 40px; }
+  .overlay h2 { margin: 0; font-family: var(--bebas); font-size: 56px; letter-spacing: 4px; }
+  .overlay p { margin: 0; font-size: 16px; color: #D9D5CC; max-width: 560px; line-height: 1.5; }
+  .overlay a { color: var(--red-text); font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="viewport">
+<div class="stage" id="stage">
+
+  <div class="topbar">
+    <div class="left">
+      <span class="sq"></span><span class="hotel">GRAND MERIDIAN HOTEL</span>
+      <span class="sub">CHOOSE YOUR SURVIVOR · FIRST TO LOCK IN GETS THEM</span>
+    </div>
+    <div class="right">
+      <span class="label">PRIVATE ROOM · CODE</span>
+      <button class="codebtn" id="copy" aria-label="Copy invite link"><span class="code" id="room-code">······</span><span class="hint" id="copy-hint">COPY LINK</span></button>
+      <span class="chip" id="count">PLAYERS 0/5</span>
+      <button class="startbtn" id="start" hidden>START GAME</button>
+      <button class="leavebtn" id="leave">LEAVE</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="info">
+      <div class="kicker" id="c-no">SURVIVOR 01 / 05</div>
+      <h1 class="bigname" id="c-name">Adrian</h1>
+      <div class="meta"><span id="c-role"></span><span class="dot"></span><span id="c-age"></span><span class="dot"></span><span id="c-origin" style="color:var(--muted)"></span></div>
+      <div class="band" id="c-ability"></div>
+      <p id="c-ability-text"></p>
+      <div class="kicker" style="margin-top:16px">CHARACTER INFORMATION</div>
+      <p id="c-bio" style="margin-top:6px"></p>
+      <div class="radar-row">
+        <div class="radar-card">
+          <svg width="176" height="176" viewBox="0 0 200 200" role="img" id="radar">
+            <polygon id="ring3" fill="none" stroke="#1A1A1C" stroke-width="2.5" stroke-linejoin="round"></polygon>
+            <polygon id="ring2" fill="none" stroke="#B9B4AA" stroke-width="1"></polygon>
+            <polygon id="ring1" fill="none" stroke="#B9B4AA" stroke-width="1"></polygon>
+            <polygon id="data" fill="rgba(200,16,26,0.35)" stroke="#C8101A" stroke-width="2.5" stroke-linejoin="round"></polygon>
+            <g font-family="Bebas Neue, sans-serif" font-size="15" fill="#1A1A1C">
+              <text x="100" y="20" text-anchor="middle">HP</text>
+              <text x="164" y="58">STR</text>
+              <text x="164" y="150">SPD</text>
+              <text x="100" y="194" text-anchor="middle">STL</text>
+              <text x="36" y="150" text-anchor="end">STA</text>
+              <text x="36" y="58" text-anchor="end">SRV</text>
+            </g>
+          </svg>
+        </div>
+        <div class="stats">
+          <div class="statgrid" id="statgrid"></div>
+          <div class="pro"><b>+</b><span id="c-pro"></span></div>
+          <div class="con"><b>–</b><span id="c-con"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="portrait">
+      <div class="frame">
+        <img id="c-full" alt="">
+        <div class="taken-overlay" id="taken" hidden><div class="stamp" id="taken-text">TAKEN</div></div>
+        <div class="mine-band" id="mine" hidden>YOUR SURVIVOR</div>
+      </div>
+      <img class="chibi" id="c-chibi" alt="">
+      <button class="arrow prev" id="prev" aria-label="Previous survivor"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <button class="arrow next" id="next" aria-label="Next survivor"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+    </div>
+
+    <div class="side">
+      <div class="label" style="font-size:12px;letter-spacing:3px;padding-bottom:4px">SURVIVORS</div>
+      <div id="roster" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="lobby-head"><span class="label" style="font-size:12px;letter-spacing:3px">LOBBY</span><span style="font-size:11px;color:var(--muted)">Discord accounts</span></div>
+      <div id="lobby" style="display:flex;flex-direction:column;gap:6px"></div>
+      <button class="lockbtn" id="lock">LOCK IN</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <div class="overlay" id="overlay" hidden>
+    <h2 id="ov-title">LOADING…</h2>
+    <p id="ov-text"></p>
+  </div>
+</div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const code = normalizeCode(new URLSearchParams(location.search).get('code'));
+  let user, me = null, room = null, players = [], idx = 0, busy = false;
+
+  // ---- fit the 1280x720 stage to the window ----
+  function fit() {
+    const s = Math.min(innerWidth / 1280, innerHeight / 720);
+    $('stage').style.transform = `scale(${s})`;
+  }
+  addEventListener('resize', fit); fit();
+
+  function overlay(title, html) {
+    $('ov-title').textContent = title;
+    $('ov-text').innerHTML = html || '';
+    $('overlay').hidden = false;
+  }
+  let toastTimer;
+  function toast(msg) {
+    $('toast').textContent = msg; $('toast').classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2200);
+  }
+
+  function hexPts(scales) {
+    return scales.map((s, i) => {
+      const a = Math.PI / 180 * (-90 + 60 * i), r = 62 * s;
+      return (100 + r * Math.cos(a)).toFixed(1) + ',' + (100 + r * Math.sin(a)).toFixed(1);
+    }).join(' ');
+  }
+  $('ring1').setAttribute('points', hexPts(Array(6).fill(1 / 3)));
+  $('ring2').setAttribute('points', hexPts(Array(6).fill(2 / 3)));
+  $('ring3').setAttribute('points', hexPts(Array(6).fill(1)));
+
+  const ownerOf = (cid) => players.find((p) => p.character === cid) || null;
+  const playerLabel = (p) => (p.userId === user.$id ? 'YOU' : 'P' + p.slot + ' ' + (p.name || '').toUpperCase());
+
+  function render() {
+    const c = CHARACTERS[idx];
+    const owner = ownerOf(c.id);
+    const isMine = owner && owner.userId === user.$id;
+    const takenBy = owner && !isMine ? owner : null;
+
+    // Character info
+    $('c-no').textContent = `SURVIVOR ${c.no} / 05`;
+    $('c-name').textContent = c.name;
+    $('c-role').textContent = c.role;
+    $('c-age').textContent = 'AGE ' + c.age;
+    $('c-origin').textContent = c.origin;
+    $('c-ability').textContent = 'SPECIAL ABILITY · ' + c.ability;
+    $('c-ability-text').textContent = c.abilityText;
+    $('c-bio').textContent = c.bio;
+    $('c-pro').textContent = c.strength;
+    $('c-con').textContent = c.weakness;
+    $('data').setAttribute('points', hexPts(c.vals.map((v) => v / 10)));
+    $('radar').setAttribute('aria-label', c.name + ' stats: ' + ['Health', 'Strength', 'Speed', 'Stealth', 'Stamina', 'Survival'].map((n, i) => n + ' ' + c.vals[i]).join(', '));
+    $('statgrid').replaceChildren(...['HP', 'STR', 'SPD', 'STL', 'STA', 'SRV'].map((s, i) => el('div', { class: 'stat' }, el('span', null, s), el('span', null, c.vals[i]))));
+
+    // Portrait
+    $('c-full').src = c.full; $('c-full').alt = c.name + ' seated portrait';
+    $('c-chibi').src = c.chibi;
+    $('c-full').classList.toggle('gray', !!takenBy);
+    $('c-chibi').classList.toggle('gray', !!takenBy);
+    $('taken').hidden = !takenBy;
+    if (takenBy) $('taken-text').replaceChildren('TAKEN', el('small', null, playerLabel(takenBy)));
+    $('mine').hidden = !isMine;
+
+    // Roster
+    $('roster').replaceChildren(...CHARACTERS.map((ch, i) => {
+      const o = ownerOf(ch.id), sel = i === idx, mineRow = o && o.userId === user.$id;
+      const status = mineRow ? 'YOUR PICK' : o ? 'TAKEN · ' + playerLabel(o) : 'AVAILABLE';
+      const color = sel ? '#fff' : mineRow ? '#F2EFE8' : o ? '#F04A50' : '#7BC47F';
+      return el('button', {
+        class: 'roster-btn' + (sel ? ' sel' : '') + (o && !mineRow && !sel ? ' dim' : ''),
+        'aria-label': 'View ' + ch.name, onclick: () => { idx = i; render(); }
+      },
+        el('div', { class: 'head' }, el('img', { src: ch.chibi, alt: '' })),
+        el('div', null, el('span', { class: 'rname' }, ch.name.toUpperCase()), el('span', { class: 'rstatus', style: 'color:' + color }, status)));
+    }));
+
+    // Lobby
+    const slots = [1, 2, 3, 4, 5].map((s) => players.find((p) => p.slot === s));
+    $('lobby').replaceChildren(...slots.map((p, i) => {
+      if (!p) return el('div', { class: 'pl' },
+        el('div', { class: 'av empty' }, '+'),
+        el('div', { class: 'txt' }, el('span', { class: 'n', style: 'color:#6E6B65' }, 'Open slot'), el('span', { class: 's', style: 'color:#6E6B65' }, 'Join with code ' + code)),
+        el('span', { class: 'id' }, 'P' + (i + 1)));
+      const ch = CHARACTERS.find((x) => x.id === p.character);
+      const av = el('div', { class: 'av' });
+      if (p.avatar) av.append(el('img', { src: p.avatar, alt: '' })); else av.append((p.name || '?').charAt(0).toUpperCase());
+      av.append(el('span', { class: 'dot', style: 'background:' + (ch ? '#7BC47F' : '#E0A93A') }));
+      const isHost = room && p.userId === room.hostId;
+      return el('div', { class: 'pl' }, av,
+        el('div', { class: 'txt' },
+          el('span', { class: 'n' }, (p.name || 'Survivor') + (isHost ? ' · Host' : '')),
+          el('span', { class: 's', style: 'color:' + (ch ? '#D9D5CC' : '#9C9890') }, ch ? 'Locked · ' + ch.name.toUpperCase() : 'Choosing…')),
+        el('span', { class: 'id' }, p.userId === user.$id ? 'YOU' : 'P' + p.slot));
+    }));
+
+    // Top bar
+    $('count').textContent = `PLAYERS ${players.length}/5`;
+    const allLocked = players.length > 0 && players.every((p) => p.character);
+    $('start').hidden = !(room && room.hostId === user.$id && allLocked);
+
+    // Lock button
+    const lock = $('lock');
+    lock.classList.remove('cancel');
+    lock.disabled = !!takenBy || busy;
+    if (takenBy) lock.textContent = 'TAKEN BY ' + playerLabel(takenBy);
+    else if (isMine) { lock.textContent = 'CANCEL PICK'; lock.classList.add('cancel'); }
+    else if (me && me.character) lock.textContent = 'SWITCH TO ' + c.name.toUpperCase();
+    else lock.textContent = 'LOCK IN ' + c.name.toUpperCase();
+  }
+
+  async function refresh() {
+    players = await listPlayers(code);
+    me = players.find((p) => p.userId === user.$id) || null;
+    if (!me) { overlay('YOU LEFT THE ROOM', 'You are no longer in room ' + code + '. <a href="lobby.html">Back to the lobby</a>'); return; }
+    render();
+  }
+
+  $('lock').addEventListener('click', async () => {
+    if (!me || busy) return;
+    const c = CHARACTERS[idx];
+    const isMine = me.character === c.id;
+    busy = true; render();
+    try {
+      await tables.updateRow({ databaseId: DB_ID, tableId: PLAYERS, rowId: me.$id, data: { character: isMine ? null : c.id } });
+    } catch (e) {
+      if (isUniqueError(e)) toast('TOO SLOW! SOMEONE JUST TOOK ' + c.name.toUpperCase());
+      else toast(e.message);
+    }
+    busy = false;
+    await refresh();
+  });
+
+  $('prev').addEventListener('click', () => { idx = (idx + CHARACTERS.length - 1) % CHARACTERS.length; render(); });
+  $('next').addEventListener('click', () => { idx = (idx + 1) % CHARACTERS.length; render(); });
+  addEventListener('keydown', (e) => {
+    if (!$('overlay').hidden) return;
+    if (e.key === 'ArrowLeft') $('prev').click();
+    if (e.key === 'ArrowRight') $('next').click();
+  });
+
+  $('copy').addEventListener('click', async () => {
+    const link = location.origin + location.pathname.replace(/select\.html$/, 'lobby.html') + '?code=' + code;
+    try { await navigator.clipboard.writeText(link); $('copy-hint').textContent = 'COPIED'; }
+    catch (e) { $('copy-hint').textContent = code; }
+    setTimeout(() => { $('copy-hint').textContent = 'COPY LINK'; }, 1500);
+  });
+
+  $('leave').addEventListener('click', async () => {
+    await leaveRoom(me);
+    location.href = 'lobby.html';
+  });
+
+  $('start').addEventListener('click', async () => {
+    try { await tables.updateRow({ databaseId: DB_ID, tableId: ROOMS, rowId: room.$id, data: { status: 'started' } }); }
+    catch (e) { toast(e.message); }
+  });
+
+  function showStarted() {
+    overlay('EVERYONE IS IN', 'All survivors are locked in. The game itself is the next thing to build. <a href="lobby.html">Back to the lobby</a>');
+  }
+
+  (async function init() {
+    if (code.length !== 6) { overlay('NO ROOM CODE', '<a href="lobby.html">Go to the lobby</a> to create or join a room.'); return; }
+    $('room-code').textContent = code;
+    user = await requireUser();
+    try {
+      const joined = await joinRoom(code, user, getProfile(user));
+      room = joined.room;
+      try { localStorage.setItem('uujjgk_room', code); } catch (e) {}
+    } catch (e) {
+      overlay('CAN’T JOIN', '');
+      $('ov-text').append(e.message + ' ', el('a', { href: 'lobby.html' }, 'Back to the lobby'));
+      return;
+    }
+    await refresh();
+    if (me && me.character) idx = Math.max(0, CHARACTERS.findIndex((c) => c.id === me.character));
+    render();
+    if (room.status === 'started') showStarted();
+
+    // Live updates: any player change in this room, and the room's own row.
+    await realtime.subscribe([`tablesdb.${DB_ID}.tables.${PLAYERS}.rows`, `tablesdb.${DB_ID}.tables.${ROOMS}.rows.${room.$id}`], (res) => {
+      const row = flat(res.payload || {});
+      if (row.$tableId === ROOMS || (res.channels || []).some((ch) => ch.includes('.rooms.'))) {
+        room = { ...room, ...row };
+        if (room.status === 'started') showStarted();
+        return;
+      }
+      if (!row.code || row.code === code) refresh();
+    });
+  })();
+</script>
+</body>
+</html>

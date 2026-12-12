@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UUJJGK — Lobby</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik-dirt/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/patrick-hand/index.css">
+<script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
+<script src="game.js"></script>
+<style>
+  :root {
+    --red: #E10600; --white: #F4F1EA; --muted: #9C9890;
+    --title-font: "Rubik Dirt", Impact, "Arial Black", sans-serif;
+    --menu-font: "Patrick Hand", "Comic Sans MS", cursive;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #000; color: var(--white); }
+  body { font-family: var(--menu-font); }
+  .grain {
+    position: fixed; inset: -50%; pointer-events: none; opacity: .07; z-index: 5;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    animation: grain 1s steps(6) infinite;
+  }
+  @keyframes grain { 0%{transform:translate(0,0)} 25%{transform:translate(-3%,2%)} 50%{transform:translate(2%,-3%)} 75%{transform:translate(3%,3%)} 100%{transform:translate(0,0)} }
+  .vignette { position: fixed; inset: 0; pointer-events: none; z-index: 4; background: radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(0,0,0,.9) 100%); }
+
+  header {
+    position: relative; z-index: 6; display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 4vw; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { font-family: var(--title-font); color: var(--red); font-size: 34px; text-decoration: none; }
+  .me { display: flex; align-items: center; gap: 12px; }
+  .me img, .me .initial {
+    width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--red); object-fit: cover;
+    background: #5865F2; display: flex; align-items: center; justify-content: center; font-size: 20px;
+  }
+  .me .name { font-size: 22px; }
+  .linkbtn { background: none; border: 0; color: var(--muted); font-family: var(--menu-font); font-size: 20px; cursor: pointer; padding: 6px; }
+  .linkbtn:hover, .linkbtn:focus-visible { color: var(--white); outline: none; text-decoration: underline; }
+
+  main {
+    position: relative; z-index: 6; min-height: calc(100vh - 90px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 20px 24px 60px;
+  }
+  h1 { margin: 0; font-family: var(--title-font); font-weight: 400; font-size: clamp(36px, 6vw, 64px); text-align: center; }
+  h1 em { font-style: normal; color: var(--red); }
+  .cards { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; width: min(900px, 100%); }
+  .card {
+    flex: 1 1 340px; background: #0D0D0E; border: 1px solid #2A2A2D; border-top: 6px solid var(--red);
+    padding: 26px 28px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .card h2 { margin: 0; font-family: var(--title-font); font-weight: 400; font-size: 30px; }
+  .card p { margin: 0; font-size: 21px; line-height: 1.3; color: #D9D5CC; }
+  .btn {
+    height: 58px; border: 2px solid transparent; cursor: pointer; width: 100%;
+    font-family: var(--menu-font); font-size: 28px; color: #fff; background: var(--red);
+  }
+  .btn:hover:not(:disabled), .btn:focus-visible { filter: brightness(1.12); outline: none; }
+  .btn:focus-visible { outline: 2px dashed var(--white); outline-offset: 3px; }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.ghost { background: transparent; border-color: var(--white); }
+  label.code-label { font-family: system-ui, sans-serif; font-size: 13px; letter-spacing: .15em; color: var(--muted); }
+  .code-input {
+    height: 64px; width: 100%; background: #151517; border: 2px solid #3A3A3F; color: var(--white);
+    font-family: var(--title-font); font-size: 38px; letter-spacing: .35em; text-align: center; text-transform: uppercase;
+  }
+  .code-input:focus { outline: none; border-color: var(--red); }
+  .error {
+    display: none; width: min(900px, 100%); background: rgba(225,6,0,.12); border: 1px solid var(--red);
+    padding: 12px 14px; font-family: system-ui, sans-serif; font-size: 15px; color: #FFB4B0;
+  }
+  .error.show { display: block; }
+  .rejoin { font-size: 22px; color: #D9D5CC; }
+  .rejoin button { font-size: 22px; color: var(--white); }
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="vignette"></div>
+
+<header>
+  <a class="brand" href="index.html">UUJJGK</a>
+  <div class="me">
+    <div class="initial" id="me-initial" aria-hidden="true">?</div>
+    <img id="me-avatar" alt="" hidden>
+    <span class="name" id="me-name">…</span>
+    <button class="linkbtn" id="signout">Sign out</button>
+  </div>
+</header>
+
+<main>
+  <h1>THE HOTEL IS <em>OVERRUN</em></h1>
+  <div class="error" id="error" role="alert"></div>
+  <p class="rejoin" id="rejoin" hidden>You were in room <strong id="rejoin-code"></strong>. <button class="linkbtn" id="rejoin-btn">Go back in</button></p>
+
+  <div class="cards">
+    <section class="card">
+      <h2>CREATE A ROOM</h2>
+      <p>Get a private code and send it to up to 4 friends. Only people with the code can join.</p>
+      <button class="btn" id="create" style="margin-top:auto">Create room</button>
+    </section>
+
+    <section class="card">
+      <h2>JOIN WITH A CODE</h2>
+      <form id="join-form" style="display:flex;flex-direction:column;gap:12px">
+        <label class="code-label" for="code">ROOM CODE</label>
+        <input class="code-input" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••••" required>
+        <button class="btn ghost" id="join" type="submit">Join room</button>
+      </form>
+    </section>
+  </div>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  function showError(msg) { $('error').textContent = msg; $('error').classList.add('show'); }
+  function clearError() { $('error').classList.remove('show'); }
+  function busy(btn, on, label) { btn.disabled = on; if (label) btn.textContent = label; }
+
+  let user, profile;
+
+  function go(code) {
+    try { localStorage.setItem('uujjgk_room', code); } catch (e) {}
+    location.href = 'select.html?code=' + encodeURIComponent(code);
+  }
+
+  (async function init() {
+    user = await requireUser();
+    profile = getProfile(user);
+    $('me-name').textContent = profile.name;
+    $('me-initial').textContent = (profile.name || '?').charAt(0).toUpperCase();
+    if (profile.avatar) {
+      const img = $('me-avatar');
+      img.onload = () => { img.hidden = false; $('me-initial').hidden = true; };
+      img.src = profile.avatar;
+    }
+
+    // Prefill from an invite link like lobby.html?code=K7Q2XF
+    const fromUrl = normalizeCode(new URLSearchParams(location.search).get('code'));
+    if (fromUrl) $('code').value = fromUrl;
+
+    let last = null;
+    try { last = localStorage.getItem('uujjgk_room'); } catch (e) {}
+    if (last) {
+      const players = await listPlayers(last).catch(() => []);
+      if (players.some((p) => p.userId === user.$id)) {
+        $('rejoin-code').textContent = last;
+        $('rejoin').hidden = false;
+      }
+    }
+  })();
+
+  $('code').addEventListener('input', (e) => { e.target.value = normalizeCode(e.target.value); });
+
+  $('create').addEventListener('click', async () => {
+    clearError();
+    const btn = $('create');
+    busy(btn, true, 'Opening a room…');
+    try {
+      const code = await createRoom(user);
+      await joinRoom(code, user, profile);
+      go(code);
+    } catch (e) {
+      busy(btn, false, 'Create room');
+      showError(e.message);
+    }
+  });
+
+  $('join-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearError();
+    const code = normalizeCode($('code').value);
+    if (code.length !== 6) { showError('Room codes have 6 characters.'); return; }
+    const btn = $('join');
+    busy(btn, true, 'Joining…');
+    try {
+      await joinRoom(code, user, profile);
+      go(code);
+    } catch (err) {
+      busy(btn, false, 'Join room');
+      showError(err.message);
+    }
+  });
+
+  $('rejoin-btn').addEventListener('click', () => go($('rejoin-code').textContent));
+
+  $('signout').addEventListener('click', async () => {
+    try { await account.deleteSession({ sessionId: 'current' }); } catch (e) {}
+    try { localStorage.removeItem('uujjgk_profile'); } catch (e) {}
+    location.href = 'login.html';
+  });
+</script>
+</body>
+</html>
