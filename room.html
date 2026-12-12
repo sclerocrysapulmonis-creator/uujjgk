@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>UUJJGK — Test room</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/600.css">
+<script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
+<script src="game.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: Inter, system-ui, sans-serif; color: #E6E1D6; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .panel { position: fixed; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; padding: 8px 12px; font-size: 12px; }
+  #info { left: 12px; top: 12px; display: flex; flex-direction: column; gap: 2px; }
+  #info b { font-size: 14px; letter-spacing: 1px; }
+  #info span { color: #A9A396; }
+  #online { right: 12px; top: 12px; min-width: 180px; display: flex; flex-direction: column; gap: 4px; }
+  #online .row { display: flex; align-items: center; gap: 8px; }
+  #online .dot { width: 8px; height: 8px; border-radius: 50%; background: #7BC47F; flex-shrink: 0; }
+  #online .me { color: #fff; font-weight: 600; }
+  #hint { left: 50%; bottom: 12px; transform: translateX(-50%); color: #BDB7AA; white-space: nowrap; }
+  #hint kbd { border: 1px solid #5A5852; padding: 0 5px; font-family: inherit; color: #E6E1D6; }
+  #leave { position: fixed; left: 12px; top: 74px; height: 32px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 1px; padding: 0 12px; cursor: pointer; }
+  #leave:hover, #leave:focus-visible { color: #fff; border-color: #fff; outline: none; }
+  #net { right: 12px; bottom: 12px; color: #A9A396; }
+  /* touch controls */
+  #stick { position: fixed; left: 28px; bottom: 28px; width: 140px; height: 140px; border-radius: 50%; background: rgba(10,10,10,0.35); border: 2px solid rgba(230,225,214,0.35); display: none; }
+  #knob { position: absolute; left: 45px; top: 45px; width: 50px; height: 50px; border-radius: 50%; background: rgba(230,225,214,0.7); }
+  #runbtn { position: fixed; right: 32px; bottom: 44px; width: 88px; height: 88px; border-radius: 50%; background: rgba(10,10,10,0.5); border: 2px solid rgba(230,225,214,0.5); color: #E6E1D6; font-family: inherit; font-weight: 600; letter-spacing: 1px; display: none; }
+  #runbtn.on { background: #C8101A; border-color: #C8101A; }
+  body.touch #stick, body.touch #runbtn { display: block; }
+  body.touch #hint { display: none; }
+  #overlay { position: fixed; inset: 0; background: rgba(10,10,10,0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px; z-index: 10; }
+  #overlay h1 { margin: 0; font-size: 28px; letter-spacing: 3px; }
+  #overlay p { margin: 0; color: #BDB7AA; max-width: 520px; line-height: 1.5; }
+  #overlay a { color: #F04A50; font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="panel" id="info"><b>TEST ROOM · <span id="code" style="color:#E6E1D6"></span></b><span>Hotel lobby · no zombies yet</span></div>
+<button id="leave">← LOBBY</button>
+<div class="panel" id="online" aria-live="polite"></div>
+<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move · hold <kbd>Shift</kbd> to run</div>
+<div class="panel" id="net">Connecting…</div>
+<div id="stick" aria-hidden="true"><div id="knob"></div></div>
+<button id="runbtn" aria-pressed="false">RUN</button>
+
+<div id="overlay"><h1>LOADING…</h1><p></p></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const code = normalizeCode(new URLSearchParams(location.search).get('code'));
+  const cv = $('c'), ctx = cv.getContext('2d');
+
+  // ------------------------------------------------------------ world
+  const T = 64;                 // tile size in world px
+  const MAP = [                 // # wall  . floor  c carpet
+    '############################',
+    '#..........................#',
+    '#..........................#',
+    '#....cccccccccccccccccc....#',
+    '#....cccccccccccccccccc....#',
+    '#....cccccccccccccccccc....#',
+    '#....cccccccccccccccccc....#',
+    '#....cccccccccccccccccc....#',
+    '#....cccccccccccccccccc....#',
+    '#....cccccccccccccccccc....#',
+    '#....cccccccccccccccccc....#',
+    '#....cccccccccccccccccc....#',
+    '#..........................#',
+    '#..........................#',
+    '#..........................#',
+    '#..........................#',
+    '#..........................#',
+    '############################'
+  ];
+  const W = MAP[0].length * T, H = MAP.length * T;
+  // Furniture: x, y, w, h = footprint (collides); tall = how high it is drawn above the footprint.
+  const PROPS = [
+    { kind: 'desk',   x: 9 * T,  y: 1.2 * T, w: 10 * T, h: 1.1 * T, tall: 40, label: 'RECEPTION' },
+    { kind: 'pillar', x: 4 * T,  y: 3 * T,   w: 0.8 * T, h: 0.8 * T, tall: 150 },
+    { kind: 'pillar', x: 23.2 * T, y: 3 * T, w: 0.8 * T, h: 0.8 * T, tall: 150 },
+    { kind: 'pillar', x: 4 * T,  y: 11 * T,  w: 0.8 * T, h: 0.8 * T, tall: 150 },
+    { kind: 'pillar', x: 23.2 * T, y: 11 * T, w: 0.8 * T, h: 0.8 * T, tall: 150 },
+    { kind: 'sofa',   x: 8 * T,  y: 6 * T,   w: 3 * T,  h: 1 * T,  tall: 36 },
+    { kind: 'table',  x: 12.5 * T, y: 6.2 * T, w: 3 * T, h: 1.2 * T, tall: 24 },
+    { kind: 'sofa',   x: 17 * T, y: 6 * T,   w: 3 * T,  h: 1 * T,  tall: 36 },
+    { kind: 'sofa',   x: 12.5 * T, y: 9 * T, w: 3 * T,  h: 1 * T,  tall: 36 },
+    { kind: 'plant',  x: 1.3 * T, y: 1.3 * T, w: 0.7 * T, h: 0.7 * T, tall: 70 },
+    { kind: 'plant',  x: 26 * T,  y: 1.3 * T, w: 0.7 * T, h: 0.7 * T, tall: 70 },
+    { kind: 'plant',  x: 1.3 * T, y: 15.6 * T, w: 0.7 * T, h: 0.7 * T, tall: 70 },
+    { kind: 'plant',  x: 26 * T,  y: 15.6 * T, w: 0.7 * T, h: 0.7 * T, tall: 70 },
+    { kind: 'luggage', x: 21 * T, y: 14 * T, w: 1.4 * T, h: 0.8 * T, tall: 44 }
+  ];
+  const SOLIDS = PROPS.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h }));
+  MAP.forEach((row, ty) => [...row].forEach((ch, tx) => { if (ch === '#') SOLIDS.push({ x: tx * T, y: ty * T, w: T, h: T }); }));
+
+  // ------------------------------------------------------------ sprites
+  // Frames each character has drawn so far (assets/sprites/<id>/<frame>.png).
+  // Missing right-facing frames are mirrored from the left ones; missing sides fall back to the front.
+  const FRAMES_BY_CHAR = {
+    adrian: ['front', 'back', 'side_l', 'side_r', 'walk_l', 'walk_r', 'run_l', 'run_r'],
+    jerome: ['front', 'back', 'side_l', 'walk_l', 'run_l', 'run2_l'],
+    mina:   ['front', 'back', 'side_l', 'walk_l', 'run_l'],
+    sofia:  ['front'],
+    oliver: ['front']
+  };
+  const SPRITES = {};
+  function loadChar(id) {
+    if (SPRITES[id]) return SPRITES[id];
+    const set = {};
+    (FRAMES_BY_CHAR[id] || ['front']).forEach((n) => {
+      const img = new Image();
+      img.onload = () => { set[n] = img; };
+      img.src = `assets/sprites/${id}/${n}.png`;
+    });
+    return (SPRITES[id] = set);
+  }
+  const SPR_W = 224, SPR_H = 334, SPR_SCALE = 0.46, FEET = 826 / 836;
+
+  // Pick the image (and whether to mirror it) for a direction and motion.
+  function pickFrame(set, dir, motion, t) {
+    const has = (n) => !!set[n];
+    let name = 'front', flip = false;
+    const sideFrames = (side) => {
+      const s = side === 'l' ? 'l' : 'r';
+      const native = has('side_' + s);
+      const base = native ? s : 'l';
+      flip = !native && s === 'r';
+      const idle = 'side_' + base;
+      if (motion === 0) return idle;
+      if (motion === 2 && has('run_' + base)) {
+        const second = base === 'l' && has('run2_l') ? 'run2_l' : (has('walk_' + base) ? 'walk_' + base : idle);
+        return Math.floor(t * 7) % 2 ? second : 'run_' + base;
+      }
+      const walk = has('walk_' + base) ? 'walk_' + base : idle;
+      return Math.floor(t * (motion === 2 ? 8 : 5)) % 2 ? walk : idle;
+    };
+    if (dir === 'up' && has('back')) name = 'back';
+    else if ((dir === 'left' || dir === 'right') && has('side_l')) name = sideFrames(dir === 'left' ? 'l' : 'r');
+    else name = 'front';
+    if (!has(name)) { name = 'front'; flip = false; }
+    return { img: set[name], flip };
+  }
+
+  function drawActor(a, t, isMe) {
+    const set = loadChar(a.char);
+    const { img, flip } = pickFrame(set, a.dir, a.motion, t + a.phase);
+    const usesBob = a.motion && !(a.dir === 'left' || a.dir === 'right') || (a.motion && !set.side_l);
+    const bob = usesBob ? Math.abs(Math.sin((t + a.phase) * (a.motion === 2 ? 14 : 9))) * 6 : 0;
+    const tilt = usesBob ? Math.sin((t + a.phase) * (a.motion === 2 ? 14 : 9)) * 0.04 : 0;
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath(); ctx.ellipse(a.x, a.y, 28, 9, 0, 0, Math.PI * 2); ctx.fill();
+    if (img) {
+      const w = SPR_W * SPR_SCALE, h = SPR_H * SPR_SCALE;
+      ctx.save();
+      ctx.translate(a.x, a.y - bob);
+      ctx.rotate(tilt);
+      if (flip) ctx.scale(-1, 1);
+      ctx.drawImage(img, -w / 2, -h * FEET, w, h);
+      ctx.restore();
+    }
+    // name tag
+    const label = a.name + (a.charName ? ' · ' + a.charName : '');
+    ctx.font = '600 12px Inter, system-ui, sans-serif';
+    const tw = ctx.measureText(label).width + 14;
+    const ty = a.y - SPR_H * SPR_SCALE * FEET - 14;
+    ctx.fillStyle = isMe ? 'rgba(200,16,26,0.92)' : 'rgba(10,10,10,0.78)';
+    ctx.fillRect(a.x - tw / 2, ty - 10, tw, 20);
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, a.x, ty);
+  }
+
+  // ------------------------------------------------------------ drawing the room
+  function drawFloor() {
+    for (let ty = 0; ty < MAP.length; ty++) for (let tx = 0; tx < MAP[0].length; tx++) {
+      const ch = MAP[ty][tx], x = tx * T, y = ty * T;
+      if (ch === '#') continue;
+      ctx.fillStyle = ch === 'c' ? '#D9C7A6' : ((tx + ty) % 2 ? '#EDE6D8' : '#E6DECD');
+      ctx.fillRect(x - 0.5, y - 0.5, T + 1, T + 1); // overlap a hair so no seams show when zoomed
+    }
+    // carpet border
+    ctx.strokeStyle = '#B9A27A'; ctx.lineWidth = 6;
+    ctx.strokeRect(5 * T + 10, 3 * T + 10, 18 * T - 20, 9 * T - 20);
+  }
+  function drawWalls() {
+    MAP.forEach((row, ty) => [...row].forEach((ch, tx) => {
+      if (ch !== '#') return;
+      const x = tx * T, y = ty * T;
+      ctx.fillStyle = '#3A3531'; ctx.fillRect(x - 0.5, y - 0.5, T + 1, T + 1);
+      if (ty === 0) { ctx.fillStyle = '#5A514A'; ctx.fillRect(x, y + T * 0.45, T, T * 0.55); }
+    }));
+    // elevator doors on the top wall
+    [[12, 'LIFT 1'], [15, 'LIFT 2']].forEach(([tx, txt]) => {
+      const x = tx * T + 6, y = T * 0.45;
+      ctx.fillStyle = '#8D877E'; ctx.fillRect(x, y, T * 2 - 12, T * 0.55);
+      ctx.fillStyle = '#6E6961'; ctx.fillRect(x + T - 7, y, 2, T * 0.55);
+      ctx.fillStyle = '#E6E1D6'; ctx.font = '600 10px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, x + T - 6, y - 8);
+    });
+  }
+  function drawProp(p) {
+    const top = p.y - p.tall;
+    switch (p.kind) {
+      case 'desk':
+        ctx.fillStyle = '#6B4F3A'; ctx.fillRect(p.x, top, p.w, p.h + p.tall);
+        ctx.fillStyle = '#8A6A50'; ctx.fillRect(p.x, top, p.w, p.h * 0.55);
+        ctx.fillStyle = '#E6E1D6'; ctx.font = '600 13px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(p.label, p.x + p.w / 2, p.y + p.h - 10);
+        break;
+      case 'pillar':
+        ctx.fillStyle = '#BDB4A3'; ctx.fillRect(p.x, top, p.w, p.h + p.tall);
+        ctx.fillStyle = '#D6CDBC'; ctx.fillRect(p.x, top, p.w, 14);
+        break;
+      case 'sofa':
+        ctx.fillStyle = '#7A2E2A'; ctx.fillRect(p.x, top, p.w, p.h + p.tall);
+        ctx.fillStyle = '#933A35'; ctx.fillRect(p.x + 8, top + 10, p.w - 16, p.h);
+        break;
+      case 'table':
+        ctx.fillStyle = '#5A4637'; ctx.fillRect(p.x, top, p.w, p.h + p.tall);
+        ctx.fillStyle = '#76604D'; ctx.fillRect(p.x, top, p.w, p.h);
+        break;
+      case 'plant':
+        ctx.fillStyle = '#7B6B5A'; ctx.fillRect(p.x + 6, p.y - 18, p.w - 12, p.h + 18);
+        ctx.fillStyle = '#4E7A4A'; ctx.beginPath(); ctx.arc(p.x + p.w / 2, top + 20, 30, 0, Math.PI * 2); ctx.fill();
+        break;
+      case 'luggage':
+        ctx.fillStyle = '#4A5A6E'; ctx.fillRect(p.x, top, p.w * 0.45, p.h + p.tall);
+        ctx.fillStyle = '#6E5A3A'; ctx.fillRect(p.x + p.w * 0.5, top + 14, p.w * 0.5, p.h + p.tall - 14);
+        break;
+    }
+  }
+
+  // ------------------------------------------------------------ input
+  const keys = new Set();
+  addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+    keys.add(e.key.toLowerCase());
+  });
+  addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+  addEventListener('blur', () => keys.clear());
+
+  const stick = { id: null, x: 0, y: 0 };
+  let runToggle = false;
+  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+  const stickEl = $('stick'), knob = $('knob');
+  stickEl.addEventListener('pointerdown', (e) => { stick.id = e.pointerId; stickEl.setPointerCapture(e.pointerId); moveStick(e); });
+  stickEl.addEventListener('pointermove', (e) => { if (e.pointerId === stick.id) moveStick(e); });
+  const endStick = (e) => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; };
+  stickEl.addEventListener('pointerup', endStick); stickEl.addEventListener('pointercancel', endStick);
+  function moveStick(e) {
+    const r = stickEl.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const len = Math.hypot(dx, dy), max = r.width / 2 - 20;
+    if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+    stick.x = dx / max; stick.y = dy / max;
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+  }
+  $('runbtn').addEventListener('click', () => {
+    runToggle = !runToggle;
+    $('runbtn').classList.toggle('on', runToggle);
+    $('runbtn').setAttribute('aria-pressed', String(runToggle));
+  });
+
+  // ------------------------------------------------------------ movement + collision
+  const HIT = { w: 30, h: 14 };
+  function blocked(x, y) {
+    const l = x - HIT.w / 2, t = y - HIT.h, r = x + HIT.w / 2, b = y;
+    return SOLIDS.some((s) => l < s.x + s.w && r > s.x && t < s.y + s.h && b > s.y);
+  }
+
+  let me = null;           // local actor
+  const others = new Map(); // userId -> actor
+
+  function update(dt) {
+    let ix = 0, iy = 0;
+    if (keys.has('a') || keys.has('arrowleft')) ix -= 1;
+    if (keys.has('d') || keys.has('arrowright')) ix += 1;
+    if (keys.has('w') || keys.has('arrowup')) iy -= 1;
+    if (keys.has('s') || keys.has('arrowdown')) iy += 1;
+    if (stick.id !== null && Math.hypot(stick.x, stick.y) > 0.15) { ix = stick.x; iy = stick.y; }
+    const len = Math.hypot(ix, iy);
+    const running = keys.has('shift') || runToggle || (stick.id !== null && len > 0.9 && runToggle);
+    if (len > 0.01) {
+      const nx = ix / Math.max(1, len), ny = iy / Math.max(1, len);
+      const speed = running ? 270 : 150;
+      const sx = me.x + nx * speed * dt, sy = me.y + ny * speed * dt;
+      if (!blocked(sx, me.y)) me.x = sx;
+      if (!blocked(me.x, sy)) me.y = sy;
+      me.dir = Math.abs(nx) > Math.abs(ny) * 0.9 ? (nx < 0 ? 'left' : 'right') : (ny < 0 ? 'up' : 'down');
+      me.motion = running ? 2 : 1;
+    } else me.motion = 0;
+
+    // remote smoothing
+    const k = 1 - Math.exp(-dt * 12);
+    others.forEach((o) => {
+      o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k;
+      if (Math.hypot(o.tx - o.x, o.ty - o.y) > 400) { o.x = o.tx; o.y = o.ty; }
+    });
+  }
+
+  // ------------------------------------------------------------ camera + render
+  const cam = { x: 0, y: 0 };
+  let zoom = 1, dpr = 1;
+  function resize() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    zoom = Math.max(0.6, Math.min(1.25, Math.min(innerWidth / 1100, innerHeight / 700)));
+  }
+  addEventListener('resize', resize); resize();
+
+  function render(t, dt) {
+    const vw = innerWidth / zoom, vh = innerHeight / zoom;
+    const tx = Math.min(Math.max(me.x, vw / 2), Math.max(vw / 2, W - vw / 2));
+    const ty = Math.min(Math.max(me.y - 40, vh / 2), Math.max(vh / 2, H - vh / 2));
+    const k = 1 - Math.exp(-dt * 8);
+    cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#111'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * (innerWidth / 2 - cam.x * zoom), dpr * (innerHeight / 2 - cam.y * zoom));
+
+    drawFloor();
+    drawWalls();
+    // depth-sort props and actors by their feet
+    const items = PROPS.map((p) => ({ y: p.y + p.h, draw: () => drawProp(p) }));
+    others.forEach((o) => items.push({ y: o.y, draw: () => drawActor(o, t, false) }));
+    items.push({ y: me.y, draw: () => drawActor(me, t, true) });
+    items.sort((a, b) => a.y - b.y).forEach((i) => i.draw());
+  }
+
+  // ------------------------------------------------------------ networking (Appwrite presence)
+  let presenceApi = null, presenceId = '', lastSent = 0, lastPayload = '', net = 'off';
+  const SEND_EVERY = 0.12, HEARTBEAT = 2.5;
+
+  function payload() {
+    return { room: code, x: Math.round(me.x), y: Math.round(me.y), d: me.dir, m: me.motion, c: me.char, n: me.name };
+  }
+  async function send(force) {
+    if (!presenceApi) return;
+    const p = payload(), s = JSON.stringify(p);
+    const now = performance.now() / 1000;
+    if (!force && s === lastPayload && now - lastSent < HEARTBEAT) return;
+    if (!force && now - lastSent < SEND_EVERY) return;
+    lastSent = now; lastPayload = s;
+    try { await presenceApi(p); setNet('live'); }
+    catch (e) { setNet('error: ' + (e.message || e)); }
+  }
+  function setNet(s) { if (s !== net) { net = s; $('net').textContent = s === 'live' ? 'Online · synced' : s; } }
+
+  function applyPresence(pr, deleted) {
+    if (!pr) return;
+    let meta = pr.metadata;
+    if (typeof meta === 'string') { try { meta = JSON.parse(meta); } catch (e) { meta = null; } }
+    if (!meta || meta.room !== code || pr.userId === user.$id) return;
+    if (deleted) { others.delete(pr.userId); renderOnline(); return; }
+    let o = others.get(pr.userId);
+    const charInfo = CHARACTERS.find((c) => c.id === meta.c);
+    if (!o) {
+      o = { x: meta.x, y: meta.y, tx: meta.x, ty: meta.y, phase: Math.random() * 3 };
+      others.set(pr.userId, o);
+    }
+    Object.assign(o, { tx: meta.x, ty: meta.y, dir: meta.d || 'down', motion: meta.m || 0, char: meta.c || 'adrian', name: meta.n || 'Survivor', charName: charInfo ? charInfo.name : '', seen: Date.now() });
+    renderOnline();
+  }
+
+  function renderOnline() {
+    const rows = [el('div', { class: 'row' }, el('span', { class: 'dot' }), el('span', { class: 'me' }, me.name + ' · ' + me.charName + ' (you)'))];
+    others.forEach((o) => rows.push(el('div', { class: 'row' }, el('span', { class: 'dot' }), el('span', null, o.name + (o.charName ? ' · ' + o.charName : '')))));
+    $('online').replaceChildren(el('div', { style: 'color:#A9A396;font-size:11px;letter-spacing:1px;font-weight:600' }, 'ONLINE ' + (others.size + 1) + '/5'), ...rows);
+  }
+
+  async function startNetwork() {
+    presenceId = (code + user.$id).slice(0, 36);
+    const perms = [Permission.read(Role.users())];
+    let api = null;
+    if (typeof realtime.upsertPresence === 'function') {
+      // Lives as long as this tab's connection: closing the tab removes the player.
+      api = (metadata) => realtime.upsertPresence({ presenceId, status: 'online', metadata, permissions: perms });
+    } else if (Appwrite.Presences) {
+      const presences = new Appwrite.Presences(client);
+      api = (metadata) => presences.upsert({ presenceId, status: 'online', metadata, permissions: perms, expiresAt: new Date(Date.now() + 20000).toISOString() });
+    } else {
+      setNet('This Appwrite SDK has no presence support');
+      return;
+    }
+    await realtime.subscribe('presences', (res) => {
+      const del = (res.events || []).some((ev) => ev.endsWith('.delete'));
+      applyPresence(res.payload, del);
+    });
+    presenceApi = api; // start sending only once the live connection is open
+    // Players who were already here
+    if (Appwrite.Presences) {
+      try {
+        const list = await new Appwrite.Presences(client).list();
+        (list.presences || []).forEach((p) => applyPresence(p, false));
+      } catch (e) {}
+    }
+    await send(true);
+  }
+
+  // Drop players we have not heard from in a while (their tab may have crashed).
+  setInterval(() => {
+    const now = Date.now(); let changed = false;
+    others.forEach((o, id) => { if (now - o.seen > 15000) { others.delete(id); changed = true; } });
+    if (changed) renderOnline();
+  }, 3000);
+
+  // ------------------------------------------------------------ boot
+  let user;
+  function overlay(title, html) { $('overlay').hidden = false; $('overlay').querySelector('h1').textContent = title; $('overlay').querySelector('p').innerHTML = html || ''; }
+
+  (async function boot() {
+    if (code.length !== 6) { overlay('NO ROOM CODE', '<a href="lobby.html">Go to the lobby</a> to create or join a room.'); return; }
+    $('code').textContent = code;
+    user = await requireUser();
+    const profile = getProfile(user);
+    let players = [];
+    try { players = await listPlayers(code); } catch (e) {}
+    const row = players.find((p) => p.userId === user.$id);
+    if (!row) { overlay('NOT IN THIS ROOM', 'Join room ' + code + ' from the <a href="lobby.html?code=' + code + '">lobby</a> first.'); return; }
+    const charId = row.character || 'adrian';
+    const info = CHARACTERS.find((c) => c.id === charId);
+    const spawnX = (6 + row.slot * 3) * T, spawnY = 14 * T;
+    me = { x: spawnX, y: spawnY, dir: 'down', motion: 0, char: charId, charName: info ? info.name : charId, name: row.name || profile.name, phase: 0 };
+    cam.x = me.x; cam.y = me.y;
+    CHARACTERS.forEach((c) => loadChar(c.id));
+    $('overlay').hidden = true;
+    renderOnline();
+    startNetwork().catch((e) => setNet('error: ' + e.message));
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      update(dt);
+      render(now / 1000, dt);
+      send(false);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+
+  $('leave').addEventListener('click', () => { location.href = 'lobby.html'; });
+})();
+</script>
+</body>
+</html>

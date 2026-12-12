@@ -344,7 +344,8 @@
   });
 
   function showStarted() {
-    overlay('EVERYONE IS IN', 'All survivors are locked in. The game itself is the next thing to build. <a href="lobby.html">Back to the lobby</a>');
+    overlay('ENTERING THE HOTEL…', 'All survivors are locked in.');
+    setTimeout(() => { location.href = 'room.html?code=' + code; }, 1200);
   }
 
   (async function init() {
