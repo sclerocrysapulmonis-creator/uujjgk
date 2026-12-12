@@ -33,7 +33,7 @@
   #online .row { display: flex; align-items: center; gap: 8px; }
   #online .dot { width: 8px; height: 8px; border-radius: 50%; background: #7BC47F; flex-shrink: 0; }
   #online .me { color: #fff; font-weight: 600; }
-  #hint { left: 50%; bottom: 96px; transform: translateX(-50%); color: #BDB7AA; white-space: nowrap; }
+  #hint { left: 50%; top: 12px; transform: translateX(-50%); color: #BDB7AA; width: max-content; max-width: min(560px, calc(100vw - 660px)); text-align: center; line-height: 1.9; }
   #hint kbd { border: 1px solid #5A5852; padding: 0 5px; font-family: inherit; color: #E6E1D6; }
   #leave { position: fixed; left: 12px; top: 106px; height: 32px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 1px; padding: 0 12px; cursor: pointer; }
   #leave:hover, #leave:focus-visible { color: #fff; border-color: #fff; outline: none; }
@@ -62,7 +62,8 @@
   #overlay h1 { margin: 0; font-size: 28px; letter-spacing: 3px; }
   #overlay p { margin: 0; color: #BDB7AA; max-width: 520px; line-height: 1.5; }
   #overlay a { color: #F04A50; font-weight: 600; }
-  #invwrap { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 4; max-width: 56vw; }
+  #invwrap { position: fixed; left: 0; right: 0; bottom: 12px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 4; max-width: 56vw; pointer-events: none; }
+  #invwrap > * { pointer-events: auto; }
   #invlabel { font-size: 10px; letter-spacing: 2px; color: #A9A396; font-weight: 600; background: rgba(10,10,10,0.7); padding: 1px 8px; }
   #inv { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 5px; background: rgba(10,10,10,0.85); border: 1px solid #4A4844; }
   .slot { position: relative; width: 52px; height: 52px; background: #1E1D1B; border: 1px solid #3A3936; color: #E6E1D6; padding: 0; cursor: pointer; touch-action: none; }
@@ -90,6 +91,67 @@
   #moodles { position: fixed; left: 12px; top: 186px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; z-index: 3; pointer-events: none; }
   .moodle { display: flex; align-items: center; gap: 6px; background: rgba(10,10,10,0.85); border: 1px solid; padding: 3px 8px; font-size: 11px; font-weight: 600; }
   .moodle i { width: 7px; height: 7px; border-radius: 50%; }
+  .slot.held { border-color: #F3D9A0; box-shadow: inset 0 0 0 2px #F3D9A0; background: #2E2A20; }
+  #act { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; padding: 5px; background: rgba(10,10,10,0.9); border: 1px solid #F3D9A0; max-width: 100%; }
+  #act .aname { font-size: 12px; font-weight: 600; color: #F3D9A0; padding: 0 6px; white-space: nowrap; }
+  .abtn { height: 34px; background: #3A3936; border: 1px solid #5A5852; color: #E6E1D6; font-family: inherit; font-weight: 600; font-size: 12px; padding: 0 10px; cursor: pointer; white-space: nowrap; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+  .abtn:hover, .abtn:focus-visible { border-color: #E6E1D6; outline: none; }
+  .abtn.main { background: #C8101A; border-color: #C8101A; color: #fff; }
+  .abtn.green { background: #2F6B3E; border-color: #5FBF77; color: #fff; }
+  .abtn kbd { font-family: inherit; font-size: 10px; opacity: 0.75; margin-left: 4px; }
+  body.touch .abtn kbd { display: none; }
+  #prompt { position: static; transform: none; }
+  #online .ohead { background: none; border: none; padding: 0; color: #A9A396; font-family: inherit; font-size: 11px; letter-spacing: 1px; font-weight: 600; text-align: left; cursor: pointer; }
+  #online .ohead::after { content: ' ▴'; }
+  #online.collapsed .ohead::after { content: ' ▾'; }
+  #online.collapsed .row { display: none; }
+
+  /* ---------- phone portrait: stack the HUD so nothing overlaps */
+  @media (max-width: 760px) {
+    #info { display: none; }
+    #card { left: 8px; right: 8px; top: 8px; width: auto; padding: 6px; gap: 8px; }
+    #portrait { width: 54px; height: 64px; }
+    #card .who { gap: 3px; }
+    #card .cname { font-size: 17px; }
+    .bar span { width: 50px; font-size: 8px; }
+    .bar .track { height: 6px; }
+    #card .bar.off { display: none; }
+    #leave { left: 8px; top: 100px; height: 28px; font-size: 11px; padding: 0 10px; }
+    #ffbtn { left: 92px; top: 100px; height: 28px; font-size: 10px; letter-spacing: 0; padding: 0 8px; }
+    #net { right: 8px; top: 100px; bottom: auto; padding: 5px 8px; font-size: 10px; }
+    #online { right: 8px; top: 136px; min-width: 0; max-width: 62vw; padding: 5px 8px; font-size: 11px; }
+    #moodles { left: 8px; top: 136px; }
+    #reconnect { top: 170px; font-size: 11px; padding: 6px 10px; white-space: nowrap; }
+    #invwrap { bottom: 178px; max-width: calc(100vw - 16px); }
+    #inv { max-width: 300px; }
+    .slot { width: 44px; height: 44px; }
+    .slot svg { width: 26px; height: 26px; }
+    #stick { left: 14px; bottom: 18px; width: 132px; height: 132px; }
+    #knob { left: 39px; top: 39px; }
+    #punchbtn { right: 14px; bottom: 22px; width: 88px; height: 88px; font-size: 12px; }
+    #runbtn { right: 112px; bottom: 14px; width: 62px; height: 62px; font-size: 11px; }
+    #weaponbtn { right: 18px; bottom: 120px; width: 54px; height: 54px; font-size: 9px; }
+    #healbtn { right: 108px; bottom: 90px; width: 56px; height: 56px; font-size: 11px; }
+    #respawn { bottom: auto; top: 44%; }
+    #youdied { top: 34%; font-size: 34px; }
+    #loot { top: 42%; }
+  }
+  /* phone held sideways: little height, so shrink the card and keep the middle clear */
+  @media (max-height: 500px) and (min-width: 761px) {
+    #info { display: none; }
+    #card { width: 290px; top: 8px; right: 8px; padding: 6px; }
+    #portrait { width: 52px; height: 62px; }
+    #card .bar.off { display: none; }
+    #card .cname { font-size: 17px; }
+    #leave { top: 8px; left: 8px; } #ffbtn { top: 46px; left: 8px; }
+    #online { top: 84px; left: 8px; right: auto; min-width: 0; }
+    #weaponbtn { bottom: 200px; right: 30px; }
+    #moodles { top: 120px; }
+    #net { top: auto; bottom: 8px; right: auto; left: 50%; transform: translateX(-50%); padding: 3px 8px; font-size: 10px; }
+    #invwrap { bottom: 30px; max-width: 46vw; }
+    .slot { width: 42px; height: 42px; }
+    #stick { width: 120px; height: 120px; left: 16px; bottom: 16px; } #knob { left: 35px; top: 35px; }
+  }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -111,7 +173,7 @@
   </div>
 </section>
 <div class="panel" id="online" aria-live="polite"></div>
-<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search · <kbd>1</kbd>–<kbd>0</kbd> use item · <kbd>H</kbd> heal (Jerome)</div>
+<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal (Jerome)</div>
 <div class="panel" id="net">Connecting…</div>
 <div id="reconnect" role="status" hidden>RECONNECTING… your survivor is safe</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
@@ -120,8 +182,7 @@
 <button id="healbtn">HEAL</button>
 <button id="weaponbtn" aria-label="Draw or put away weapon">WEAPON</button>
 <div id="moodles" aria-live="polite"></div>
-<div id="invwrap"><span id="invlabel">POCKETS</span><div id="inv" role="toolbar" aria-label="Inventory"></div></div>
-<button id="prompt" hidden><kbd>E</kbd> <span id="prompt-text">Search</span></button>
+<div id="invwrap"><button id="prompt" hidden><kbd>E</kbd> <span id="prompt-text">Search</span></button><div id="act" hidden role="group" aria-label="Held item"></div><span id="invlabel">POCKETS</span><div id="inv" role="toolbar" aria-label="Inventory"></div></div>
 <section id="loot" class="panel" hidden aria-label="Container">
   <div class="lhead"><b id="loot-title">Container</b><button id="loot-close" aria-label="Close">✕</button></div>
   <div id="loot-list"></div>
@@ -367,6 +428,8 @@
       ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + dirX * (a.shotLen || 420), my); ctx.stroke();
       ctx.fillStyle = 'rgba(255,190,80,0.95)'; ctx.beginPath(); ctx.arc(mx, my, 9, 0, Math.PI * 2); ctx.fill();
     }
+    const heldId = isMe ? (me.held && me.held.id) : a.held;
+    if (heldId && a.act !== 'dead') drawHeld(a, heldId);
     // name tag
     const label = a.name + (a.charName ? ' · ' + a.charName : '') + (a.act === 'dead' ? ' · DEAD' : '');
     ctx.font = '600 12px Inter, system-ui, sans-serif';
@@ -490,8 +553,12 @@
     if (k === 'q') toggleWeapon();
     if (k === 'e') interact();
     if (k === 'h') heal();
-    if (k === 'escape') closeLoot();
-    if (/^[0-9]$/.test(k)) useSlot(k === '0' ? 9 : +k - 1);
+    if (k === 'escape') { if (openBox) closeLoot(); else holdSlot(-1); }
+    if (/^[0-9]$/.test(k)) holdSlot(k === '0' ? 9 : +k - 1);
+    if (k === 'u') useHeld();
+    if (k === 'g') giveHeld();
+    if (k === 't') treatWithHeld();
+    if (k === 'x') dropHeld();
     if (k === 'r' && me.act === 'dead') respawn();
   });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
@@ -574,6 +641,7 @@
     updateNeeds(dt);
     findNearBox();
     if (now - (update.lastHud || 0) > 0.5) { update.lastHud = now; renderMoodles(); updateCard(); }
+    if (now - (update.lastAct || 0) > 0.25) { update.lastAct = now; renderActions(false); }
     if (me.exhausted && me.st >= me.maxSt * 0.25) me.exhausted = false;
     updateStaminaBar();
 
@@ -627,7 +695,9 @@
     const now = performance.now() / 1000;
     return { room: code, x: Math.round(me.x), y: Math.round(me.y), d: me.dir, m: me.motion, c: me.char, n: me.name,
              hp: me.hp, mh: me.maxHp, a: me.act, ai: me.actId, f: me.face, h: me.hit && now < me.hitUntil ? me.hit : null,
-             sl: me.slot, w: me.w ? 1 : 0, hl: me.heal && now < me.healUntil ? me.heal : null,
+             sl: me.slot, w: me.w ? 1 : 0, hi: me.held ? me.held.id : null,
+             gv: me.gifts.length ? me.gifts.map(({ t, id, item }) => ({ t, id, item })) : null, ga: me.acks.length ? me.acks.map(({ id, ok }) => ({ id, ok })) : null,
+             hl: me.heal && now < me.healUntil ? me.heal : null,
              z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx }) => ({ t, id, d, fx })) : null };
   }
   async function send(force) {
@@ -663,7 +733,7 @@
     }
     const prevAi = o.actId;
     Object.assign(o, { userId: pr.userId, tx: meta.x, ty: meta.y, dir: meta.d || 'down', motion: meta.m || 0, char: meta.c || 'adrian', name: meta.n || 'Survivor', charName: charInfo ? charInfo.name : '', seen: Date.now(),
-                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w });
+                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null });
     const now = performance.now() / 1000;
     if (meta.a === 'dead') { if (o.act !== 'dead') playDeath(volAt(o.x, o.y)); o.act = 'dead'; }
     else if (meta.ai && meta.ai !== prevAi && (meta.a === 'punch' || meta.a === 'hit')) {
@@ -677,6 +747,9 @@
     if (meta.h && typeof meta.h.t === 'string' && meta.h.t[0] === 'z' && amHost()) { const z = zombies.get(meta.h.t); if (z) damageZombie(z, meta.h.d, o.tx, meta.h.id); }
     // Jerome treated me
     if (meta.hl && meta.hl.t === user.$id && !seenHits.has(meta.hl.id)) { seenHits.add(meta.hl.id); receiveHeal(meta.hl); }
+    // a friend handed me something / answered something I handed them
+    (meta.gv || []).forEach((g) => { if (g.t === user.$id && !seenHits.has(g.id)) { seenHits.add(g.id); receiveGift(g, o.name); } });
+    (meta.ga || []).forEach((a) => onGiftAnswer(a));
     // Zombie state and zombie bites come from whoever runs the zombies
     if (meta.z && !amHost() && senderIsHost(pr.userId)) unpackZombies(meta.z);
     (meta.zh || []).forEach((zh) => { if (zh.t === user.$id && !seenHits.has(zh.id)) { seenHits.add(zh.id); takeHit(zh.d, zh.fx); } });
@@ -695,7 +768,8 @@
     const hpTxt = (a) => a.maxHp ? ' · ' + (a.act === 'dead' ? 'dead' : Math.max(0, a.hp) + ' HP') : '';
     const rows = [el('div', { class: 'row' }, dot(me), el('span', { class: 'me' }, me.name + ' · ' + me.charName + ' (you)' + hpTxt(me)))];
     others.forEach((o) => rows.push(el('div', { class: 'row' }, dot(o), el('span', null, o.name + (o.charName ? ' · ' + o.charName : '') + hpTxt(o)))));
-    $('online').replaceChildren(el('div', { style: 'color:#A9A396;font-size:11px;letter-spacing:1px;font-weight:600' }, 'ONLINE ' + (others.size + 1) + '/5'), ...rows);
+    const head = el('button', { class: 'ohead', 'aria-expanded': String(!$('online').classList.contains('collapsed')), onclick: () => { $('online').classList.toggle('collapsed'); renderOnline(); } }, 'ONLINE ' + (others.size + 1) + '/5');
+    $('online').replaceChildren(head, ...rows);
   }
 
   async function startNetwork() {
@@ -811,7 +885,8 @@
     chocolate:    { name: 'Chocolate', food: 10, stamina: 25, icon: 'bar' },
     energy_bar:   { name: 'Energy bar', food: 16, stamina: 15, icon: 'bar' },
     apple:        { name: 'Apple', food: 12, water: 6, icon: 'apple' },
-    bandage:      { name: 'Bandage', hp: 12, icon: 'bandage' },
+    bandage:      { name: 'Bandage', hp: 12, med: true, icon: 'bandage' },
+    medkit:       { name: 'First aid kit', hp: 35, med: true, icon: 'medkit', stack: 2 },
     backpack:     { name: 'Backpack', bag: true, icon: 'backpack', stack: 1 }
   };
   const ICONS = {
@@ -823,6 +898,7 @@
     bar: '<rect x="3" y="8" width="18" height="8" rx="1"/><path d="M8 8v8M13 8v8"/>',
     apple: '<path d="M12 7c-4-2-8 1-7 6s4 8 7 6c3 2 6-1 7-6s-3-8-7-6z"/><path d="M12 7c0-2 1-3 3-4"/>',
     bandage: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-30 12 12)"/><path d="M11 11l2 2"/>',
+    medkit: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M9 6V4h6v2M12 10v6M9 13h6"/>',
     backpack: '<path d="M7 8a5 5 0 0 1 10 0v12H7z"/><path d="M9 4h6M9 14h6"/>'
   };
   // What each kind of container can hold: [min items, max items, [item, weight], ...]
@@ -837,8 +913,8 @@
     minibar:  [2, 4, ['water_bottle', 3], ['soda', 3], ['chocolate', 2], ['chips', 2]],
     wardrobe: [1, 2, ['backpack', 3], ['bandage', 1]],
     suitcase: [1, 3, ['chocolate', 2], ['water_bottle', 2], ['backpack', 1], ['apple', 1]],
-    locker:   [0, 2, ['energy_bar', 2], ['soda', 2], ['bandage', 1]],
-    firstaid: [2, 3, ['bandage', 1]],
+    locker:   [0, 2, ['energy_bar', 2], ['soda', 2], ['bandage', 2], ['medkit', 1]],
+    firstaid: [2, 3, ['bandage', 3], ['medkit', 2]],
     desk:     [1, 2, ['water_bottle', 2], ['chocolate', 2]],
     luggage:  [1, 2, ['chips', 2], ['juice', 2], ['apple', 1]]
   };
@@ -914,23 +990,23 @@
     const bar = $('inv'); const kids = [];
     for (let i = 0; i < me.inv.slots; i++) {
       const s = me.inv.items[i];
-      const btn = el('button', { class: 'slot' + (s ? '' : ' empty'), 'aria-label': s ? `Slot ${i + 1}: ${ITEMS[s.id].name}${s.n > 1 ? ' ×' + s.n : ''}. Tap to use, hold or right-click to drop` : `Slot ${i + 1}: empty` },
+      const btn = el('button', { class: 'slot' + (s ? '' : ' empty'), 'aria-label': s ? `Slot ${i + 1}: ${ITEMS[s.id].name}${s.n > 1 ? ' ×' + s.n : ''}. Tap to hold` : `Slot ${i + 1}: empty` },
         el('span', { class: 'key' }, i < 9 ? String(i + 1) : i === 9 ? '0' : ''));
       if (s) {
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.innerHTML = ICONS[ITEMS[s.id].icon] || '';
         btn.append(svg);
         if (s.n > 1) btn.append(el('span', { class: 'count' }, String(s.n)));
-        let holdTimer = null, held = false;
-        btn.addEventListener('pointerdown', () => { held = false; holdTimer = setTimeout(() => { held = true; dropSlot(i); }, 550); });
-        btn.addEventListener('pointerup', () => { clearTimeout(holdTimer); if (!held) useSlot(i); });
-        btn.addEventListener('pointerleave', () => clearTimeout(holdTimer));
-        btn.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(holdTimer); held = true; dropSlot(i); });
+        if (s === me.held) btn.classList.add('held');
+        btn.addEventListener('click', () => holdSlot(i));
+        btn.addEventListener('contextmenu', (e) => { e.preventDefault(); dropSlot(i); });
         btn.title = ITEMS[s.id].name + describe(ITEMS[s.id]);
       }
       kids.push(btn);
     }
     bar.replaceChildren(...kids);
+    if (me.held && !me.inv.items.includes(me.held)) me.held = null;
+    renderActions(true);
     $('invlabel').textContent = me.inv.slots > BASE_SLOTS ? 'BACKPACK' : 'POCKETS';
   }
   function describe(it) {
@@ -943,6 +1019,122 @@
     return parts.length ? ' (' + parts.join(', ') + ')' : '';
   }
   const clamp = (v) => Math.max(0, Math.min(100, v));
+
+  // ---- holding: pick an item up into your hand first, then eat, give, treat or drop it
+  function holdSlot(i) {
+    if (!me) return;
+    const s = i >= 0 ? me.inv.items[i] : null;
+    me.held = s && s !== me.held ? s : null;
+    renderInventory(); send(true);
+  }
+  const heldIndex = () => me.held ? me.inv.items.indexOf(me.held) : -1;
+  function useHeld() { const i = heldIndex(); if (i < 0) return; useSlot(i); }
+  function dropHeld() { const i = heldIndex(); if (i < 0) return; dropSlot(i); }
+  // closest teammate in reach who passes the test
+  function mateNear(test, range = 120) {
+    let best = null, bd = range;
+    others.forEach((o) => { const d = Math.hypot(o.x - me.x, o.y - me.y); if (d < bd && test(o)) { best = o; bd = d; } });
+    return best;
+  }
+  const short = (n) => n.length > 10 ? n.slice(0, 9) + '…' : n;
+  const needsCare = (o) => o.act === 'dead' || (o.maxHp && o.hp < o.maxHp);
+  const canTake = (o) => o.act !== 'dead';
+
+  // Anyone can patch up a friend with a bandage or first aid kit. Jerome gets double out of them.
+  function treatWithHeld() {
+    const i = heldIndex(); if (i < 0 || me.act === 'dead') return;
+    const it = ITEMS[me.held.id]; if (!it.med) return;
+    const now = performance.now() / 1000;
+    if (now < (me.nextTreat || 0)) return;
+    const o = mateNear(needsCare);
+    if (!o) { floatText(me.x, me.y + 40, 'No hurt friend nearby', '#A9A396'); return; }
+    const amt = it.hp * (me.canHeal ? 2 : 1), revive = o.act === 'dead';
+    me.heal = { t: o.userId, id: uid(), amt, rev: revive };
+    me.healUntil = now + 1.5; me.nextTreat = now + 0.8;
+    floatText(o.x, o.y, (revive ? 'REVIVED +' : '+') + amt, '#7BC47F');
+    invRemoveAt(i); invDirty = true; renderInventory(); saveSoon(); send(true);
+  }
+
+  // Giving: the item leaves your hand now and is held "in transit" until your friend's game confirms it.
+  // If their pockets are full (or they never answer) it comes back to you.
+  function giveHeld() {
+    const i = heldIndex(); if (i < 0 || me.act === 'dead') return;
+    const o = mateNear(canTake);
+    if (!o) { floatText(me.x, me.y + 40, 'Stand next to a friend to give', '#A9A396'); return; }
+    const item = me.held.id;
+    me.gifts.push({ t: o.userId, id: uid(), item, t0: performance.now(), name: o.name });
+    floatText(o.x, o.y + 40, 'Gave ' + ITEMS[item].name, '#F3D9A0');
+    invRemoveAt(i); invDirty = true; renderInventory(); saveSoon(); send(true);
+  }
+  function giftBack(g, why) {
+    if (!invAdd(g.item)) { floatText(me.x, me.y + 40, ITEMS[g.item].name + ' fell on the floor', '#E0A93A'); }
+    else floatText(me.x, me.y + 40, why, '#E0A93A');
+    renderInventory(); saveSoon();
+  }
+  // someone gave me something
+  function receiveGift(g, from) {
+    const ok = !!ITEMS[g.item] && me.act !== 'dead' && invAdd(g.item);
+    me.acks.push({ id: g.id, ok: ok ? 1 : 0, t0: performance.now() });
+    if (ok) { floatText(me.x, me.y + 40, '+ ' + ITEMS[g.item].name + ' from ' + from, '#F3D9A0'); renderInventory(); saveSoon(); }
+    else floatText(me.x, me.y + 40, 'Pockets full · could not take it', '#E0A93A');
+    send(true);
+  }
+  // my friend answered one of my gifts
+  function onGiftAnswer(a) {
+    const k = me.gifts.findIndex((g) => g.id === a.id); if (k < 0) return;
+    const [g] = me.gifts.splice(k, 1);
+    if (!a.ok) giftBack(g, g.name + "'s pockets are full");
+    send(true);
+  }
+  setInterval(() => {
+    if (!me || !me.gifts) return;
+    const now = performance.now();
+    me.gifts.filter((g) => now - g.t0 > 20000).forEach((g) => { me.gifts.splice(me.gifts.indexOf(g), 1); giftBack(g, 'Gift not received · returned'); });
+    me.acks = me.acks.filter((a) => now - a.t0 < 12000);
+  }, 1000);
+
+  // the buttons above the pockets for whatever is in your hand
+  let actSig = '';
+  function renderActions(force) {
+    const box = $('act');
+    const s = me.held;
+    if (!s || me.act === 'dead') { if (!box.hidden) { box.hidden = true; actSig = ''; } return; }
+    const it = ITEMS[s.id];
+    const hurt = it.med ? mateNear(needsCare) : null;
+    const mate = mateNear(canTake);
+    const useLabel = it.bag ? 'WEAR' : it.med ? 'USE ON ME' : it.water && !it.food || (it.water || 0) > (it.food || 0) ? 'DRINK' : 'EAT';
+    const sig = [s.id, s.n, hurt && hurt.userId, hurt && hurt.act, mate && mate.userId, me.inv.slots].join('|');
+    if (!force && sig === actSig && !box.hidden) return;
+    actSig = sig;
+    const b = (label, key, cls, fn, aria) => el('button', { class: 'abtn ' + (cls || ''), onclick: fn, 'aria-label': aria || label }, label, key ? el('kbd', null, key) : '');
+    const kids = [el('span', { class: 'aname' }, it.name + (s.n > 1 ? ' ×' + s.n : ''))];
+    kids.push(b(useLabel, 'U', 'main', useHeld));
+    if (hurt) kids.push(b((hurt.act === 'dead' ? 'REVIVE ' : 'TREAT ') + short(hurt.name), 'T', 'green', treatWithHeld, (hurt.act === 'dead' ? 'Revive ' : 'Treat ') + hurt.name));
+    if (mate) kids.push(b('GIVE ' + short(mate.name), 'G', '', giveHeld, 'Give to ' + mate.name));
+    kids.push(b('DROP', 'X', '', dropHeld));
+    kids.push(b('✕', '', '', () => holdSlot(-1), 'Put it back in your pocket'));
+    box.replaceChildren(...kids);
+    box.hidden = false;
+  }
+
+  // icons for the item in someone's hand, drawn on the map
+  const iconImgs = {};
+  function iconImg(id) {
+    const it = ITEMS[id]; if (!it) return null;
+    if (!iconImgs[it.icon]) {
+      const img = new Image();
+      img.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#F3D9A0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[it.icon] + '</svg>');
+      iconImgs[it.icon] = img;
+    }
+    return iconImgs[it.icon];
+  }
+  function drawHeld(a, id) {
+    const img = iconImg(id); if (!img || !img.complete) return;
+    const x = a.x + (a.face === 'l' ? -38 : 38), y = a.y - 66;
+    ctx.fillStyle = 'rgba(10,10,10,0.82)'; ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#F3D9A0'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.drawImage(img, x - 11, y - 11, 22, 22);
+  }
 
   // ---- searching containers
   let nearBox = null, openBox = null;
@@ -1322,7 +1514,8 @@
     me = { x: spawnX, y: spawnY, dir: 'down', motion: 0, char: charId, charName: info ? info.name : charId, name: row.name || profile.name, phase: 0, speed: speedsFor(charId),
            hp: combat.maxHp, maxHp: combat.maxHp, dmg: combat.dmg, act: '', actId: 0, actUntil: 0, face: 'r', kb: 0, hit: null, hitUntil: 0, nextPunch: 0, spawn: { x: spawnX, y: spawnY },
            slot: row.slot, w: false, st: 100, maxSt: 100, stamina: stam, stPause: 0, exhausted: false,
-           canHeal: charId === 'jerome', nextHeal: 0, heal: null, healUntil: 0 };
+           canHeal: charId === 'jerome', nextHeal: 0, heal: null, healUntil: 0, held: null, gifts: [], acks: [] };
+    if (matchMedia('(max-width: 760px), (max-height: 500px)').matches) $('online').classList.add('collapsed');
     document.body.classList.toggle('medic', me.canHeal);
     $('punchbtn').textContent = WEAPON.verb;
     try { roomRow = await findRoom(code); } catch (e) {}
@@ -1343,7 +1536,7 @@
     lastSaved = { hp: me.hp, x: me.x, y: me.y, t: performance.now(), food: Math.round(me.food * 10), water: Math.round(me.water * 10), inv: JSON.stringify(me.inv) };
     setupCard(row.name || profile.name);
     $('speed').textContent = 'Speed ' + me.speed.spd + '/10 · ' + me.maxHp + ' HP · stamina regen ' + me.stamina.regen + '/s';
-    $('weapon').textContent = WEAPON.name + ' · ' + me.dmg + ' damage' + (me.canHeal ? ' · E to heal' : '');
+    $('weapon').textContent = WEAPON.name + ' · ' + me.dmg + ' damage' + (me.canHeal ? ' · H to heal' : '');
     cam.x = me.x; cam.y = me.y;
     CHARACTERS.forEach((c) => loadChar(c.id));
     $('overlay').hidden = true;
