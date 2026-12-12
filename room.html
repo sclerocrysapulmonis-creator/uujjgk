@@ -42,7 +42,7 @@
 <body>
 <canvas id="c"></canvas>
 
-<div class="panel" id="info"><b>TEST ROOM · <span id="code" style="color:#E6E1D6"></span></b><span>Hotel lobby · no zombies yet</span></div>
+<div class="panel" id="info"><b>TEST ROOM · <span id="code" style="color:#E6E1D6"></span></b><span>Hotel lobby · no zombies yet</span><span id="speed"></span></div>
 <button id="leave">← LOBBY</button>
 <div class="panel" id="online" aria-live="polite"></div>
 <div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move · hold <kbd>Shift</kbd> to run</div>
@@ -108,9 +108,16 @@
     adrian: ['front', 'back', 'side_l', 'side_r', 'walk_l', 'walk_r', 'run_l', 'run_r'],
     jerome: ['front', 'back', 'side_l', 'walk_l', 'run_l', 'run2_l'],
     mina:   ['front', 'back', 'side_l', 'walk_l', 'run_l'],
-    sofia:  ['front'],
-    oliver: ['front']
+    sofia:  ['front', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l'],
+    oliver: ['front', 'front_walk1', 'front_walk2', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l']
   };
+  // Walk and run speed come from each survivor's SPEED stat (1-10) on the select screen.
+  function speedsFor(charId) {
+    const c = CHARACTERS.find((x) => x.id === charId);
+    const spd = c ? c.vals[2] : 6;
+    const walk = 100 + spd * 10;               // Adrian 150 ... Sofia 200 px/s
+    return { spd, walk, run: Math.round(walk * 1.75) };
+  }
   const SPRITES = {};
   function loadChar(id) {
     if (SPRITES[id]) return SPRITES[id];
@@ -142,7 +149,16 @@
       const walk = has('walk_' + base) ? 'walk_' + base : idle;
       return Math.floor(t * (motion === 2 ? 8 : 5)) % 2 ? walk : idle;
     };
-    if (dir === 'up' && has('back')) name = 'back';
+    // Front/back: cycle the drawn step frames when there are any.
+    const vertical = (prefix) => {
+      const a = prefix + '_walk1', b = prefix + '_walk2';
+      if (motion === 0 || !has(a)) return prefix;
+      const step = Math.floor(t * (motion === 2 ? 9 : 6));
+      if (motion === 2) return step % 2 ? (has(b) ? b : prefix) : a;
+      return [a, prefix, has(b) ? b : a, prefix][step % 4];
+    };
+    if (dir === 'up' && has('back')) name = vertical('back');
+    else if (dir === 'down' && has('front')) name = vertical('front');
     else if ((dir === 'left' || dir === 'right') && has('side_l')) name = sideFrames(dir === 'left' ? 'l' : 'r');
     else name = 'front';
     if (!has(name)) { name = 'front'; flip = false; }
@@ -152,7 +168,9 @@
   function drawActor(a, t, isMe) {
     const set = loadChar(a.char);
     const { img, flip } = pickFrame(set, a.dir, a.motion, t + a.phase);
-    const usesBob = a.motion && !(a.dir === 'left' || a.dir === 'right') || (a.motion && !set.side_l);
+    const sideways = a.dir === 'left' || a.dir === 'right';
+    const hasSteps = a.dir === 'up' ? !!set.back_walk1 : a.dir === 'down' ? !!set.front_walk1 : !!set.side_l;
+    const usesBob = a.motion && (!hasSteps || (!sideways && !set.side_l));
     const bob = usesBob ? Math.abs(Math.sin((t + a.phase) * (a.motion === 2 ? 14 : 9))) * 6 : 0;
     const tilt = usesBob ? Math.sin((t + a.phase) * (a.motion === 2 ? 14 : 9)) * 0.04 : 0;
     // shadow
@@ -291,7 +309,7 @@
     const running = keys.has('shift') || runToggle || (stick.id !== null && len > 0.9 && runToggle);
     if (len > 0.01) {
       const nx = ix / Math.max(1, len), ny = iy / Math.max(1, len);
-      const speed = running ? 270 : 150;
+      const speed = running ? me.speed.run : me.speed.walk;
       const sx = me.x + nx * speed * dt, sy = me.y + ny * speed * dt;
       if (!blocked(sx, me.y)) me.x = sx;
       if (!blocked(me.x, sy)) me.y = sy;
@@ -430,7 +448,8 @@
     const charId = row.character || 'adrian';
     const info = CHARACTERS.find((c) => c.id === charId);
     const spawnX = (6 + row.slot * 3) * T, spawnY = 14 * T;
-    me = { x: spawnX, y: spawnY, dir: 'down', motion: 0, char: charId, charName: info ? info.name : charId, name: row.name || profile.name, phase: 0 };
+    me = { x: spawnX, y: spawnY, dir: 'down', motion: 0, char: charId, charName: info ? info.name : charId, name: row.name || profile.name, phase: 0, speed: speedsFor(charId) };
+    $('speed').textContent = 'Speed ' + me.speed.spd + '/10 · ' + me.charName;
     cam.x = me.x; cam.y = me.y;
     CHARACTERS.forEach((c) => loadChar(c.id));
     $('overlay').hidden = true;
