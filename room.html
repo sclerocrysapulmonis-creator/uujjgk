@@ -54,6 +54,9 @@
   #weaponbtn.on { border-color: #E0A93A; color: #F3D9A0; }
   #ffbtn { position: fixed; left: 12px; top: 146px; height: 30px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: 1px; padding: 0 10px; cursor: pointer; }
   #ffbtn.on { border-color: #C8101A; color: #FF8A80; }
+  #zbtn { position: fixed; left: 12px; top: 182px; height: 30px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: 1px; padding: 0 10px; cursor: pointer; }
+  #zbtn.on { border-color: #7A9A3A; color: #C5E08A; }
+  #zbtn:disabled { cursor: default; opacity: 0.8; }
   #ffbtn:disabled { cursor: default; opacity: 0.8; }
   #respawn { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); height: 52px; padding: 0 28px; background: #C8101A; border: none; color: #fff; font-family: inherit; font-size: 16px; font-weight: 600; letter-spacing: 2px; cursor: pointer; z-index: 5; }
   #youdied { position: fixed; left: 50%; top: 24%; transform: translate(-50%, -50%); font-size: 44px; font-weight: 600; letter-spacing: 8px; color: #C8101A; text-shadow: 0 2px 0 #000; pointer-events: none; z-index: 5; }
@@ -88,7 +91,7 @@
   .take:hover, #loot-all:hover { border-color: #E6E1D6; }
   #loot-all { display: block; width: calc(100% - 20px); margin: 4px 10px 10px; background: #C8101A; border-color: #C8101A; }
   .lempty { margin: 6px 0; color: #A9A396; font-size: 12px; }
-  #moodles { position: fixed; left: 12px; top: 186px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; z-index: 3; pointer-events: none; }
+  #moodles { position: fixed; left: 12px; top: 222px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; z-index: 3; pointer-events: none; }
   .moodle { display: flex; align-items: center; gap: 6px; background: rgba(10,10,10,0.85); border: 1px solid; padding: 3px 8px; font-size: 11px; font-weight: 600; }
   .moodle i { width: 7px; height: 7px; border-radius: 50%; }
   .slot.held { border-color: #F3D9A0; box-shadow: inset 0 0 0 2px #F3D9A0; background: #2E2A20; }
@@ -120,7 +123,8 @@
     #ffbtn { left: 92px; top: 100px; height: 28px; font-size: 10px; letter-spacing: 0; padding: 0 8px; }
     #net { right: 8px; top: 100px; bottom: auto; padding: 5px 8px; font-size: 10px; }
     #online { right: 8px; top: 136px; min-width: 0; max-width: 62vw; padding: 5px 8px; font-size: 11px; }
-    #moodles { left: 8px; top: 136px; }
+    #zbtn { left: 8px; top: 136px; height: 28px; font-size: 10px; letter-spacing: 0; padding: 0 8px; }
+    #moodles { left: 8px; top: 172px; }
     #reconnect { top: 170px; font-size: 11px; padding: 6px 10px; white-space: nowrap; }
     #invwrap { bottom: 178px; max-width: calc(100vw - 16px); }
     #inv { max-width: 300px; }
@@ -144,9 +148,10 @@
     #card .bar.off { display: none; }
     #card .cname { font-size: 17px; }
     #leave { top: 8px; left: 8px; } #ffbtn { top: 46px; left: 8px; }
-    #online { top: 84px; left: 8px; right: auto; min-width: 0; }
+    #zbtn { top: 84px; left: 8px; }
+    #online { top: 122px; left: 8px; right: auto; min-width: 0; }
     #weaponbtn { bottom: 200px; right: 30px; }
-    #moodles { top: 120px; }
+    #moodles { top: 158px; }
     #net { top: auto; bottom: 8px; right: auto; left: 50%; transform: translateX(-50%); padding: 3px 8px; font-size: 10px; }
     #invwrap { bottom: 30px; max-width: 46vw; }
     .slot { width: 42px; height: 42px; }
@@ -160,6 +165,7 @@
 
 <div class="panel" id="info"><b>TEST ROOM · <span id="code" style="color:#E6E1D6"></span></b><span>Hotel floor · 5 rooms · 8 zombies</span><span id="speed"></span><span id="weapon"></span></div>
 <button id="ffbtn" aria-pressed="false">Friendly fire: OFF</button>
+<button id="zbtn" aria-pressed="true" class="on">Zombies: ON</button>
 <button id="leave">← LOBBY</button>
 <section class="panel" id="card" aria-label="Your survivor">
   <div id="portrait" role="img" aria-label="Portrait"></div>
@@ -305,7 +311,11 @@
     const hp = c ? c.vals[0] : 6, str = c ? c.vals[1] : 5;
     return { maxHp: hp * 12 + 4, dmg: Math.round(6 + str * 1.4) }; // Adrian 100 HP / 19 dmg ... Oliver 64 HP / 13 dmg
   }
-  const PORTRAITS = { adrian: { normal: 'normal', injured: 'injured', critical: 'kill-injured', dead: 'sleep' } };
+  const PORTRAITS = {
+    adrian: { normal: 'normal', injured: 'injured', critical: 'kill-injured', dead: 'sleep', tired: 'tired-1', tiredHurt: 'tired-2' },
+    oliver: { normal: 'panic', injured: 'panic-2', critical: 'panic-blood', dead: 'sleep', tired: 'tired-2', tiredHurt: 'tired-1' },
+    jerome: { normal: 'normal', injured: 'bloody', critical: 'bloody-2', dead: 'sleep', tired: 'panic-tired', tiredHurt: 'panic-tired' }
+  };
 
   // ---- sound
   const SFX = {};
@@ -587,6 +597,7 @@
   $('loot-close').addEventListener('click', () => closeLoot());
   $('loot-all').addEventListener('click', () => takeAll());
   $('ffbtn').addEventListener('click', () => setFriendlyFire(!friendlyFire));
+  $('zbtn').addEventListener('click', () => setZombies(!zombiesOn));
   function toggleWeapon() { if (!me || me.act === 'dead') return; me.w = !me.w; $('weaponbtn').classList.toggle('on', me.w); send(true); }
   $('respawn').addEventListener('click', () => respawn());
   $('runbtn').addEventListener('click', () => {
@@ -800,7 +811,7 @@
     channels.push(`tablesdb.${DB_ID}.tables.claims.rows`);
     sub = await realtime.subscribe(channels, (res) => {
       const p = flat(res.payload || {});
-      if (p && p.$tableId === ROOMS) { if (typeof p.friendlyFire === 'boolean') applyFriendlyFire(p.friendlyFire); return; }
+      if (p && p.$tableId === ROOMS) { if (typeof p.friendlyFire === 'boolean') applyFriendlyFire(p.friendlyFire); if (typeof p.noZombies === 'boolean') applyZombies(!p.noZombies); return; }
       if (p && (p.$tableId === 'claims' || (p.cid && p.idx !== undefined))) { onClaim(p); return; }
       const del = (res.events || []).some((ev) => ev.endsWith('.delete'));
       applyPresence(res.payload, del);
@@ -1368,7 +1379,24 @@
     return list;
   }
 
+  // ---- zombies on/off (room setting, host only)
+  let zombiesOn = true;
+  function applyZombies(on) {
+    zombiesOn = !!on;
+    $('zbtn').textContent = 'Zombies: ' + (zombiesOn ? 'ON' : 'OFF');
+    $('zbtn').classList.toggle('on', zombiesOn);
+    $('zbtn').setAttribute('aria-pressed', String(zombiesOn));
+    if (!zombiesOn) { zombies.clear(); zHits = []; }
+  }
+  async function setZombies(on) {
+    if (!roomRow || roomRow.hostId !== user.$id) return;
+    applyZombies(on);
+    try { await tables.updateRow({ databaseId: DB_ID, tableId: ROOMS, rowId: roomRow.$id, data: { noZombies: !on } }); }
+    catch (e) { applyZombies(!on); floatText(me.x, me.y + 40, 'Could not change setting', '#E0A93A'); }
+  }
+
   function updateZombies(dt, now) {
+    if (!zombiesOn) return;
     const host = amHost();
     if (host) ensureZombies();
     zHits = zHits.filter((h) => now < h.until);
@@ -1431,6 +1459,7 @@
   }
   const DIRS = { u: 'up', d: 'down', l: 'left', r: 'right' };
   function unpackZombies(list) {
+    if (!zombiesOn) return;
     const now = performance.now() / 1000;
     list.forEach(([id, x, y, face, ac, hp, motion, d]) => {
       let z = zombies.get(id);
@@ -1469,7 +1498,8 @@
     const set = PORTRAITS[me.char];
     if (set) {
       const f = me.hp / me.maxHp;
-      const mood = me.act === 'dead' ? set.dead : f > 0.66 ? set.normal : f > 0.33 ? set.injured : set.critical;
+      const tired = me.exhausted || me.st < me.maxSt * 0.25;
+      const mood = me.act === 'dead' ? set.dead : f > 0.66 ? (tired ? set.tired : set.normal) : f > 0.33 ? (tired ? set.tiredHurt : set.injured) : set.critical;
       return `assets/portraits/${me.char}/${mood}.png`;
     }
     return `assets/sprites/${me.char}/front.png`;
@@ -1520,6 +1550,9 @@
     $('punchbtn').textContent = WEAPON.verb;
     try { roomRow = await findRoom(code); } catch (e) {}
     applyFriendlyFire(roomRow && roomRow.friendlyFire);
+    applyZombies(!(roomRow && roomRow.noZombies));
+    $('zbtn').disabled = !(roomRow && roomRow.hostId === user.$id);
+    if ($('zbtn').disabled) $('zbtn').title = 'Only the room host can change this';
     $('ffbtn').disabled = !(roomRow && roomRow.hostId === user.$id);
     me.rowId = row.$id;
     // Coming back after a reload or a dropped connection: pick up where we left off.
