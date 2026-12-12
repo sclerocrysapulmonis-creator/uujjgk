@@ -16,13 +16,26 @@
   #info { left: 12px; top: 12px; display: flex; flex-direction: column; gap: 2px; }
   #info b { font-size: 14px; letter-spacing: 1px; }
   #info span { color: #A9A396; }
-  #online { right: 12px; top: 12px; min-width: 180px; display: flex; flex-direction: column; gap: 4px; }
+  #card { right: 12px; top: 12px; width: 330px; display: flex; gap: 10px; padding: 8px; }
+  #portrait { width: 78px; height: 92px; flex-shrink: 0; background-color: #B3123A; background-repeat: no-repeat; background-size: cover; background-position: center 18%; }
+  #portrait.dead { filter: grayscale(1) brightness(0.7); }
+  #card .who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  #card .top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  #card .cname { font-size: 22px; font-weight: 600; line-height: 1; }
+  #card .pname { font-size: 11px; color: #A9A396; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { display: flex; align-items: center; gap: 6px; }
+  .bar span { width: 46px; font-size: 9px; letter-spacing: 1px; color: #A9A396; font-weight: 600; }
+  .bar .track { flex: 1; height: 8px; background: #2A2926; }
+  .bar .fill { height: 100%; }
+  .bar.off { opacity: 0.45; }
+  #hpnum { width: auto !important; font-size: 10px !important; color: #E6E1D6 !important; }
+  #online { right: 12px; top: 128px; min-width: 200px; display: flex; flex-direction: column; gap: 4px; }
   #online .row { display: flex; align-items: center; gap: 8px; }
   #online .dot { width: 8px; height: 8px; border-radius: 50%; background: #7BC47F; flex-shrink: 0; }
   #online .me { color: #fff; font-weight: 600; }
   #hint { left: 50%; bottom: 12px; transform: translateX(-50%); color: #BDB7AA; white-space: nowrap; }
   #hint kbd { border: 1px solid #5A5852; padding: 0 5px; font-family: inherit; color: #E6E1D6; }
-  #leave { position: fixed; left: 12px; top: 74px; height: 32px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 1px; padding: 0 12px; cursor: pointer; }
+  #leave { position: fixed; left: 12px; top: 92px; height: 32px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 1px; padding: 0 12px; cursor: pointer; }
   #leave:hover, #leave:focus-visible { color: #fff; border-color: #fff; outline: none; }
   #net { right: 12px; bottom: 12px; color: #A9A396; }
   /* touch controls */
@@ -30,7 +43,11 @@
   #knob { position: absolute; left: 45px; top: 45px; width: 50px; height: 50px; border-radius: 50%; background: rgba(230,225,214,0.7); }
   #runbtn { position: fixed; right: 32px; bottom: 44px; width: 88px; height: 88px; border-radius: 50%; background: rgba(10,10,10,0.5); border: 2px solid rgba(230,225,214,0.5); color: #E6E1D6; font-family: inherit; font-weight: 600; letter-spacing: 1px; display: none; }
   #runbtn.on { background: #C8101A; border-color: #C8101A; }
-  body.touch #stick, body.touch #runbtn { display: block; }
+  #punchbtn { position: fixed; right: 132px; bottom: 34px; width: 104px; height: 104px; border-radius: 50%; background: rgba(200,16,26,0.75); border: 2px solid #C8101A; color: #fff; font-family: inherit; font-weight: 600; letter-spacing: 1px; display: none; }
+  #runbtn { bottom: 150px; right: 40px; width: 76px; height: 76px; }
+  body.touch #stick, body.touch #runbtn, body.touch #punchbtn { display: block; }
+  #respawn { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); height: 52px; padding: 0 28px; background: #C8101A; border: none; color: #fff; font-family: inherit; font-size: 16px; font-weight: 600; letter-spacing: 2px; cursor: pointer; z-index: 5; }
+  #youdied { position: fixed; left: 50%; top: 24%; transform: translate(-50%, -50%); font-size: 44px; font-weight: 600; letter-spacing: 8px; color: #C8101A; text-shadow: 0 2px 0 #000; pointer-events: none; z-index: 5; }
   body.touch #hint { display: none; }
   #overlay { position: fixed; inset: 0; background: rgba(10,10,10,0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px; z-index: 10; }
   #overlay h1 { margin: 0; font-size: 28px; letter-spacing: 3px; }
@@ -44,11 +61,24 @@
 
 <div class="panel" id="info"><b>TEST ROOM · <span id="code" style="color:#E6E1D6"></span></b><span>Hotel lobby · no zombies yet</span><span id="speed"></span></div>
 <button id="leave">← LOBBY</button>
+<section class="panel" id="card" aria-label="Your survivor">
+  <div id="portrait" role="img" aria-label="Portrait"></div>
+  <div class="who">
+    <div class="top"><span class="cname" id="cname">—</span><span class="pname" id="pname"></span></div>
+    <div class="bar"><span>HEALTH</span><div class="track"><div class="fill" id="hpfill" style="background:#C8101A;width:100%"></div></div><span id="hpnum"></span></div>
+    <div class="bar off" title="Not active yet"><span>HUNGER</span><div class="track"><div class="fill" style="background:#E8C547;width:100%"></div></div></div>
+    <div class="bar off" title="Not active yet"><span>THIRST</span><div class="track"><div class="fill" style="background:#6FB3E8;width:100%"></div></div></div>
+    <div class="bar off" title="Not active yet"><span>ENERGY</span><div class="track"><div class="fill" style="background:#8E7CF0;width:100%"></div></div></div>
+  </div>
+</section>
 <div class="panel" id="online" aria-live="polite"></div>
-<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move · hold <kbd>Shift</kbd> to run</div>
+<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move · hold <kbd>Shift</kbd> to run · <kbd>Space</kbd> to punch</div>
 <div class="panel" id="net">Connecting…</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
 <button id="runbtn" aria-pressed="false">RUN</button>
+<button id="punchbtn">PUNCH</button>
+<div id="youdied" hidden>YOU DIED</div>
+<button id="respawn" hidden>RESPAWN (R)</button>
 
 <div id="overlay"><h1>LOADING…</h1><p></p></div>
 
@@ -105,12 +135,30 @@
   // Frames each character has drawn so far (assets/sprites/<id>/<frame>.png).
   // Missing right-facing frames are mirrored from the left ones; missing sides fall back to the front.
   const FRAMES_BY_CHAR = {
-    adrian: ['front', 'back', 'side_l', 'side_r', 'walk_l', 'walk_r', 'run_l', 'run_r'],
-    jerome: ['front', 'back', 'side_l', 'walk_l', 'run_l', 'run2_l'],
+    adrian: ['front', 'back', 'side_l', 'side_r', 'walk_l', 'walk_r', 'run_l', 'run_r', 'punch_r', 'hit_r', 'dead'],
+    jerome: ['front', 'back', 'side_l', 'walk_l', 'run_l', 'run2_l', 'hit_l', 'dead'],
     mina:   ['front', 'back', 'side_l', 'walk_l', 'run_l'],
     sofia:  ['front', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l'],
-    oliver: ['front', 'front_walk1', 'front_walk2', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l']
+    oliver: ['front', 'front_walk1', 'front_walk2', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l', 'hit_l', 'dead']
   };
+  // HEALTH stat -> max HP, STRENGTH stat -> punch damage.
+  function combatFor(charId) {
+    const c = CHARACTERS.find((x) => x.id === charId);
+    const hp = c ? c.vals[0] : 6, str = c ? c.vals[1] : 5;
+    return { maxHp: hp * 12 + 4, dmg: Math.round(6 + str * 1.4) }; // Adrian 100 HP / 19 dmg ... Oliver 64 HP / 13 dmg
+  }
+  const PORTRAITS = { adrian: { normal: 'normal', injured: 'injured', critical: 'kill-injured', dead: 'sleep' } };
+
+  // ---- sound
+  const SFX = {};
+  ['punch1', 'punch2', 'punch3', 'thud', 'flesh'].forEach((n) => { const a = new Audio(`assets/sfx/${n}.mp3`); a.preload = 'auto'; SFX[n] = a; });
+  function play(name, vol = 1) {
+    const base = SFX[name]; if (!base || vol <= 0.02) return;
+    const a = base.cloneNode(true); a.volume = Math.min(1, vol); a.play().catch(() => {});
+  }
+  function playPunch(vol) { play('punch' + (1 + Math.floor(Math.random() * 3)), vol); }
+  function playDeath(vol) { play('flesh', vol); setTimeout(() => play('thud', vol), 260); }
+  const volAt = (x, y) => (me ? Math.max(0, 1 - Math.hypot(x - me.x, y - me.y) / 900) : 1);
   // Walk and run speed come from each survivor's SPEED stat (1-10) on the select screen.
   function speedsFor(charId) {
     const c = CHARACTERS.find((x) => x.id === charId);
@@ -132,9 +180,18 @@
   const SPR_W = 224, SPR_H = 334, SPR_SCALE = 0.46, FEET = 826 / 836;
 
   // Pick the image (and whether to mirror it) for a direction and motion.
-  function pickFrame(set, dir, motion, t) {
+  function pickFrame(set, dir, motion, t, act, face) {
     const has = (n) => !!set[n];
     let name = 'front', flip = false;
+    const sided = (base, side) => {
+      const other = side === 'l' ? 'r' : 'l';
+      if (has(base + '_' + side)) return { img: set[base + '_' + side], flip: false };
+      if (has(base + '_' + other)) return { img: set[base + '_' + other], flip: true };
+      return null;
+    };
+    if (act === 'dead' && has('dead')) return { img: set.dead, flip: face === 'r' };
+    if (act === 'punch') { const f = sided('punch', face) || sided('run', face); if (f) return f; }
+    if (act === 'hit') { const f = sided('hit', face) || sided('side', face); if (f) return f; }
     const sideFrames = (side) => {
       const s = side === 'l' ? 'l' : 'r';
       const native = has('side_' + s);
@@ -167,7 +224,10 @@
 
   function drawActor(a, t, isMe) {
     const set = loadChar(a.char);
-    const { img, flip } = pickFrame(set, a.dir, a.motion, t + a.phase);
+    const { img, flip } = pickFrame(set, a.dir, a.motion, t + a.phase, a.act, a.face || 'r');
+    const lyingFallback = a.act === 'dead' && !set.dead;
+    const shake = a.act === 'hit' ? Math.sin(t * 90) * 3 : 0;
+    const lunge = a.act === 'punch' && !set.punch_r && !set.punch_l ? (a.face === 'l' ? -10 : 10) : 0;
     const sideways = a.dir === 'left' || a.dir === 'right';
     const hasSteps = a.dir === 'up' ? !!set.back_walk1 : a.dir === 'down' ? !!set.front_walk1 : !!set.side_l;
     const usesBob = a.motion && (!hasSteps || (!sideways && !set.side_l));
@@ -179,22 +239,28 @@
     if (img) {
       const w = SPR_W * SPR_SCALE, h = SPR_H * SPR_SCALE;
       ctx.save();
-      ctx.translate(a.x, a.y - bob);
+      ctx.translate(a.x + shake + lunge, a.y - bob);
       ctx.rotate(tilt);
+      if (lyingFallback) { ctx.rotate(Math.PI / 2 * (a.face === 'l' ? -1 : 1)); ctx.translate(-h * 0.45, h * 0.1); ctx.globalAlpha = 0.85; }
       if (flip) ctx.scale(-1, 1);
       ctx.drawImage(img, -w / 2, -h * FEET, w, h);
       ctx.restore();
     }
     // name tag
-    const label = a.name + (a.charName ? ' · ' + a.charName : '');
+    const label = a.name + (a.charName ? ' · ' + a.charName : '') + (a.act === 'dead' ? ' · DEAD' : '');
     ctx.font = '600 12px Inter, system-ui, sans-serif';
-    const tw = ctx.measureText(label).width + 14;
-    const ty = a.y - SPR_H * SPR_SCALE * FEET - 14;
+    const tw = Math.max(64, ctx.measureText(label).width + 14);
+    const ty = a.act === 'dead' ? a.y - 60 : a.y - SPR_H * SPR_SCALE * FEET - 18;
     ctx.fillStyle = isMe ? 'rgba(200,16,26,0.92)' : 'rgba(10,10,10,0.78)';
     ctx.fillRect(a.x - tw / 2, ty - 10, tw, 20);
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(label, a.x, ty);
+    // health bar under the name
+    const frac = a.maxHp ? Math.max(0, a.hp) / a.maxHp : 1;
+    ctx.fillStyle = 'rgba(10,10,10,0.78)'; ctx.fillRect(a.x - tw / 2, ty + 10, tw, 6);
+    ctx.fillStyle = frac > 0.5 ? '#7BC47F' : frac > 0.25 ? '#E0A93A' : '#F04A50';
+    ctx.fillRect(a.x - tw / 2 + 1, ty + 11, (tw - 2) * frac, 4);
   }
 
   // ------------------------------------------------------------ drawing the room
@@ -262,6 +328,9 @@
   addEventListener('keydown', (e) => {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
     keys.add(e.key.toLowerCase());
+    if (!me || e.repeat) return;
+    if (e.key === ' ' || e.key.toLowerCase() === 'f') punch();
+    if (e.key.toLowerCase() === 'r' && me.act === 'dead') respawn();
   });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
   addEventListener('blur', () => keys.clear());
@@ -282,6 +351,8 @@
     stick.x = dx / max; stick.y = dy / max;
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
   }
+  $('punchbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) punch(); });
+  $('respawn').addEventListener('click', () => respawn());
   $('runbtn').addEventListener('click', () => {
     runToggle = !runToggle;
     $('runbtn').classList.toggle('on', runToggle);
@@ -299,7 +370,16 @@
   const others = new Map(); // userId -> actor
 
   function update(dt) {
+    const now = performance.now() / 1000;
+    if ((me.act === 'punch' || me.act === 'hit') && now > me.actUntil) { me.act = ''; send(true); }
+    if (me.kb) { // knockback slide after being punched
+      const sx = me.x + me.kb * dt;
+      if (!blocked(sx, me.y)) me.x = sx;
+      me.kb *= Math.pow(0.002, dt); if (Math.abs(me.kb) < 5) me.kb = 0;
+    }
+    others.forEach((o) => { if ((o.act === 'punch' || o.act === 'hit') && now > o.actUntil) o.act = ''; });
     let ix = 0, iy = 0;
+    const frozen = me.act !== '';
     if (keys.has('a') || keys.has('arrowleft')) ix -= 1;
     if (keys.has('d') || keys.has('arrowright')) ix += 1;
     if (keys.has('w') || keys.has('arrowup')) iy -= 1;
@@ -307,7 +387,7 @@
     if (stick.id !== null && Math.hypot(stick.x, stick.y) > 0.15) { ix = stick.x; iy = stick.y; }
     const len = Math.hypot(ix, iy);
     const running = keys.has('shift') || runToggle || (stick.id !== null && len > 0.9 && runToggle);
-    if (len > 0.01) {
+    if (len > 0.01 && !frozen) {
       const nx = ix / Math.max(1, len), ny = iy / Math.max(1, len);
       const speed = running ? me.speed.run : me.speed.walk;
       const sx = me.x + nx * speed * dt, sy = me.y + ny * speed * dt;
@@ -315,6 +395,7 @@
       if (!blocked(me.x, sy)) me.y = sy;
       me.dir = Math.abs(nx) > Math.abs(ny) * 0.9 ? (nx < 0 ? 'left' : 'right') : (ny < 0 ? 'up' : 'down');
       me.motion = running ? 2 : 1;
+      if (Math.abs(nx) > 0.2) me.face = nx < 0 ? 'l' : 'r';
     } else me.motion = 0;
 
     // remote smoothing
@@ -360,7 +441,9 @@
   const SEND_EVERY = 0.12, HEARTBEAT = 2.5;
 
   function payload() {
-    return { room: code, x: Math.round(me.x), y: Math.round(me.y), d: me.dir, m: me.motion, c: me.char, n: me.name };
+    const now = performance.now() / 1000;
+    return { room: code, x: Math.round(me.x), y: Math.round(me.y), d: me.dir, m: me.motion, c: me.char, n: me.name,
+             hp: me.hp, mh: me.maxHp, a: me.act, ai: me.actId, f: me.face, h: me.hit && now < me.hitUntil ? me.hit : null };
   }
   async function send(force) {
     if (!presenceApi) return;
@@ -386,13 +469,26 @@
       o = { x: meta.x, y: meta.y, tx: meta.x, ty: meta.y, phase: Math.random() * 3 };
       others.set(pr.userId, o);
     }
-    Object.assign(o, { tx: meta.x, ty: meta.y, dir: meta.d || 'down', motion: meta.m || 0, char: meta.c || 'adrian', name: meta.n || 'Survivor', charName: charInfo ? charInfo.name : '', seen: Date.now() });
+    const prevAi = o.actId;
+    Object.assign(o, { userId: pr.userId, tx: meta.x, ty: meta.y, dir: meta.d || 'down', motion: meta.m || 0, char: meta.c || 'adrian', name: meta.n || 'Survivor', charName: charInfo ? charInfo.name : '', seen: Date.now(),
+                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0 });
+    const now = performance.now() / 1000;
+    if (meta.a === 'dead') { if (o.act !== 'dead') playDeath(volAt(o.x, o.y)); o.act = 'dead'; }
+    else if (meta.ai && meta.ai !== prevAi && (meta.a === 'punch' || meta.a === 'hit')) {
+      o.act = meta.a; o.actUntil = now + (meta.a === 'punch' ? 0.3 : 0.35);
+      const iJustHitThem = landedOn.get(pr.userId) && now - landedOn.get(pr.userId) < 1;
+      if (meta.a === 'hit' && prevAi !== undefined && !iJustHitThem) playPunch(volAt(o.x, o.y));
+    } else if (!meta.a && o.act === 'dead') o.act = '';
+    // Did this player land a punch on me?
+    if (meta.h && meta.h.t === user.$id && !seenHits.has(meta.h.id)) { seenHits.add(meta.h.id); takeHit(meta.h.d, o.tx); }
     renderOnline();
   }
 
   function renderOnline() {
-    const rows = [el('div', { class: 'row' }, el('span', { class: 'dot' }), el('span', { class: 'me' }, me.name + ' · ' + me.charName + ' (you)'))];
-    others.forEach((o) => rows.push(el('div', { class: 'row' }, el('span', { class: 'dot' }), el('span', null, o.name + (o.charName ? ' · ' + o.charName : '')))));
+    const dot = (a) => el('span', { class: 'dot', style: 'background:' + (a.act === 'dead' ? '#F04A50' : '#7BC47F') });
+    const hpTxt = (a) => a.maxHp ? ' · ' + (a.act === 'dead' ? 'dead' : Math.max(0, a.hp) + ' HP') : '';
+    const rows = [el('div', { class: 'row' }, dot(me), el('span', { class: 'me' }, me.name + ' · ' + me.charName + ' (you)' + hpTxt(me)))];
+    others.forEach((o) => rows.push(el('div', { class: 'row' }, dot(o), el('span', null, o.name + (o.charName ? ' · ' + o.charName : '') + hpTxt(o)))));
     $('online').replaceChildren(el('div', { style: 'color:#A9A396;font-size:11px;letter-spacing:1px;font-weight:600' }, 'ONLINE ' + (others.size + 1) + '/5'), ...rows);
   }
 
@@ -432,6 +528,88 @@
     if (changed) renderOnline();
   }, 3000);
 
+  // ------------------------------------------------------------ combat
+  const seenHits = new Set();
+  const landedOn = new Map();
+  let hitSeq = 0;
+  function startAct(act, dur) { me.act = act; me.actId = (me.actId || 0) + 1; me.actUntil = performance.now() / 1000 + dur; }
+
+  function punch() {
+    const now = performance.now() / 1000;
+    if (me.act === 'dead' || me.act === 'hit' || now < me.nextPunch) return;
+    me.nextPunch = now + 0.55;
+    startAct('punch', 0.3);
+    // nearest living player in front of me
+    let best = null, bestD = Infinity;
+    others.forEach((o) => {
+      if (o.act === 'dead') return;
+      const dx = o.x - me.x, dy = o.y - me.y;
+      const inFront = me.dir === 'up' ? (dy < 0 && dy > -85 && Math.abs(dx) < 50)
+        : me.dir === 'down' ? (dy > 0 && dy < 85 && Math.abs(dx) < 50)
+        : (me.face === 'r' ? dx > 0 && dx < 100 : dx < 0 && dx > -100) && Math.abs(dy) < 42;
+      const d = Math.hypot(dx, dy);
+      if (inFront && d < bestD) { best = o; bestD = d; }
+    });
+    if (best) {
+      me.hit = { t: best.userId, id: user.$id.slice(-6) + '-' + (++hitSeq) + '-' + Date.now() % 100000, d: me.dmg };
+      me.hitUntil = now + 1.5;   // repeated in a few updates so it is not missed
+      landedOn.set(best.userId, now);
+      playPunch(1);
+    }
+    send(true);
+    updateCard();
+  }
+
+  function takeHit(dmg, fromX) {
+    if (me.act === 'dead') return;
+    me.hp = Math.max(0, me.hp - dmg);
+    me.face = fromX > me.x ? 'r' : 'l';           // turn toward the attacker
+    if (me.hp <= 0) {
+      startAct('dead', 0); me.motion = 0; me.kb = 0;
+      playDeath(1);
+      $('youdied').hidden = false; $('respawn').hidden = false;
+    } else {
+      startAct('hit', 0.35);
+      me.kb = (me.x >= fromX ? 1 : -1) * 260;
+      playPunch(1);
+    }
+    send(true);
+    updateCard(); renderOnline();
+  }
+
+  function respawn() {
+    if (me.act !== 'dead') return;
+    me.hp = me.maxHp; me.act = ''; me.actId++; me.x = me.spawn.x; me.y = me.spawn.y; me.dir = 'down';
+    $('youdied').hidden = true; $('respawn').hidden = true;
+    send(true); updateCard(); renderOnline();
+  }
+
+  // ------------------------------------------------------------ profile card
+  function portraitUrl() {
+    const set = PORTRAITS[me.char];
+    if (set) {
+      const f = me.hp / me.maxHp;
+      const mood = me.act === 'dead' ? set.dead : f > 0.66 ? set.normal : f > 0.33 ? set.injured : set.critical;
+      return `assets/portraits/${me.char}/${mood}.png`;
+    }
+    return `assets/full-${me.char}.png`;
+  }
+  function setupCard(playerName) {
+    $('cname').textContent = me.charName;
+    $('pname').textContent = playerName;
+    if (!PORTRAITS[me.char]) { $('portrait').style.backgroundSize = '260%'; $('portrait').style.backgroundPosition = '50% 7%'; }
+    updateCard();
+  }
+  let lastPortrait = '';
+  function updateCard() {
+    const url = portraitUrl();
+    if (url !== lastPortrait) { $('portrait').style.backgroundImage = `url("${url}")`; lastPortrait = url; }
+    $('portrait').classList.toggle('dead', me.act === 'dead');
+    $('portrait').setAttribute('aria-label', me.charName + (me.act === 'dead' ? ', dead' : ', ' + me.hp + ' of ' + me.maxHp + ' health'));
+    $('hpfill').style.width = (100 * me.hp / me.maxHp) + '%';
+    $('hpnum').textContent = me.hp + '/' + me.maxHp;
+  }
+
   // ------------------------------------------------------------ boot
   let user;
   function overlay(title, html) { $('overlay').hidden = false; $('overlay').querySelector('h1').textContent = title; $('overlay').querySelector('p').innerHTML = html || ''; }
@@ -448,8 +626,11 @@
     const charId = row.character || 'adrian';
     const info = CHARACTERS.find((c) => c.id === charId);
     const spawnX = (6 + row.slot * 3) * T, spawnY = 14 * T;
-    me = { x: spawnX, y: spawnY, dir: 'down', motion: 0, char: charId, charName: info ? info.name : charId, name: row.name || profile.name, phase: 0, speed: speedsFor(charId) };
-    $('speed').textContent = 'Speed ' + me.speed.spd + '/10 · ' + me.charName;
+    const combat = combatFor(charId);
+    me = { x: spawnX, y: spawnY, dir: 'down', motion: 0, char: charId, charName: info ? info.name : charId, name: row.name || profile.name, phase: 0, speed: speedsFor(charId),
+           hp: combat.maxHp, maxHp: combat.maxHp, dmg: combat.dmg, act: '', actId: 0, actUntil: 0, face: 'r', kb: 0, hit: null, hitUntil: 0, nextPunch: 0, spawn: { x: spawnX, y: spawnY } };
+    setupCard(row.name || profile.name);
+    $('speed').textContent = 'Speed ' + me.speed.spd + '/10 · ' + me.maxHp + ' HP · punch ' + me.dmg;
     cam.x = me.x; cam.y = me.y;
     CHARACTERS.forEach((c) => loadChar(c.id));
     $('overlay').hidden = true;
