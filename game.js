@@ -110,12 +110,12 @@ async function createRoom(user) {
 async function joinRoom(code, user, profile) {
   const room = await findRoom(code);
   if (!room) throw new Error('No room with code ' + code + '. Check the code and try again.');
-  if (room.status === 'started') throw new Error('That game has already started.');
 
   for (let attempt = 0; attempt < MAX_PLAYERS + 1; attempt++) {
     const players = await listPlayers(code);
     const mine = players.find((p) => p.userId === user.$id);
-    if (mine) return { room, me: mine };
+    if (mine) return { room, me: mine };           // already a member: always let them back in
+    if (room.status === 'started') throw new Error('That game has already started. Only its players can rejoin.');
     const used = new Set(players.map((p) => p.slot));
     const slot = [1, 2, 3, 4, 5].find((s) => !used.has(s));
     if (!slot) throw new Error('Room ' + code + ' is full (5/5).');
@@ -129,6 +129,11 @@ async function joinRoom(code, user, profile) {
     } catch (e) { if (!isUniqueError(e)) throw e; }
   }
   throw new Error('Room is busy, please try again.');
+}
+
+// Where a member of this room should go: the game itself once it has started.
+function roomPage(room, code) {
+  return (room && room.status === 'started' ? 'room.html' : 'select.html') + '?code=' + encodeURIComponent(code);
 }
 
 async function leaveRoom(me) {

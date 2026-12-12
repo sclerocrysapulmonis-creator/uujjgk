@@ -38,6 +38,8 @@
   #leave { position: fixed; left: 12px; top: 92px; height: 32px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 1px; padding: 0 12px; cursor: pointer; }
   #leave:hover, #leave:focus-visible { color: #fff; border-color: #fff; outline: none; }
   #net { right: 12px; bottom: 12px; color: #A9A396; }
+  #net.bad { color: #F0B04A; border-color: #8A6A2A; }
+  #reconnect { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); background: rgba(10,10,10,0.9); border: 1px solid #E0A93A; color: #F3D9A0; padding: 8px 16px; font-size: 13px; font-weight: 600; letter-spacing: 1px; z-index: 6; }
   /* touch controls */
   #stick { position: fixed; left: 28px; bottom: 28px; width: 140px; height: 140px; border-radius: 50%; background: rgba(10,10,10,0.35); border: 2px solid rgba(230,225,214,0.35); display: none; }
   #knob { position: absolute; left: 45px; top: 45px; width: 50px; height: 50px; border-radius: 50%; background: rgba(230,225,214,0.7); }
@@ -74,6 +76,7 @@
 <div class="panel" id="online" aria-live="polite"></div>
 <div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move · hold <kbd>Shift</kbd> to run · <kbd>Space</kbd> to punch</div>
 <div class="panel" id="net">Connecting…</div>
+<div id="reconnect" role="status" hidden>RECONNECTING… your survivor is safe</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
 <button id="runbtn" aria-pressed="false">RUN</button>
 <button id="punchbtn">PUNCH</button>
@@ -438,6 +441,7 @@
 
   // ------------------------------------------------------------ networking (Appwrite presence)
   let presenceApi = null, presenceId = '', lastSent = 0, lastPayload = '', net = 'off';
+  let sub = null, reconnecting = false, lastEcho = 0, echoSeen = false, sendFails = 0;
   const SEND_EVERY = 0.12, HEARTBEAT = 2.5;
 
   function payload() {
@@ -452,15 +456,22 @@
     if (!force && s === lastPayload && now - lastSent < HEARTBEAT) return;
     if (!force && now - lastSent < SEND_EVERY) return;
     lastSent = now; lastPayload = s;
-    try { await presenceApi(p); setNet('live'); }
-    catch (e) { setNet('error: ' + (e.message || e)); }
+    try { await presenceApi(p); sendFails = 0; if (!reconnecting) setNet('live'); }
+    catch (e) { if (++sendFails >= 2) reconnect('send failed'); }
   }
-  function setNet(s) { if (s !== net) { net = s; $('net').textContent = s === 'live' ? 'Online · synced' : s; } }
+  function setNet(s) {
+    if (s === net) return;
+    net = s;
+    $('net').textContent = s === 'live' ? 'Online · synced' : s;
+    $('net').classList.toggle('bad', s !== 'live');
+    $('reconnect').hidden = s === 'live';
+  }
 
   function applyPresence(pr, deleted) {
     if (!pr) return;
     let meta = pr.metadata;
     if (typeof meta === 'string') { try { meta = JSON.parse(meta); } catch (e) { meta = null; } }
+    if (meta && pr.userId === user.$id) { lastEcho = performance.now(); echoSeen = true; } // our own update came back: connection is alive
     if (!meta || meta.room !== code || pr.userId === user.$id) return;
     if (deleted) { others.delete(pr.userId); renderOnline(); return; }
     let o = others.get(pr.userId);
@@ -506,20 +517,76 @@
       setNet('This Appwrite SDK has no presence support');
       return;
     }
-    await realtime.subscribe('presences', (res) => {
+    await connect();
+    presenceApi = api; // start sending only once the live connection is open
+    await send(true);
+    setNet('live');
+  }
+
+  // Open (or reopen) the live channel and reload who is in the room.
+  async function connect() {
+    if (sub) { try { await sub.unsubscribe(); } catch (e) {} sub = null; }
+    sub = await realtime.subscribe('presences', (res) => {
       const del = (res.events || []).some((ev) => ev.endsWith('.delete'));
       applyPresence(res.payload, del);
     });
-    presenceApi = api; // start sending only once the live connection is open
-    // Players who were already here
+    lastEcho = performance.now();
     if (Appwrite.Presences) {
-      try {
-        const list = await new Appwrite.Presences(client).list();
-        (list.presences || []).forEach((p) => applyPresence(p, false));
-      } catch (e) {}
+      const list = await new Appwrite.Presences(client).list();
+      others.clear();
+      (list.presences || []).forEach((p) => applyPresence(p, false));
+      renderOnline();
     }
-    await send(true);
   }
+
+  // Keep retrying with growing gaps until the connection is back.
+  async function reconnect(reason) {
+    if (reconnecting || !presenceApi) return;
+    reconnecting = true;
+    setNet('Reconnecting…');
+    const waits = [0, 1000, 2000, 4000, 8000];
+    for (let i = 0; ; i++) {
+      if (!navigator.onLine) { setNet('Offline · waiting for internet'); await new Promise((r) => addEventListener('online', r, { once: true })); setNet('Reconnecting…'); }
+      await new Promise((r) => setTimeout(r, i < waits.length ? waits[i] : 10000));
+      try {
+        await connect();
+        lastPayload = ''; sendFails = 0;
+        await presenceApi(payload());
+        break;
+      } catch (e) { /* try again */ }
+    }
+    reconnecting = false;
+    setNet('live');
+  }
+
+  addEventListener('offline', () => { if (presenceApi) setNet('Offline · waiting for internet'); });
+  addEventListener('online', () => reconnect('back online'));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { saveState(true); return; }
+    // Phones often drop the connection while the tab is in the background.
+    if (presenceApi && performance.now() - lastEcho > 6000) reconnect('tab returned'); else send(true);
+  });
+  addEventListener('pagehide', () => saveState(true));
+  // Watchdog: we hear our own updates come back every few seconds; silence means the line is dead.
+  setInterval(() => {
+    if (!presenceApi || reconnecting || document.visibilityState !== 'visible') return;
+    if (echoSeen && performance.now() - lastEcho > 9000) reconnect('no echo');
+  }, 2000);
+
+  // ------------------------------------------------------------ saving state (survives reloads and reconnects)
+  let lastSaved = { hp: null, x: 0, y: 0, t: 0 }, saveTimer = null;
+  function saveState(now) {
+    if (!me || !me.rowId) return;
+    const moved = Math.hypot(me.x - lastSaved.x, me.y - lastSaved.y) > 24;
+    const hpChanged = me.hp !== lastSaved.hp;
+    const due = performance.now() - lastSaved.t > 5000;
+    if (!now && !hpChanged && !(moved && due)) return;
+    const data = { hp: me.hp, x: Math.round(me.x), y: Math.round(me.y) };
+    lastSaved = { hp: me.hp, x: me.x, y: me.y, t: performance.now() };
+    tables.updateRow({ databaseId: DB_ID, tableId: PLAYERS, rowId: me.rowId, data }).catch(() => { lastSaved.hp = null; });
+  }
+  function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveState(true), 300); }
+  setInterval(() => saveState(false), 1000);
 
   // Drop players we have not heard from in a while (their tab may have crashed).
   setInterval(() => {
@@ -568,10 +635,12 @@
       startAct('dead', 0); me.motion = 0; me.kb = 0;
       playDeath(1);
       $('youdied').hidden = false; $('respawn').hidden = false;
+      saveSoon();
     } else {
       startAct('hit', 0.35);
       me.kb = (me.x >= fromX ? 1 : -1) * 260;
       playPunch(1);
+      saveSoon();
     }
     send(true);
     updateCard(); renderOnline();
@@ -581,7 +650,7 @@
     if (me.act !== 'dead') return;
     me.hp = me.maxHp; me.act = ''; me.actId++; me.x = me.spawn.x; me.y = me.spawn.y; me.dir = 'down';
     $('youdied').hidden = true; $('respawn').hidden = true;
-    send(true); updateCard(); renderOnline();
+    send(true); updateCard(); renderOnline(); saveSoon();
   }
 
   // ------------------------------------------------------------ profile card
@@ -629,6 +698,12 @@
     const combat = combatFor(charId);
     me = { x: spawnX, y: spawnY, dir: 'down', motion: 0, char: charId, charName: info ? info.name : charId, name: row.name || profile.name, phase: 0, speed: speedsFor(charId),
            hp: combat.maxHp, maxHp: combat.maxHp, dmg: combat.dmg, act: '', actId: 0, actUntil: 0, face: 'r', kb: 0, hit: null, hitUntil: 0, nextPunch: 0, spawn: { x: spawnX, y: spawnY } };
+    me.rowId = row.$id;
+    // Coming back after a reload or a dropped connection: pick up where we left off.
+    if (typeof row.hp === 'number') me.hp = Math.min(me.maxHp, Math.max(0, row.hp));
+    if (typeof row.x === 'number' && typeof row.y === 'number' && !blocked(row.x, row.y)) { me.x = row.x; me.y = row.y; }
+    if (me.hp <= 0) { me.act = 'dead'; $('youdied').hidden = false; $('respawn').hidden = false; }
+    lastSaved = { hp: me.hp, x: me.x, y: me.y, t: performance.now() };
     setupCard(row.name || profile.name);
     $('speed').textContent = 'Speed ' + me.speed.spd + '/10 · ' + me.maxHp + ' HP · punch ' + me.dmg;
     cam.x = me.x; cam.y = me.y;

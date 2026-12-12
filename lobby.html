@@ -118,11 +118,11 @@
   function clearError() { $('error').classList.remove('show'); }
   function busy(btn, on, label) { btn.disabled = on; if (label) btn.textContent = label; }
 
-  let user, profile;
+  let user, profile, lastRoom = null;
 
-  function go(code) {
+  function go(code, room) {
     try { localStorage.setItem('uujjgk_room', code); } catch (e) {}
-    location.href = 'select.html?code=' + encodeURIComponent(code);
+    location.href = roomPage(room, code);
   }
 
   (async function init() {
@@ -145,7 +145,9 @@
     if (last) {
       const players = await listPlayers(last).catch(() => []);
       if (players.some((p) => p.userId === user.$id)) {
+        lastRoom = await findRoom(last).catch(() => null);
         $('rejoin-code').textContent = last;
+        $('rejoin-btn').textContent = lastRoom && lastRoom.status === 'started' ? 'Rejoin the game' : 'Go back in';
         $('rejoin').hidden = false;
       }
     }
@@ -159,8 +161,8 @@
     busy(btn, true, 'Opening a room…');
     try {
       const code = await createRoom(user);
-      await joinRoom(code, user, profile);
-      go(code);
+      const { room } = await joinRoom(code, user, profile);
+      go(code, room);
     } catch (e) {
       busy(btn, false, 'Create room');
       showError(e.message);
@@ -175,15 +177,15 @@
     const btn = $('join');
     busy(btn, true, 'Joining…');
     try {
-      await joinRoom(code, user, profile);
-      go(code);
+      const { room } = await joinRoom(code, user, profile);
+      go(code, room);
     } catch (err) {
       busy(btn, false, 'Join room');
       showError(err.message);
     }
   });
 
-  $('rejoin-btn').addEventListener('click', () => go($('rejoin-code').textContent));
+  $('rejoin-btn').addEventListener('click', () => go($('rejoin-code').textContent, lastRoom));
 
   $('signout').addEventListener('click', async () => {
     try { await account.deleteSession({ sessionId: 'current' }); } catch (e) {}
