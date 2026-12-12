@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UUJJGK — We're All Going To Die</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik-dirt/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/patrick-hand/index.css">
+<style>
+  :root {
+    --red: #E10600;
+    --red-deep: #8A0000;
+    --white: #F4F1EA;
+    --title-font: "Rubik Dirt", Impact, "Arial Black", sans-serif;
+    --menu-font: "Patrick Hand", "Comic Sans MS", cursive;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; background: #000; color: var(--white);
+    overflow: hidden; user-select: none;
+  }
+  body { font-family: var(--menu-font); }
+
+  /* subtle film grain + vignette */
+  .grain {
+    position: fixed; inset: -50%; pointer-events: none; opacity: .07; z-index: 5;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    animation: grain 1s steps(6) infinite;
+  }
+  @keyframes grain {
+    0% { transform: translate(0,0) } 20% { transform: translate(-3%,2%) }
+    40% { transform: translate(2%,-3%) } 60% { transform: translate(-2%,-1%) }
+    80% { transform: translate(3%,3%) } 100% { transform: translate(0,0) }
+  }
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 4;
+    background: radial-gradient(ellipse at 70% 50%, transparent 40%, rgba(0,0,0,.85) 100%);
+  }
+
+  .screen {
+    position: relative; width: 100vw; height: 100vh;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 6vh 0 8vh;
+  }
+
+  /* ---------- TITLE ---------- */
+  .title {
+    position: relative; margin-left: 4vw; line-height: .9;
+    font-family: var(--title-font); text-transform: uppercase;
+    animation: flicker 6s infinite;
+  }
+  .title .brand {
+    display: block; color: var(--red);
+    font-size: clamp(48px, 10.5vh, 130px); letter-spacing: .02em;
+    transform: rotate(-1deg);
+  }
+  .title .line {
+    display: block; color: var(--white);
+    font-size: clamp(42px, 10vh, 122px); letter-spacing: .01em;
+    margin-top: 2.2vh;
+  }
+  .title .die { color: var(--red); }
+  .splat { position: absolute; pointer-events: none; fill: #C40000; }
+  @keyframes flicker {
+    0%, 92%, 100% { opacity: 1 }
+    93% { opacity: .55 } 94% { opacity: 1 } 96% { opacity: .75 } 97% { opacity: 1 }
+  }
+
+  /* ---------- MENU ---------- */
+  .menu { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.6vh; }
+  .menu button {
+    position: relative; display: block; width: 48vw; text-align: left;
+    background: none; border: 0; color: var(--white); cursor: pointer;
+    font-family: var(--menu-font); font-size: clamp(30px, 6vh, 72px);
+    padding: 1vh 0 1vh 6vw; line-height: 1.25; outline: none;
+  }
+  .menu button::before {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(90deg, var(--red) 0%, var(--red) 45%, var(--red-deep) 75%, transparent 100%);
+    transform: scaleX(0); transform-origin: left; transition: transform .22s ease-out;
+  }
+  .menu button.active::before { transform: scaleX(1); }
+  .menu button.active { text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .menu button span { display: inline-block; transition: transform .22s ease-out; }
+  .menu button.active span { transform: translateX(10px); }
+  .menu button:focus-visible { outline: 2px dashed var(--white); outline-offset: -6px; }
+
+  .footer {
+    position: fixed; right: 3vw; bottom: 3vh; z-index: 6;
+    font-family: system-ui, sans-serif; font-size: 12px; letter-spacing: .15em;
+    color: #7A766E; text-transform: uppercase; display: flex; gap: 24px;
+  }
+  .hint kbd {
+    font-family: inherit; border: 1px solid #4A4844; padding: 1px 6px; margin: 0 2px; color: #B5B0A6;
+  }
+
+  /* ---------- OVERLAYS ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 10; display: none;
+    background: rgba(0,0,0,.82); align-items: center; justify-content: center;
+  }
+  .overlay.open { display: flex; }
+  .panel {
+    width: min(560px, 90vw); background: #0D0D0E; border: 1px solid #2A2A2D;
+    border-top: 6px solid var(--red); padding: 32px 36px;
+  }
+  .panel h2 {
+    margin: 0 0 22px; font-family: var(--title-font); font-weight: 400;
+    font-size: 44px; letter-spacing: .03em; color: var(--white);
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 10px 0; font-size: 26px; }
+  .row input[type=range] { width: 55%; accent-color: var(--red); }
+  .row input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--red); }
+  .row output { width: 44px; text-align: right; font-size: 22px; color: #B5B0A6; }
+  .actions { display: flex; gap: 14px; margin-top: 24px; }
+  .btn {
+    flex: 1; height: 56px; border: 2px solid var(--white); background: transparent;
+    color: var(--white); font-family: var(--menu-font); font-size: 28px; cursor: pointer;
+  }
+  .btn.primary { background: var(--red); border-color: var(--red); }
+  .btn:hover, .btn:focus-visible { filter: brightness(1.15); outline: none; }
+  .panel p { font-size: 24px; margin: 0 0 6px; color: #D9D5CC; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 10vh; transform: translate(-50%, 20px);
+    background: var(--red); color: #fff; font-size: 26px; padding: 10px 28px;
+    opacity: 0; transition: .25s; z-index: 12; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="vignette"></div>
+
+<main class="screen">
+  <h1 class="title" aria-label="UUJJGK: We're all going to die">
+    <span class="brand">UUJJGK</span>
+    <span class="line">We're all</span>
+    <span class="line">Going to <span class="die">Die</span></span>
+
+    <!-- blood splatters -->
+    <svg class="splat" style="left: 47%; top: 46%; width: 9%;" viewBox="0 0 100 120" aria-hidden="true">
+      <circle cx="45" cy="40" r="26"/><circle cx="70" cy="60" r="12"/><circle cx="22" cy="20" r="7"/>
+      <path d="M38 60 q4 30 2 52 q8 4 8-4 q-2-24 4-48z"/><circle cx="44" cy="112" r="6"/>
+    </svg>
+    <svg class="splat" style="left: 23%; top: 80%; width: 12%;" viewBox="0 0 140 80" aria-hidden="true">
+      <ellipse cx="70" cy="40" rx="40" ry="26"/><circle cx="20" cy="30" r="9"/><circle cx="120" cy="22" r="7"/>
+      <circle cx="104" cy="62" r="5"/><circle cx="34" cy="64" r="4"/>
+    </svg>
+    <svg class="splat" style="left: 58%; top: 74%; width: 6%;" viewBox="0 0 60 80" aria-hidden="true">
+      <circle cx="30" cy="30" r="20"/><path d="M24 44 q2 20 0 30 q8 4 9-3 q-1-16 3-27z"/>
+    </svg>
+  </h1>
+
+  <nav aria-label="Main menu">
+    <ul class="menu" id="menu">
+      <li><button data-action="play" class="active"><span>Play</span></button></li>
+      <li><button data-action="settings"><span>Settings</span></button></li>
+      <li><button data-action="exit"><span>Exit</span></button></li>
+    </ul>
+  </nav>
+</main>
+
+<div class="footer">
+  <span class="hint"><kbd>↑</kbd><kbd>↓</kbd> Select &nbsp; <kbd>Enter</kbd> Confirm</span>
+  <span>v0.1 prototype</span>
+</div>
+
+<!-- Settings -->
+<div class="overlay" id="settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="panel">
+    <h2 id="settings-title">SETTINGS</h2>
+    <label class="row">Master volume <input type="range" min="0" max="100" value="80" data-out="o1"><output id="o1">80</output></label>
+    <label class="row">Music <input type="range" min="0" max="100" value="60" data-out="o2"><output id="o2">60</output></label>
+    <label class="row">Sound effects <input type="range" min="0" max="100" value="90" data-out="o3"><output id="o3">90</output></label>
+    <label class="row">Fullscreen <input type="checkbox" id="fullscreen"></label>
+    <div class="actions">
+      <button class="btn primary" data-close>Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- Exit confirm -->
+<div class="overlay" id="exit" role="dialog" aria-modal="true" aria-labelledby="exit-title">
+  <div class="panel">
+    <h2 id="exit-title">LEAVING SO SOON?</h2>
+    <p>The hotel will still be here. So will they.</p>
+    <div class="actions">
+      <button class="btn" data-close>Stay</button>
+      <button class="btn primary" id="confirm-exit">Exit game</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  const buttons = [...document.querySelectorAll('#menu button')];
+  let index = 0;
+
+  function select(i) {
+    index = (i + buttons.length) % buttons.length;
+    buttons.forEach((b, n) => b.classList.toggle('active', n === index));
+  }
+  function openOverlay(id) {
+    const el = document.getElementById(id);
+    el.classList.add('open');
+    const first = el.querySelector('button, input');
+    if (first) first.focus();
+  }
+  function closeOverlays() {
+    document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open'));
+    buttons[index].focus();
+  }
+  let toastTimer;
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  // Hook these up to your game.
+  const actions = {
+    play: () => { location.href = 'login.html'; },
+    settings: () => openOverlay('settings'),
+    exit: () => openOverlay('exit')
+  };
+
+  buttons.forEach((b, i) => {
+    b.addEventListener('mouseenter', () => select(i));
+    b.addEventListener('focus', () => select(i));
+    b.addEventListener('click', () => { select(i); actions[b.dataset.action](); });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const overlayOpen = document.querySelector('.overlay.open');
+    if (e.key === 'Escape') { if (overlayOpen) closeOverlays(); return; }
+    if (overlayOpen) return;
+    if (e.key === 'ArrowDown' || e.key === 's') { e.preventDefault(); select(index + 1); buttons[index].focus(); }
+    if (e.key === 'ArrowUp' || e.key === 'w') { e.preventDefault(); select(index - 1); buttons[index].focus(); }
+  });
+
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeOverlays));
+  document.querySelectorAll('.overlay').forEach((o) =>
+    o.addEventListener('click', (e) => { if (e.target === o) closeOverlays(); }));
+
+  document.querySelectorAll('input[type=range]').forEach((r) =>
+    r.addEventListener('input', () => { document.getElementById(r.dataset.out).textContent = r.value; }));
+
+  document.getElementById('fullscreen').addEventListener('change', (e) => {
+    try {
+      if (e.target.checked) document.documentElement.requestFullscreen();
+      else if (document.fullscreenElement) document.exitFullscreen();
+    } catch (err) { e.target.checked = false; }
+  });
+
+  document.getElementById('confirm-exit').addEventListener('click', () => {
+    closeOverlays();
+    toast('Exit: connect this to your game’s quit function');
+  });
+</script>
+</body>
+</html>
