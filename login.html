@@ -6,11 +6,10 @@
 <title>UUJJGK — Sign in</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik-dirt/index.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/patrick-hand/index.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/appwrite"></script>
 <style>
   :root {
     --red: #E10600;
-    --red-deep: #8A0000;
     --white: #F4F1EA;
     --muted: #9C9890;
     --discord: #5865F2;
@@ -58,7 +57,7 @@
   .btn {
     display: flex; align-items: center; justify-content: center; gap: 12px;
     width: 100%; height: 60px; border: 2px solid transparent; cursor: pointer;
-    font-family: var(--menu-font); font-size: 28px; color: #fff; text-decoration: none;
+    font-family: var(--menu-font); font-size: 28px; color: #fff;
     transition: filter .15s, transform .15s;
   }
   .btn:hover:not(:disabled), .btn:focus-visible { filter: brightness(1.12); outline: none; }
@@ -88,6 +87,7 @@
   .back:hover, .back:focus-visible { color: var(--white); }
 
   .hidden { display: none !important; }
+  [hidden] { display: none !important; }
   .spinner {
     width: 22px; height: 22px; border: 3px solid rgba(255,255,255,.35); border-top-color: #fff;
     border-radius: 50%; animation: spin .8s linear infinite;
@@ -107,21 +107,18 @@
     <span class="tag">We're all going to <em>die</em></span>
   </div>
 
-  <!-- Loading -->
   <section class="card" id="view-loading" aria-live="polite">
     <div style="display:flex;align-items:center;gap:14px"><div class="spinner"></div><p>Checking the guest list…</p></div>
   </section>
 
-  <!-- Signed out -->
   <section class="card hidden" id="view-signed-out">
     <h1>CHECK IN</h1>
     <p>Sign in with your Discord account to create a room or join one with a code.</p>
     <div class="error" id="error" role="alert"></div>
     <button class="btn btn-discord" id="btn-discord">Continue with Discord</button>
-    <p class="small">We only read your Discord username and avatar so other survivors know who you are.</p>
+    <p class="small">We use your Discord name and avatar so other survivors know who you are.</p>
   </section>
 
-  <!-- Signed in -->
   <section class="card hidden" id="view-signed-in">
     <h1>WELCOME BACK</h1>
     <div class="user">
@@ -138,58 +135,93 @@
 </main>
 
 <script>
-  // ---- Supabase config (publishable key: safe to ship in the browser) ----
-  const SUPABASE_URL = 'https://mtupbtlqbjtladkogjrq.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_BuroUNv_POvAOMO4Gf2JsQ_3o6sPyCu';
+  // ---- Appwrite config: fill these two in from your Appwrite project ----
+  // Both are public values (safe in the browser). Never put an API key here.
+  const APPWRITE_ENDPOINT = 'https://sgp.cloud.appwrite.io/v1';
+  const APPWRITE_PROJECT  = '6b1d21e8003e5302ac26';
   // Where to go after signing in. Change when the lobby page exists.
   const NEXT_PAGE = 'lobby.html';
 
-  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-  });
+  const { Client, Account, OAuthProvider } = Appwrite;
+  const client = new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT);
+  const account = new Account(client);
 
   const $ = (id) => document.getElementById(id);
   const views = ['view-loading', 'view-signed-out', 'view-signed-in'];
   function show(id) { views.forEach((v) => $(v).classList.toggle('hidden', v !== id)); }
+  function showError(msg) { const el = $('error'); el.textContent = msg; el.classList.add('show'); }
 
-  function showError(msg) {
-    const el = $('error');
-    el.textContent = msg; el.classList.add('show');
+  const pageUrl = location.origin + location.pathname;
+  const configMissing = APPWRITE_PROJECT.includes('<') || APPWRITE_ENDPOINT.includes('<');
+
+  // Pull the Discord avatar and @handle with the token Appwrite keeps for us.
+  async function loadDiscordProfile() {
+    try {
+      const session = await account.getSession({ sessionId: 'current' });
+      if (session.provider !== 'discord' || !session.providerAccessToken) return null;
+      const res = await fetch('https://discord.com/api/v10/users/@me', {
+        headers: { Authorization: 'Bearer ' + session.providerAccessToken }
+      });
+      if (!res.ok) return null;
+      const d = await res.json();
+      const avatar = d.avatar
+        ? `https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.${d.avatar.startsWith('a_') ? 'gif' : 'png'}?size=128`
+        : null;
+      return { id: d.id, name: d.global_name || d.username, handle: d.username, avatar };
+    } catch (e) { return null; }
   }
 
-  function renderUser(user) {
-    const m = user.user_metadata || {};
-    const name = m.custom_claims?.global_name || m.full_name || m.name || m.user_name || 'Survivor';
-    const handle = m.user_name || m.preferred_username || '';
-    $('user-name').textContent = name;
-    $('user-handle').textContent = handle ? '@' + handle.replace(/#0$/, '') : (user.email || '');
-    $('avatar-fallback').textContent = name.charAt(0).toUpperCase();
-    const img = $('avatar-img');
-    if (m.avatar_url) {
-      img.src = m.avatar_url;
-      img.onload = () => { img.hidden = false; $('avatar-fallback').hidden = true; };
-      img.onerror = () => { img.hidden = true; $('avatar-fallback').hidden = false; };
-    }
+  async function renderUser(user) {
+    const fallbackName = user.name || 'Survivor';
+    $('user-name').textContent = fallbackName;
+    $('user-handle').textContent = '';
+    $('avatar-fallback').textContent = fallbackName.charAt(0).toUpperCase();
     show('view-signed-in');
+
+    const d = await loadDiscordProfile();
+    if (!d) return;
+    $('user-name').textContent = d.name;
+    $('user-handle').textContent = '@' + d.handle;
+    $('avatar-fallback').textContent = d.name.charAt(0).toUpperCase();
+    if (d.avatar) {
+      const img = $('avatar-img');
+      img.onload = () => { img.hidden = false; $('avatar-fallback').hidden = true; };
+      img.src = d.avatar;
+    }
+    // Keep the profile handy for the lobby and character select pages.
+    try { localStorage.setItem('uujjgk_profile', JSON.stringify({ userId: user.$id, ...d })); } catch (e) {}
   }
 
   async function init() {
-    // Discord sends errors back in the URL, e.g. when the provider is not enabled.
-    const params = new URLSearchParams(location.search + '&' + location.hash.slice(1));
-    const urlError = params.get('error_description');
+    if (configMissing) {
+      show('view-signed-out');
+      showError('Appwrite is not set up yet: fill in APPWRITE_ENDPOINT and APPWRITE_PROJECT at the bottom of login.html.');
+      return;
+    }
 
-    const { data, error } = await db.auth.getSession();
-    if (data?.session) { renderUser(data.session.user); return; }
+    const params = new URLSearchParams(location.search);
 
-    show('view-signed-out');
-    if (urlError) showError(decodeURIComponent(urlError.replace(/\+/g, ' ')));
-    else if (error) showError(error.message);
+    // Back from Discord: swap the one-time userId + secret for a session.
+    if (params.get('userId') && params.get('secret')) {
+      try {
+        await account.createSession({ userId: params.get('userId'), secret: params.get('secret') });
+      } catch (e) {
+        show('view-signed-out');
+        showError('Sign-in did not finish: ' + e.message);
+        history.replaceState(null, '', pageUrl);
+        return;
+      }
+      history.replaceState(null, '', pageUrl); // remove the secret from the address bar
+    }
+
+    try {
+      const user = await account.get();
+      await renderUser(user);
+    } catch (e) {
+      show('view-signed-out');
+      if (params.has('error')) showError('Discord sign-in was cancelled or failed. Please try again.');
+    }
   }
-
-  db.auth.onAuthStateChange((event, session) => {
-    if (event === 'SIGNED_IN' && session) renderUser(session.user);
-    if (event === 'SIGNED_OUT') show('view-signed-out');
-  });
 
   $('btn-discord').addEventListener('click', async () => {
     if (location.protocol === 'file:') {
@@ -198,19 +230,24 @@
     }
     const btn = $('btn-discord');
     btn.disabled = true; btn.textContent = 'Opening Discord…';
-    const { error } = await db.auth.signInWithOAuth({
-      provider: 'discord',
-      options: { redirectTo: location.origin + location.pathname, scopes: 'identify' }
-    });
-    if (error) {
+    try {
+      const url = await account.createOAuth2Token({
+        provider: OAuthProvider.Discord,
+        success: pageUrl,
+        failure: pageUrl + '?error=oauth'
+      });
+      if (typeof url === 'string') location.href = url; // some SDK versions return the URL instead of redirecting
+    } catch (e) {
       btn.disabled = false; btn.textContent = 'Continue with Discord';
-      showError(/provider is not enabled/i.test(error.message)
-        ? 'Discord sign-in is not switched on in Supabase yet. Enable the Discord provider in the Supabase dashboard.'
-        : error.message);
+      showError(e.message);
     }
   });
 
-  $('btn-signout').addEventListener('click', async () => { await db.auth.signOut(); });
+  $('btn-signout').addEventListener('click', async () => {
+    try { await account.deleteSession({ sessionId: 'current' }); } catch (e) {}
+    try { localStorage.removeItem('uujjgk_profile'); } catch (e) {}
+    show('view-signed-out');
+  });
   $('btn-continue').addEventListener('click', () => { location.href = NEXT_PAGE; });
 
   init();
