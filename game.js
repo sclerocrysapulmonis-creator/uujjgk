@@ -15,11 +15,11 @@ const realtime = new Realtime(client);
 
 const CHARACTERS = [
   { id: 'adrian', no: '01', name: 'Adrian', role: 'SOLDIER', age: 45, origin: 'UNITED STATES',
-    vals: [8, 9, 5, 5, 4, 8],
+    vals: [10, 9, 5, 5, 10, 8],
     ability: 'FIREARMS EXPERT', abilityText: 'Uses rifles and shotguns with better aim and faster reloads.',
     bio: 'Retired U.S. Army sergeant, staying at the hotel after a veterans’ reunion. He has led people through worse, or so he keeps telling himself.',
-    strength: 'Toughest in a fight; keeps the group calm.',
-    weakness: 'Old knee injury: sprinting drains him fast.' },
+    strength: 'Toughest in a fight: 180 HP, takes less damage, 23-damage punch.',
+    weakness: 'Old knee injury: his stamina comes back slowly.' },
   { id: 'sofia', no: '02', name: 'Sofia', role: 'TRACK ATHLETE', age: 29, origin: 'BRAZILIAN',
     vals: [6, 5, 10, 7, 9, 6],
     ability: 'ADRENALINE DASH', abilityText: 'A burst of speed to lure zombies away or reach supplies first.',

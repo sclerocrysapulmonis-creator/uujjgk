@@ -309,14 +309,19 @@
   function staminaFor(charId) {
     const c = CHARACTERS.find((x) => x.id === charId);
     const sta = c ? c.vals[4] : 6;
-    return { sta, regen: +(6 + sta * 1.6).toFixed(1), runDrain: charId === 'adrian' ? 22 : 16 }; // Adrian's bad knee
+    if (charId === 'adrian') return { sta, maxSt: 160, regen: 5, runDrain: 16 };   // biggest tank, slow to refill (old knee)
+    return { sta, maxSt: 80 + sta * 6, regen: +(6 + sta * 1.6).toFixed(1), runDrain: 16 };
   }
   // HEALTH stat -> max HP, STRENGTH stat -> punch damage.
   function combatFor(charId) {
     const c = CHARACTERS.find((x) => x.id === charId);
     const hp = c ? c.vals[0] : 6, str = c ? c.vals[1] : 5;
-    return { maxHp: hp * 12 + 4, dmg: Math.round(6 + str * 1.4) }; // Adrian 100 HP / 19 dmg ... Oliver 64 HP / 13 dmg
+    if (charId === 'adrian') return { maxHp: 180, dmg: 23, armor: 0.8 };   // very tough: lots of HP and takes 20% less damage
+    return { maxHp: hp * 12 + 4, dmg: Math.round(6 + str * 1.4), armor: 1 };
   }
+  // badly hurt = a quarter of HP or less: walks slowly, can't run, trembles
+  const CRIT = 0.25;
+  function isCritical(a) { return a.act !== 'dead' && a.maxHp > 0 && a.hp > 0 && a.hp / a.maxHp <= CRIT; }
   const PORTRAITS = {
     adrian: { normal: 'normal', injured: 'injured', critical: 'kill-injured', dead: 'sleep', tired: 'tired-1', tiredHurt: 'tired-2' },
     oliver: { normal: 'normal', injured: 'panic', critical: 'panic-blood', dead: 'sleep', tired: 'tired-2', tiredHurt: 'tired-1' },
@@ -413,7 +418,7 @@
   function drawSprite(a, t, set, frame, alpha) {
     const { img, flip } = frame;
     const lyingFallback = a.act === 'dead' && !set.dead;
-    const shake = a.act === 'hit' || a.act === 'pushed' ? Math.sin(t * 90) * 3 : 0;
+    const shake = (a.act === 'hit' || a.act === 'pushed' ? Math.sin(t * 90) * 3 : 0) + (isCritical(a) ? Math.sin(t * 61) * 1.4 + Math.sin(t * 37.7) : 0);
     const lunge = a.act === 'punch' && !(set.punch_r && !frame.weapon) ? (a.face === 'l' ? -12 : 12) : 0;
     const usesBob = a.motion && frame.still;
     const speed = a.motion === 2 ? 14 : 9;
@@ -447,32 +452,42 @@
     if (a.act !== a._act) { a._act = a.act; a._actT0 = t; }      // one-shot moves play from their first frame
     const since = t - (a._actT0 || 0);
     const sp = speedsFor(a.char);
-    const side = !!rig.anims['side-idle'] && a.act !== 'dead' && (a.dir !== 'down' || a.act === 'push' || a.act === 'pushed');
     const has = (k) => !!rig.anims[k];
+    const crit = isCritical(a);
+    const back = has('back-idle') && a.dir === 'up' && a.act !== 'dead' && !['punch', 'push', 'pushed'].includes(a.act);
+    const side = !back && has('side-idle') && a.act !== 'dead' && (a.dir !== 'down' || a.act === 'push' || a.act === 'pushed');
     let key = 'idle', clock = tt, C;
-    if (side) {
+    if (back) {
+      if (a.act === 'hit') key = 'back-idle';
+      else if (a.motion === 1) { key = 'back-walk'; C = (crit ? 1.5 : 1.05) * 150 / sp.walk; }
+      else if (a.motion === 2) { key = 'back-run'; C = 0.52 * 262 / sp.run; }
+      else key = 'back-idle';
+    } else if (side) {
       if (a.act === 'punch') key = has('side-punch') ? 'side-punch' : has('side-attack') ? 'side-attack' : 'side-idle';
       else if (a.act === 'push') key = has('side-push') ? 'side-push' : 'side-idle';
       else if (a.act === 'pushed') key = has('side-pushed') ? 'side-pushed' : 'side-idle';
       else if (a.act === 'hit') key = has('side-hurt') ? 'side-hurt' : 'side-idle';
+      else if (crit && has('side-hurt-walk')) key = a.motion ? 'side-hurt-walk' : 'side-hurt-idle';
       else if (a.motion === 1) { key = 'side-walk'; C = 0.95 * 150 / sp.walk; }
       else if (a.motion === 2) { key = 'side-run'; C = 0.5 * 262 / sp.run; }
       else key = a.w && has('side-guard') ? 'side-guard' : 'side-idle';
       if (rig.anims[key].oneShot) clock = since;
     } else if (a.act !== 'dead') {
-      if (a.motion === 1) { key = 'walk'; C = (has('hard') ? 1.05 : 1.15) * 150 / sp.walk; }
+      if (crit && has('hurt-walk')) key = a.motion ? 'hurt-walk' : 'hurt-idle';
+      else if (a.motion === 1) { key = 'walk'; C = (has('hard') ? 1.05 : 1.15) * 150 / sp.walk; }
       else if (a.motion === 2) key = has('hard') ? (tired ? 'hard' : 'sprint') : (tired ? 'sprint' : 'run');
     } else clock = 0;
     const pose = rig.pose(key, clock, C);
     let layers = pose.layers;
     if (a.act === 'dead') layers = layers.map((L) => (L.p.startsWith('body') ? { ...L, p: 'body-closed', y: 0, sy: 1 } : L));
-    return { key, side, flip: side && a.face === 'r', layers, shadow: pose.shadow, since };
+    return { key, side, crit, flip: side && a.face === 'r', layers, shadow: pose.shadow, since };
   }
   // draw one pose; side drawings face left, so they are mirrored when facing right
   function paintPose(a, t, rig, P, alpha) {
     const dirX = a.face === 'l' ? -1 : 1;
     const front = !P.side;
-    const shake = a.act === 'hit' && front ? Math.sin(t * 90) * 3 : 0;
+    const shiver = P.crit ? Math.sin(t * 61) * 1.4 + Math.sin(t * 37.7) * 1.0 : 0;
+    const shake = (a.act === 'hit' && front ? Math.sin(t * 90) * 3 : 0) + shiver;
     const lunge = front && (a.act === 'punch' || a.act === 'push') ? dirX * 14 * Math.max(0, 1 - P.since * 3) : 0;
     const shove = a.act === 'pushed' && !rig.anims['side-pushed'] ? 0.12 * Math.max(0, 1 - P.since * 2) : 0;   // rock back when pushed
     const lean = a.act === 'dead' ? 0 : front ? (a.act === 'punch' ? dirX * 0.08 : 0) - dirX * shove : shove;
@@ -730,10 +745,11 @@
     if (stick.id !== null && Math.hypot(stick.x, stick.y) > 0.15) { ix = stick.x; iy = stick.y; }
     const len = Math.hypot(ix, iy);
     const wantRun = keys.has('shift') || runToggle;
-    const running = wantRun && !me.exhausted && me.st > 0 && len > 0.01 && !frozen;
+    const crit = isCritical(me);
+    const running = wantRun && !crit && !me.exhausted && me.st > 0 && len > 0.01 && !frozen;
     if (len > 0.01 && !frozen) {
       const nx = ix / Math.max(1, len), ny = iy / Math.max(1, len);
-      const speed = running ? me.speed.run : me.speed.walk * (me.exhausted ? 0.8 : 1);
+      const speed = running ? me.speed.run : me.speed.walk * (crit ? 0.55 : me.exhausted ? 0.8 : 1);
       const sx = me.x + nx * speed * dt, sy = me.y + ny * speed * dt;
       if (!blocked(sx, me.y)) me.x = sx;
       if (!blocked(me.x, sy)) me.y = sy;
@@ -1317,6 +1333,7 @@
     if (me.water <= 0) m.push(['Parched · losing health', '#F04A50']); else if (me.water < 20) m.push(['Very thirsty', '#E0A93A']); else if (me.water < 45) m.push(['Thirsty', '#6FB3E8']);
     if (me.food <= 0) m.push(['Starving · losing health', '#F04A50']); else if (me.food < 20) m.push(['Very hungry', '#E0A93A']); else if (me.food < 45) m.push(['Hungry', '#E8C547']);
     if (me.exhausted) m.push(['Exhausted', '#9C8CE0']);
+    if (isCritical(me)) m.push(['Badly hurt · can\'t run', '#F04A50']);
     const key = m.map((x) => x[0]).join('|');
     if (key === renderMoodles.last) return; renderMoodles.last = key;
     $('moodles').replaceChildren(...m.map(([t, c]) => el('span', { class: 'moodle', style: 'border-color:' + c }, el('i', { style: 'background:' + c }), t)));
@@ -1382,6 +1399,7 @@
 
   function takeHit(dmg, fromX, shove) {
     if (me.act === 'dead') return;
+    dmg = Math.max(1, Math.round(dmg * (me.armor || 1)));
     me.hp = Math.max(0, me.hp - dmg);
     me.face = fromX > me.x ? 'r' : 'l';           // turn toward the attacker
     floatText(me.x, me.y, '-' + dmg, '#C8101A');
@@ -1709,7 +1727,7 @@
     const stam = staminaFor(charId);
     me = { x: spawnX, y: spawnY, dir: 'down', motion: 0, char: charId, charName: info ? info.name : charId, name: row.name || profile.name, phase: 0, speed: speedsFor(charId),
            hp: combat.maxHp, maxHp: combat.maxHp, dmg: combat.dmg, act: '', actId: 0, actUntil: 0, face: 'r', kb: 0, hit: null, hitUntil: 0, nextPunch: 0, spawn: { x: spawnX, y: spawnY },
-           slot: row.slot, w: false, st: 100, maxSt: 100, stamina: stam, stPause: 0, exhausted: false,
+           slot: row.slot, w: false, st: stam.maxSt, maxSt: stam.maxSt, stamina: stam, armor: combat.armor, stPause: 0, exhausted: false,
            canHeal: charId === 'jerome', nextHeal: 0, heal: null, healUntil: 0, held: null, gifts: [], acks: [] };
     if (matchMedia('(max-width: 760px), (max-height: 500px)').matches) $('online').classList.add('collapsed');
     document.body.classList.toggle('medic', me.canHeal);

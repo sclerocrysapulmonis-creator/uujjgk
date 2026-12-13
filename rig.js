@@ -130,6 +130,11 @@ window.Rig = (() => {
 
     // ---------------- side view (drawn facing left, mirrored for right)
     const SF = sideFrame(id, GROUND);
+    const PARTS = {
+      adrian: ['back-body', 'hurt-body', 'hs-body'],
+      jerome: ['back-body', 'hurt-body', 'side-hurt-body']
+    };
+    const imgsWanted = (p) => (PARTS[id] || []).includes(p);
     if (SF) {
       const HIP = SF.P(...SF.hip), SHOULDER = SF.P(...SF.shoulder), WAIST_S = SF.oy + SF.waist * SF.k;
       const legL = (ang, extra = {}) => ({ p: 'side-leg', r: ang, ...HIP, ...extra });
@@ -230,6 +235,95 @@ window.Rig = (() => {
           view: 'side', label: 'HURT', parts: ['side-hurt'], oneShot: 0.5,
           pose: (e) => ({ layers: [{ p: 'side-hurt', x: 6 + Math.sin(e * 60) * 3 * Math.max(0, 1 - e * 2.5) }], shadow: 1 })
         }
+      });
+    }
+    // ---------------- back view and badly-hurt poses (front-canvas parts)
+    // a leg set: planted drawing, raised drawing (optional), and how far the foot rises between them
+    // Where a part's drawing starts and ends vertically (rig units), measured once from the image.
+    const metricsCache = {};
+    function vspan(part) {
+      if (metricsCache[part]) return metricsCache[part];
+      const im = imgs[part];
+      if (!im || !im.complete || !im.naturalWidth || typeof document === 'undefined') return null;
+      const c = document.createElement('canvas'); c.width = 90; c.height = 210;
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0, 90, 210);
+      const d = g.getImageData(0, 0, 90, 210).data;
+      let top = -1, bot = -1;
+      for (let y = 0; y < 210 && top < 0; y++) for (let x = 0; x < 90; x++) if (d[(y * 90 + x) * 4 + 3] > 40) { top = y; break; }
+      for (let y = 209; y >= 0 && bot < 0; y--) for (let x = 0; x < 90; x++) if (d[(y * 90 + x) * 4 + 3] > 40) { bot = y; break; }
+      return (metricsCache[part] = { top: top * H / 210, bottom: (bot + 1) * H / 210 });
+    }
+    // A leg that lifts by getting shorter from the hip (so it never pulls away from the body);
+    // halfway up, the drawn raised leg takes over at the same foot height.
+    const legOf = (planted, raised, fallbackD = 30) => (lift) => {
+      const up = smooth(lift), P = vspan(planted), R = raised && vspan(raised);
+      if (!P) return { p: planted };
+      const D = R ? P.bottom - R.bottom : fallbackD;
+      const foot = P.bottom - up * D;
+      if (R && up > 0.5) return { p: raised, sy: (foot - R.top) / (R.bottom - R.top), ay: R.top };
+      return { p: planted, sy: (foot - P.top) / (P.bottom - P.top), ay: P.top };
+    };
+    // trembling when badly hurt: small uneven jitter
+    const tremble = (t, k = 1) => ({ x: (Math.sin(t * 47) * 1.6 + Math.sin(t * 29.3) * 1.2) * k, y: Math.sin(t * 39.1) * 0.8 * k });
+    const walkCycle = (t, C) => { const p = (t / C) % 1; return { p, lr: p < 0.5 ? wave(p * 2) : 0, ll: p >= 0.5 ? wave(p * 2 - 1) : 0 }; };
+    if (imgsWanted('back-body')) {
+      const bl = legOf('back-leg-l', 'back-leg-l-up');
+      const br = legOf('back-leg-r', 'back-leg-r-up');
+      Object.assign(anims, {
+        'back-idle': { view: 'back', label: 'IDLE', parts: ['back-body', 'back-leg-l', 'back-leg-r'],
+          pose: (t) => ({ layers: [bl(0), br(0), body('back-body', t)], shadow: 1 }) },
+        'back-walk': { view: 'back', label: 'WALK', parts: ['back-body', 'back-leg-l', 'back-leg-r', 'back-leg-l-up', 'back-leg-r-up'],
+          pose: (t, C = 1.05) => {
+            const { lr, ll } = walkCycle(t, C);
+            return { layers: [bl(ll), br(lr), body('back-body', t, { x: (lr - ll) * 4, y: -Math.max(ll, lr) * 9, breath: 0.4 })], shadow: 1 - Math.max(ll, lr) * 0.05 };
+          } },
+        'back-run': { view: 'back', label: 'RUN', parts: ['back-body', 'back-leg-l-up', 'back-leg-r-up'],
+          pose: (t, C = 0.52) => {
+            const { lr, ll } = walkCycle(t, C), air = Math.max(ll, lr);
+            return { layers: [bl(ll), br(lr), body('back-body', t, { x: (lr - ll) * 6, y: -air * 16, breath: 0 })], shadow: 1 - air * 0.12 };
+          } }
+      });
+    }
+    if (imgsWanted('hurt-body')) {
+      // front: Adrian has his own hurt legs; Jerome keeps his normal legs
+      const own = cfg.kind === 'adrian';
+      const hl = own ? legOf('hurt-leg-l', 'hurt-leg-l-up') : legOf('leg-l', null, 26);
+      const hr = own ? legOf('leg-r', 'hurt-leg-r-up') : legOf('leg-r', null, 26);
+      const hurtParts = own ? ['hurt-body', 'hurt-leg-l', 'leg-r', 'hurt-leg-l-up', 'hurt-leg-r-up'] : ['hurt-body', 'leg-l', 'leg-r'];
+      const hb = (t, extra = {}) => { const j = tremble(t); return { ...body('hurt-body', t * 1.6, { breath: 1.4, ...extra }), x: (extra.x || 0) + j.x, y: (extra.y || 0) + j.y - breath(t * 1.6, 1.4) * 4 }; };
+      Object.assign(anims, {
+        'hurt-idle': { view: 'front', label: 'BADLY HURT', parts: hurtParts,
+          pose: (t) => ({ layers: [hl(0), hr(0), hb(t)], shadow: 1 }) },
+        // limping: the bad leg (left) lifts slowly and low, the good one steps quickly; the body dips onto the bad side
+        'hurt-walk': { view: 'front', label: 'HURT WALK', parts: hurtParts,
+          pose: (t, C = 1.6) => {
+            const p = (t / C) % 1;
+            const lr = p < 0.38 ? wave(p / 0.38) : 0, ll = p >= 0.38 ? wave((p - 0.38) / 0.62) * 0.6 : 0;
+            const dip = p >= 0.38 ? Math.sin(Math.PI * (p - 0.38) / 0.62) * 8 : 0;
+            return { layers: [hl(ll), hr(lr), hb(t, { x: (lr - ll) * 4 - dip * 0.4, y: dip - lr * 6 })], shadow: 1 };
+          } }
+      });
+    }
+    if (imgsWanted('hs-body') || imgsWanted('side-hurt-body')) {
+      // side, badly hurt: hunched torso and a stiff limp
+      const adrianHS = imgsWanted('hs-body');
+      const HIP2 = adrianHS ? { rx: 307, ry: 505 } : (SF ? SF.P(...SF.hip) : { rx: 225, ry: 520 });
+      const torso = adrianHS ? 'hs-body' : 'side-hurt-body';
+      const legP = adrianHS ? 'hs-leg' : 'side-leg';
+      const lg = (ang, extra = {}) => ({ p: legP, r: ang, ...HIP2, ...extra });
+      const tb = (t, extra = {}) => { const j = tremble(t); const b = breath(t * 1.6, 1.4); return { p: torso, x: (extra.x || 0) + j.x, y: (extra.y || 0) + j.y - b * 4, r: extra.r || 0, ...HIP2 }; };
+      Object.assign(anims, {
+        'side-hurt-idle': { view: 'side', label: 'BADLY HURT', parts: [torso, legP],
+          pose: (t) => ({ layers: [lg(0.04, { f: 'dim', x: 8 }), lg(-0.03), tb(t)], shadow: 1 }) },
+        'side-hurt-walk': { view: 'side', label: 'HURT WALK', parts: [torso, legP],
+          pose: (t, C = 1.5) => {
+            const p = (t / C) % 1;
+            const good = p < 0.4, u = good ? p / 0.4 : (p - 0.4) / 0.6;
+            const swing = Math.sin(Math.PI * u) * (good ? 0.32 : 0.16);
+            const fwd = good ? swing : -swing * 0.5, back = good ? -swing * 0.5 : swing;
+            const dip = good ? 0 : Math.sin(Math.PI * u) * 9;
+            return { layers: [lg(back, { f: 'dim', x: 8, y: good ? 0 : -Math.sin(Math.PI * u) * 6 }), lg(fwd, { y: good ? -Math.sin(Math.PI * u) * 10 : 0 }), tb(t, { y: dip, r: -0.03 - dip * 0.003 })], shadow: 1 };
+          } }
       });
     }
     // alternate whole drawings in a loop with short dissolves

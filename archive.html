@@ -212,9 +212,9 @@
 
   // FRONT / SIDE switch (only when side-view drawings exist), then the moves for that view
   function renderControls() {
-    const views = [...new Set(Object.values(ANIMS).map((a) => a.view))];
+    const views = ['front', 'side', 'back'].filter((v) => Object.values(ANIMS).some((a) => a.view === v));
     if (!views.includes(view)) view = 'front';
-    const viewBtns = views.length > 1 ? [mk('div', { class: 'views', role: 'group', 'aria-label': 'View' }, ...views.map((v) => mk('button', { class: 'vbtn', 'aria-pressed': String(v === view), onclick: () => setView(v) }, v === 'front' ? 'FRONT' : 'SIDE')))] : [];
+    const viewBtns = views.length > 1 ? [mk('div', { class: 'views', role: 'group', 'aria-label': 'View' }, ...views.map((v) => mk('button', { class: 'vbtn', 'aria-pressed': String(v === view), onclick: () => setView(v) }, ({ front: 'FRONT', side: 'SIDE', back: 'BACK' })[v])))] : [];
     $('controls').replaceChildren(...viewBtns, ...Object.entries(ANIMS).filter(([, v]) => v.view === view).map(([k, v]) => mk('button', { class: 'anim', 'data-k': k, 'aria-pressed': String(k === anim), onclick: () => setAnim(k) }, v.label)));
   }
   function setView(v) {
