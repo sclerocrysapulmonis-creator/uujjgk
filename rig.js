@@ -545,6 +545,28 @@ window.Rig = (() => {
             return { layers: [bl(ll), br(lr), body('back-body', t, { x: (lr - ll) * 6, y: -air * 16, breath: 0 })], shadow: 1 - air * 0.12 };
           } }
       });
+      if (cfg.kind === 'mina') {
+        // knocked down: on hands and knees; crawling moves one hand (and a knee) at a time
+        const Y = { f: 276, s: 315, b: 208 };
+        const lay = (p, v, extra = {}) => ({ p, y: Y[v] + (extra.y || 0), x: extra.x || 0 });
+        const shiver = (t) => Math.sin(t * 31) * 1.2 + Math.sin(t * 17.3) * 0.8;
+        const still = (p, v) => (t) => ({ layers: [lay(p, v, { y: -Math.sin(t * 2.4) * 3, x: shiver(t) })], shadow: 1 });
+        const cycle = (frames, v, C) => (t, CC = C) => {
+          const p = (t / CC) % 1, i = Math.floor(p * frames.length), u = p * frames.length - i;
+          return { layers: [lay(frames[i], v, { y: -Math.sin(Math.PI * u) * 4, x: shiver(t) * 0.6 })], shadow: 1 };
+        };
+        Object.assign(anims, {
+          'down-front': { view: 'front', label: 'DOWN', parts: ['crawl-f1'], pose: still('crawl-f1', 'f') },
+          'crawl-front': { view: 'front', label: 'CRAWL', parts: ['crawl-f1', 'crawl-f2'], pose: cycle(['crawl-f1', 'crawl-f2'], 'f', 1.1) },
+          'down-side': { view: 'side', label: 'DOWN', parts: ['crawl-s1'], pose: still('crawl-s1', 's') },
+          'crawl-side': { view: 'side', label: 'CRAWL', parts: ['crawl-s1', 'crawl-s2', 'crawl-s3'], pose: cycle(['crawl-s1', 'crawl-s2', 'crawl-s1', 'crawl-s3'], 's', 1.4) },
+          'down-back': { view: 'back', label: 'DOWN', parts: ['crawl-b1'], pose: still('crawl-b1', 'b') },
+          'crawl-back': { view: 'back', label: 'CRAWL', parts: ['crawl-b1', 'crawl-b2'], pose: (t, C = 1.1) => {
+            const p = (t / C) % 1, k = p < 0.5 ? 0 : 1, u = (p * 2) % 1;
+            return { layers: [lay(k ? 'crawl-b2' : 'crawl-b1', 'b', { y: -Math.sin(Math.PI * u) * 4, x: (k ? 1 : -1) * Math.sin(Math.PI * u) * 5 })], shadow: 1 };
+          } }
+        });
+      }
       if (cfg.kind === 'mina') Object.assign(anims, {
         // from behind with the bat over her shoulder
         'back-bat-idle': { view: 'back', label: 'IDLE WITH BAT', parts: ['back-bat-body', 'back-leg-l', 'back-leg-r'],
@@ -675,6 +697,7 @@ window.Rig = (() => {
     // bat drawings are exported on a wider sheet so the bat isn't cut off (825×1125, 187.5 left and 75 above the normal box)
     const placeFor = (part) => part.startsWith('side-') && SF ? { x: SF.ox, y: SF.oy, w: SF.w, h: SF.h }
       : part.startsWith('bat-') ? { x: -187.5, y: -75, w: 825, h: 1125 }
+      : part.startsWith('crawl-') ? { x: -222, y: 0, w: 894, h: 841 }        // Mia on the floor: 1192×1121 sheets at her usual scale
       : part.startsWith('sk-') ? { x: -165, y: 380, w: 715, h: 673 }      // two-person test sketches (1192×1121 sheet), shrunk so both fit
       : { x: 0, y: 0, w: W, h: H };
 
