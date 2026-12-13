@@ -326,6 +326,18 @@ window.Rig = (() => {
             return { layers: swapCycle(['side-guard-1', 'side-guard-2'], p, 0.07, { y: -bounce * 5, sy: 1 - bounce * 0.006, ay: GROUND }), shadow: 1 };
           }
         },
+        // finisher on a zombie that's down: lift the foot, stamp on its head, three times
+        'side-stomp': {
+          view: 'side', label: 'STOMP', parts: ['side-stomp-up', 'side-stomp-down'], oneShot: 1.9,
+          pose: (e) => {
+            const steps = [['side-stomp-up', 0], ['side-stomp-down', 0.28], ['side-stomp-up', 0.56], ['side-stomp-down', 0.8], ['side-stomp-up', 1.06], ['side-stomp-down', 1.3]];
+            let k2 = 0; while (k2 + 1 < steps.length && e >= steps[k2 + 1][1]) k2++;
+            const [p, t0] = steps[k2], u = e - t0;
+            const lift = p === 'side-stomp-up' ? Math.sin(Math.min(1, u / 0.26) * Math.PI / 2) * 10 : 0;   // the knee rises a little more before each stamp
+            const jolt = p === 'side-stomp-down' ? Math.max(0, 1 - u * 6) * 6 : 0;                         // impact
+            return { layers: [{ p, y: -lift + jolt }], shadow: 1 };
+          }
+        },
         'side-punch': {
           view: 'side', label: 'PUNCH', parts: ['side-guard-2', 'side-punch-1', 'side-punch-2'], oneShot: 0.45,
           pose: (e) => ({ layers: oneShot([['side-guard-2', 0], ['side-punch-1', 0.03, -10], ['side-punch-2', 0.13, -6], ['side-guard-2', 0.34]], e, 0.04), shadow: 1 })

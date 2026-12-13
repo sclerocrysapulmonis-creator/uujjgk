@@ -227,7 +227,7 @@
   </div>
 </section>
 <div class="panel" id="online" aria-live="polite"></div>
-<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search / sleep · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal · <kbd>V</kbd> push (Jerome) · <kbd>B</kbd> smash (Mia) · <kbd>M</kbd> emote</div>
+<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search / sleep · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal · <kbd>V</kbd> push (Jerome) · <kbd>B</kbd> finish a downed zombie (Mia, Adrian) · <kbd>M</kbd> emote</div>
 <div class="panel" id="net">Connecting…</div>
 <div id="reconnect" role="status" hidden>RECONNECTING… your survivor is safe</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
@@ -240,7 +240,7 @@
 <button id="healbtn">HEAL</button>
 <button id="pushbtn" aria-label="Push">PUSH</button>
 <button id="emotebtn" aria-label="Emote: 67">67<kbd>M</kbd></button>
-<button id="smashbtn" aria-label="Smash the zombie on the floor">SMASH<kbd>B</kbd></button>
+<button id="smashbtn" aria-label="Finish the zombie on the floor"><span id="smashlbl">SMASH</span><kbd>B</kbd></button>
 <button id="weaponbtn" aria-label="Draw or put away weapon">WEAPON</button>
 <div id="moodles" aria-live="polite"></div>
 <div id="invwrap"><button id="prompt" hidden><kbd>E</kbd> <span id="prompt-text">Search</span></button><div id="act" hidden role="group" aria-label="Held item"></div><span id="invlabel">POCKETS</span><div id="inv" role="toolbar" aria-label="Inventory"></div></div>
@@ -534,7 +534,8 @@
     const swinging = !lying && atkLen && sinceAtk < atkLen && a.act !== 'hit' && a.act !== 'knocked' && a.act !== 'smash';
     // right after swinging she stays facing front in the ready stance instead of snapping to the side drawing
     const batStance = armed && !swinging && !lying && sinceAtk < atkLen + 1.2 && !a.motion && !a.act && has('bat-ready');
-    const smashing = a.act === 'smash' && has('side-smash');
+    const fin = finisherFor(a.char);
+    const smashing = a.act === 'smash' && !!fin && has(fin.anim);
     const knocked = a.act === 'knocked' && has('knocked');
     const emote = a.act === 'emote' && EMOTES[a.char] && has(EMOTES[a.char]) && !a.motion;
     const back = !swinging && !batStance && !smashing && !knocked && !emote && has('back-idle') && a.dir === 'up' && !lying && !['punch', 'push', 'pushed'].includes(a.act);
@@ -547,7 +548,7 @@
       else if (a.motion === 2 || a.motion === 3) { key = bb + 'run'; C = 0.52 * 262 / sp.run * (a.motion === 3 ? 0.8 : 1); }
       else key = bb + 'idle';
     } else if (side) {
-      if (smashing) { key = 'side-smash'; clock = since; }
+      if (smashing) { key = fin.anim; clock = since; }
       else if (a.act === 'punch') key = has('side-punch') ? 'side-punch' : has('side-attack') ? 'side-attack' : armed && has('side-bat') ? 'side-bat' : 'side-idle';
       else if (a.act === 'push') key = has('side-push') ? 'side-push' : 'side-idle';
       else if (a.act === 'pushed') key = has('side-pushed') ? 'side-pushed' : 'side-idle';
@@ -1681,7 +1682,7 @@
     };
     zombies.forEach((z) => consider(z, true));
     if (friendlyFire) others.forEach((o) => consider(o, false));
-    const knock = WEAPON === WEAPON_ITEMS.bat || (WEAPON.kind === 'melee' && Math.random() < 0.15);   // the bat always floors them
+    const knock = WEAPON === WEAPON_ITEMS.bat || (WEAPON.kind === 'melee' && Math.random() < (me.char === 'adrian' ? 0.35 : 0.15));   // the bat always floors them; Adrian's fists often do
     me.shotLen = best ? Math.abs(best.o.x - me.x) - 60 : WEAPON.range;
     if (best) {
       const id = uid();
@@ -1697,8 +1698,13 @@
     send(true);
   }
 
-  // Mia's finisher: three blows with the bat on a zombie that's down; the last one always ends it
-  const SMASH = { len: 3.0, hits: [0.92, 1.5, 2.08] };
+  // Finishers on a zombie that's down, three blows, the last one always ends it:
+  // Mia smashes with the bat (only while carrying it), Adrian stamps on its head
+  const FINISHERS = {
+    mina:   { anim: 'side-smash', len: 3.0, hits: [0.92, 1.5, 2.08], gap: 75, needBat: true, label: 'SMASH' },
+    adrian: { anim: 'side-stomp', len: 1.9, hits: [0.3, 0.82, 1.32], gap: 48, label: 'STOMP' }
+  };
+  const finisherFor = (c) => FINISHERS[c] || null;
   const SMASH_REACH = 160;
   function smashTarget() {
     let best = null, bd = SMASH_REACH;
@@ -1713,7 +1719,7 @@
     else if (!me.act) { startAct('emote', EMOTE_LEN); send(true); }
     $('emotebtn').classList.toggle('active', me.act === 'emote');
   }
-  const canSmash = () => me && WEAPON === WEAPON_ITEMS.bat && me.rig && me.rig.anims['side-smash'] && !me.act && !me.sleeping;
+  const canSmash = () => { const f = me && finisherFor(me.char); return !!f && (!f.needBat || WEAPON === WEAPON_ITEMS.bat) && me.rig && me.rig.anims[f.anim] && !me.act && !me.sleeping; };
   function smash() {
     if (!canSmash() || performance.now() / 1000 < me.nextPunch) return;
     const z = smashTarget(); if (z) startSmash(z);
@@ -1724,12 +1730,15 @@
   }
   function startSmash(z) {
     const now = performance.now() / 1000;
-    me.face = z.x < me.x ? 'l' : 'r'; me.dir = me.face === 'l' ? 'left' : 'right';
-    const sx = z.x + (me.face === 'l' ? 75 : -75);
+    // a zombie on the floor lies with its head toward the way it faced: aim the blows at the head
+    const F = finisherFor(me.char);
+    const hx = z.x + (z.face === 'l' ? -50 : 50);
+    me.face = hx < me.x ? 'l' : 'r'; me.dir = me.face === 'l' ? 'left' : 'right';
+    const sx = hx + (me.face === 'l' ? F.gap : -F.gap);
     if (!blocked(sx, z.y)) { me.x = sx; me.y = z.y; }
-    me.w = true; me.nextPunch = now + SMASH.len;
+    me.w = true; me.nextPunch = now + F.len;
     spendStamina(WEAPON.cost * 1.5);
-    startAct('smash', SMASH.len);
+    startAct('smash', F.len);
     me.smash = { z: z.id, t0: now, n: 0 };
     const id = uid();                                   // pin it to the floor for the whole finisher
     if (amHost()) damageZombie(z, 0, me.x, id, true); else { me.hit = { t: z.id, id, d: 0, k: 1 }; me.hitUntil = now + 1.5; }
@@ -1738,11 +1747,11 @@
   function updateSmash(now) {
     const sm = me.smash; if (!sm) return;
     if (me.act !== 'smash') { me.smash = null; return; }          // knocked out of it
-    const z = zombies.get(sm.z);
-    if (!z || z.act === 'dead') { if (now - sm.t0 > SMASH.hits[SMASH.hits.length - 1]) me.smash = null; return; }
-    if (sm.n >= SMASH.hits.length || now - sm.t0 < SMASH.hits[sm.n]) return;
+    const z = zombies.get(sm.z), H = finisherFor(me.char).hits;
+    if (!z || z.act === 'dead') { if (now - sm.t0 > H[H.length - 1]) me.smash = null; return; }
+    if (sm.n >= H.length || now - sm.t0 < H[sm.n]) return;
     sm.n++;
-    const last = sm.n === SMASH.hits.length;
+    const last = sm.n === H.length;
     const dmg = last ? Math.max(me.dmg, Math.ceil(z.hp) + 5) : me.dmg;
     const id = uid();
     if (z.hp - dmg <= 0) onKill();
@@ -2130,6 +2139,7 @@
     document.body.classList.toggle('medic', me.canHeal);
     $('punchbtn').textContent = WEAPON.verb;
     $('emotebtn').classList.toggle('on', !!EMOTES[charId]);
+    if (FINISHERS[charId]) $('smashlbl').textContent = FINISHERS[charId].label;
     try { roomRow = await findRoom(code); } catch (e) {}
     applyFriendlyFire(roomRow && roomRow.friendlyFire);
     applyZombies(!(roomRow && roomRow.noZombies));
