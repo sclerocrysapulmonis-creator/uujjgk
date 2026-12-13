@@ -46,6 +46,8 @@ const CHARACTERS = [
     weakness: 'New to the city: slow with locks and tech.' }
 ];
 CHARACTERS.forEach((c) => { c.full = `assets/full-${c.id}.png`; c.chibi = `assets/chibi-${c.id}.png`; });
+// colored chibi drawn so far (shown beside the portrait on the select screen)
+CHARACTERS.find((c) => c.id === 'adrian').chibiColor = 'assets/chibi-adrian-color.png';
 
 // Rows may arrive flat or with their columns under `data`, depending on the source.
 function flat(row) { return row && row.data ? { ...row, ...row.data } : row; }

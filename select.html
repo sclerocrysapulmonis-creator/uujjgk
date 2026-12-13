@@ -69,6 +69,8 @@
   .arrow { position: absolute; top: 50%; margin-top: -24px; width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--paper); background: #0A0A0B; color: var(--paper); display: flex; align-items: center; justify-content: center; padding: 0; }
   .arrow.prev { left: -24px; } .arrow.next { right: -24px; }
   .gray { filter: grayscale(1); }
+  .chibi.color { filter: drop-shadow(0 0 1px #EDE6D8) drop-shadow(0 0 1px #EDE6D8); }
+  .chibi.color.gray { filter: grayscale(1) drop-shadow(0 0 1px #EDE6D8); }
 
   .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
   .roster-btn { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 10px 0 6px; border: none; background: #141416; color: var(--paper); text-align: left; }
@@ -242,7 +244,8 @@
 
     // Portrait
     $('c-full').src = c.full; $('c-full').alt = c.name + ' seated portrait';
-    $('c-chibi').src = c.chibi;
+    $('c-chibi').src = c.chibiColor || c.chibi;
+    $('c-chibi').classList.toggle('color', !!c.chibiColor);
     $('c-full').classList.toggle('gray', !!takenBy);
     $('c-chibi').classList.toggle('gray', !!takenBy);
     $('taken').hidden = !takenBy;
