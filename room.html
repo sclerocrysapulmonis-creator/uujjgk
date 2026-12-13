@@ -44,11 +44,19 @@
   /* touch controls */
   #stick { position: fixed; left: 28px; bottom: 28px; width: 140px; height: 140px; border-radius: 50%; background: rgba(10,10,10,0.35); border: 2px solid rgba(230,225,214,0.35); display: none; }
   #knob { position: absolute; left: 45px; top: 45px; width: 50px; height: 50px; border-radius: 50%; background: rgba(230,225,214,0.7); }
-  #runbtn { position: fixed; right: 32px; bottom: 44px; width: 88px; height: 88px; border-radius: 50%; background: rgba(10,10,10,0.5); border: 2px solid rgba(230,225,214,0.5); color: #E6E1D6; font-family: inherit; font-weight: 600; letter-spacing: 1px; display: none; }
-  #runbtn.on { background: #C8101A; border-color: #C8101A; }
+  #gait { position: fixed; right: 24px; bottom: 56px; display: flex; gap: 6px; z-index: 3; }
+  #gait button { width: 74px; height: 46px; background: rgba(10,10,10,0.72); border: 2px solid rgba(230,225,214,0.4); color: #E6E1D6; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 1px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; touch-action: manipulation; }
+  #gait button kbd { font-family: inherit; font-size: 9px; color: #8F897E; letter-spacing: 0; }
+  #gait button.on { border-color: #E6E1D6; background: rgba(230,225,214,0.18); }
+  #gait button[data-g="2"].on { background: #8A2A20; border-color: #E06A50; }
+  #gait button[data-g="3"].on { background: #C8101A; border-color: #FF6B5E; }
+  #gait button[data-g="4"].on { background: #2E4A5A; border-color: #7FB6D6; }
+  #gait button:disabled { opacity: 0.35; cursor: default; }
+  body.touch #gait { right: 32px; bottom: 150px; }
+  body.touch #gait kbd { display: none; }
+  body.touch #pushbtn { right: 268px; bottom: 132px; }
   #punchbtn { position: fixed; right: 132px; bottom: 34px; width: 104px; height: 104px; border-radius: 50%; background: rgba(200,16,26,0.75); border: 2px solid #C8101A; color: #fff; font-family: inherit; font-weight: 600; letter-spacing: 1px; display: none; }
-  #runbtn { bottom: 150px; right: 40px; width: 76px; height: 76px; }
-  body.touch #stick, body.touch #runbtn, body.touch #punchbtn, body.touch #weaponbtn { display: block; }
+  body.touch #stick, body.touch #punchbtn, body.touch #weaponbtn { display: block; }
   #healbtn { position: fixed; right: 250px; bottom: 40px; width: 80px; height: 80px; border-radius: 50%; background: rgba(60,140,80,0.8); border: 2px solid #5FBF77; color: #fff; font-family: inherit; font-weight: 600; display: none; }
   body.touch.medic #healbtn { display: block; }
   #pushbtn { position: fixed; right: 340px; bottom: 40px; width: 72px; height: 72px; border-radius: 50%; background: rgba(60,70,120,0.85); border: 2px solid #8C9BE0; color: #fff; font-family: inherit; font-weight: 600; display: none; }
@@ -137,10 +145,11 @@
     #stick { left: 14px; bottom: 18px; width: 132px; height: 132px; }
     #knob { left: 39px; top: 39px; }
     #punchbtn { right: 14px; bottom: 22px; width: 88px; height: 88px; font-size: 12px; }
-    #runbtn { right: 112px; bottom: 14px; width: 62px; height: 62px; font-size: 11px; }
+    body.touch #gait { left: 152px; right: 108px; bottom: 16px; gap: 3px; }
+    body.touch #gait button { flex: 1; width: auto; min-width: 0; height: 42px; font-size: 10px; letter-spacing: 0; padding: 0; }
     #weaponbtn { right: 18px; bottom: 120px; width: 54px; height: 54px; font-size: 9px; }
     #healbtn { right: 108px; bottom: 90px; width: 56px; height: 56px; font-size: 11px; }
-    #pushbtn { right: 170px; bottom: 120px; width: 52px; height: 52px; font-size: 10px; }
+    body.touch #pushbtn { right: 170px; bottom: 120px; width: 52px; height: 52px; font-size: 10px; }
     #respawn { bottom: auto; top: 44%; }
     #youdied { top: 34%; font-size: 34px; }
     #loot { top: 42%; }
@@ -156,6 +165,10 @@
     #zbtn { top: 84px; left: 8px; }
     #online { top: 122px; left: 8px; right: auto; min-width: 0; }
     #weaponbtn { bottom: 200px; right: 30px; }
+    body.touch #gait { bottom: 140px; }
+    body.touch #healbtn { right: 250px; bottom: 124px; width: 56px; height: 56px; font-size: 11px; }
+    body.touch #pushbtn { right: 314px; bottom: 124px; width: 52px; height: 52px; font-size: 10px; }
+    body.touch #gait button { width: 64px; height: 42px; }
     #moodles { top: 158px; }
     #net { top: auto; bottom: 8px; right: auto; left: 50%; transform: translateX(-50%); padding: 3px 8px; font-size: 10px; }
     #invwrap { bottom: 30px; max-width: 46vw; }
@@ -184,11 +197,15 @@
   </div>
 </section>
 <div class="panel" id="online" aria-live="polite"></div>
-<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal · <kbd>V</kbd> push (Jerome)</div>
+<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal · <kbd>V</kbd> push (Jerome)</div>
 <div class="panel" id="net">Connecting…</div>
 <div id="reconnect" role="status" hidden>RECONNECTING… your survivor is safe</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
-<button id="runbtn" aria-pressed="false">RUN</button>
+<div id="gait" role="group" aria-label="Movement speed">
+  <button data-g="4" aria-pressed="false">SLOW<kbd>C</kbd></button>
+  <button data-g="2" aria-pressed="false">RUN<kbd>Shift</kbd></button>
+  <button data-g="3" aria-pressed="false">SPRINT<kbd>Z</kbd></button>
+</div>
 <button id="punchbtn">PUNCH</button>
 <button id="healbtn">HEAL</button>
 <button id="pushbtn" aria-label="Push">PUSH</button>
@@ -343,7 +360,7 @@
     const c = CHARACTERS.find((x) => x.id === charId);
     const spd = c ? c.vals[2] : 6;
     const walk = 100 + spd * 10;               // Adrian 150 ... Sofia 200 px/s
-    return { spd, walk, run: Math.round(walk * 1.75) };
+    return { spd, walk, slow: Math.round(walk * 0.45), run: Math.round(walk * 1.75), sprint: Math.round(walk * 2.4) };
   }
   const SPRITES = {};
   function loadChar(id) {
@@ -361,7 +378,8 @@
   // Pick the image (and whether to mirror it) for an actor's direction, motion and action.
   // `still` = the frame has no leg animation, so the drawer bobs it instead.
   function pickFrame(set, a, t) {
-    const { dir, motion, act } = a, face = a.face || 'r';
+    const { dir, act } = a, face = a.face || 'r';
+    const motion = a.motion === 3 ? 2 : a.motion === 4 ? 1 : a.motion;
     const has = (n) => !!set[n];
     let name = 'front', flip = false;
     const sided = (base, side) => {
@@ -421,7 +439,7 @@
     const shake = (a.act === 'hit' || a.act === 'pushed' ? Math.sin(t * 90) * 3 : 0) + (isCritical(a) ? Math.sin(t * 61) * 1.4 + Math.sin(t * 37.7) : 0);
     const lunge = a.act === 'punch' && !(set.punch_r && !frame.weapon) ? (a.face === 'l' ? -12 : 12) : 0;
     const usesBob = a.motion && frame.still;
-    const speed = a.motion === 2 ? 14 : 9;
+    const speed = a.motion === 3 ? 17 : a.motion === 2 ? 14 : a.motion === 4 ? 5 : 9;
     const bob = usesBob ? Math.abs(Math.sin((t + a.phase) * speed)) * 6 : 0;
     const tilt = usesBob ? Math.sin((t + a.phase) * speed) * 0.04 : 0;
     ctx.fillStyle = 'rgba(0,0,0,0.18)';
@@ -459,8 +477,8 @@
     let key = 'idle', clock = tt, C;
     if (back) {
       if (a.act === 'hit') key = 'back-idle';
-      else if (a.motion === 1) { key = 'back-walk'; C = (crit ? 1.5 : 1.05) * 150 / sp.walk; }
-      else if (a.motion === 2) { key = 'back-run'; C = 0.52 * 262 / sp.run; }
+      else if (a.motion === 1 || a.motion === 4) { key = 'back-walk'; C = (crit ? 1.5 : 1.05) * 150 / sp.walk * (a.motion === 4 ? 1.9 : 1); }
+      else if (a.motion === 2 || a.motion === 3) { key = 'back-run'; C = 0.52 * 262 / sp.run * (a.motion === 3 ? 0.8 : 1); }
       else key = 'back-idle';
     } else if (side) {
       if (a.act === 'punch') key = has('side-punch') ? 'side-punch' : has('side-attack') ? 'side-attack' : 'side-idle';
@@ -468,14 +486,16 @@
       else if (a.act === 'pushed') key = has('side-pushed') ? 'side-pushed' : 'side-idle';
       else if (a.act === 'hit') key = has('side-hurt') ? 'side-hurt' : 'side-idle';
       else if (crit && has('side-hurt-walk')) key = a.motion ? 'side-hurt-walk' : 'side-hurt-idle';
-      else if (a.motion === 1) { key = 'side-walk'; C = 0.95 * 150 / sp.walk; }
-      else if (a.motion === 2) { key = 'side-run'; C = 0.5 * 262 / sp.run; }
+      else if (a.motion === 1 || a.motion === 4) { key = 'side-walk'; C = 0.95 * 150 / sp.walk * (a.motion === 4 ? 1.9 : 1); }
+      else if (a.motion === 2 || a.motion === 3) { key = 'side-run'; C = 0.5 * 262 / sp.run * (a.motion === 3 ? 0.8 : 1); }
       else key = a.w && has('side-guard') ? 'side-guard' : 'side-idle';
       if (rig.anims[key].oneShot) clock = since;
     } else if (a.act !== 'dead') {
       if (crit && has('hurt-walk')) key = a.motion ? 'hurt-walk' : 'hurt-idle';
+      else if (a.motion === 4) key = has('creep') ? 'creep' : 'walk';
       else if (a.motion === 1) { key = 'walk'; C = (has('hard') ? 1.05 : 1.15) * 150 / sp.walk; }
-      else if (a.motion === 2) key = has('hard') ? (tired ? 'hard' : 'sprint') : (tired ? 'sprint' : 'run');
+      else if (a.motion === 2) key = has('hard') ? 'sprint' : 'run';          // Adrian's 'sprint' drawing is his everyday run
+      else if (a.motion === 3) key = has('hard') ? 'hard' : (has('sprint') ? 'sprint' : 'run');
     } else clock = 0;
     const pose = rig.pose(key, clock, C);
     let layers = pose.layers;
@@ -680,7 +700,19 @@
   addEventListener('blur', () => keys.clear());
 
   const stick = { id: null, x: 0, y: 0 };
-  let runToggle = false;
+  // movement modes: 1 walk, 2 run, 3 sprint, 4 slow walk (quiet: zombies notice you from closer)
+  const GAIT = { WALK: 1, RUN: 2, SPRINT: 3, SLOW: 4 };
+  let gaitToggle = GAIT.WALK;     // picked with the on-screen buttons; held keys win over it
+  function setGait(g) {
+    gaitToggle = gaitToggle === g ? GAIT.WALK : g;    // tap the lit button again to go back to walking
+    document.querySelectorAll('#gait button').forEach((b) => { const on = +b.dataset.g === gaitToggle; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  }
+  function wantedGait() {
+    if (keys.has('z')) return GAIT.SPRINT;
+    if (keys.has('shift')) return GAIT.RUN;
+    if (keys.has('c')) return GAIT.SLOW;
+    return gaitToggle;
+  }
   if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
   const stickEl = $('stick'), knob = $('knob');
   stickEl.addEventListener('pointerdown', (e) => { stick.id = e.pointerId; stickEl.setPointerCapture(e.pointerId); moveStick(e); });
@@ -706,12 +738,13 @@
   $('zbtn').addEventListener('click', () => setZombies(!zombiesOn));
   function toggleWeapon() { if (!me || me.act === 'dead') return; me.w = !me.w; $('weaponbtn').classList.toggle('on', me.w); send(true); }
   $('respawn').addEventListener('click', () => respawn());
-  $('runbtn').addEventListener('click', () => {
-    runToggle = !runToggle;
-    $('runbtn').classList.toggle('on', runToggle);
-    $('runbtn').setAttribute('aria-pressed', String(runToggle));
-  });
+  document.querySelectorAll('#gait button').forEach((b) => b.addEventListener('click', (e) => { setGait(+b.dataset.g); b.blur(); }));
 
+  function updateGaitButtons(crit) {
+    const noRun = crit || me.exhausted;
+    if (updateGaitButtons.last === noRun) return; updateGaitButtons.last = noRun;
+    document.querySelectorAll('#gait button[data-g="2"], #gait button[data-g="3"]').forEach((b) => { b.disabled = noRun; });
+  }
   // ------------------------------------------------------------ movement + collision
   const HIT = { w: 30, h: 14 };
   function blocked(x, y) {
@@ -744,23 +777,26 @@
     if (keys.has('s') || keys.has('arrowdown')) iy += 1;
     if (stick.id !== null && Math.hypot(stick.x, stick.y) > 0.15) { ix = stick.x; iy = stick.y; }
     const len = Math.hypot(ix, iy);
-    const wantRun = keys.has('shift') || runToggle;
     const crit = isCritical(me);
-    const running = wantRun && !crit && !me.exhausted && me.st > 0 && len > 0.01 && !frozen;
+    let gait = wantedGait();
+    if ((gait === GAIT.RUN || gait === GAIT.SPRINT) && (crit || me.exhausted || me.st <= 0)) gait = GAIT.WALK;   // too hurt or out of breath
+    const running = (gait === GAIT.RUN || gait === GAIT.SPRINT) && len > 0.01 && !frozen;
     if (len > 0.01 && !frozen) {
       const nx = ix / Math.max(1, len), ny = iy / Math.max(1, len);
-      const speed = running ? me.speed.run : me.speed.walk * (crit ? 0.55 : me.exhausted ? 0.8 : 1);
+      const walk = me.speed.walk * (crit ? 0.55 : me.exhausted ? 0.8 : 1);
+      const speed = gait === GAIT.SPRINT ? me.speed.sprint : gait === GAIT.RUN ? me.speed.run : gait === GAIT.SLOW ? Math.min(walk, me.speed.slow) : walk;
       const sx = me.x + nx * speed * dt, sy = me.y + ny * speed * dt;
       if (!blocked(sx, me.y)) me.x = sx;
       if (!blocked(me.x, sy)) me.y = sy;
       me.dir = Math.abs(nx) > Math.abs(ny) * 0.9 ? (nx < 0 ? 'left' : 'right') : (ny < 0 ? 'up' : 'down');
-      me.motion = running ? 2 : 1;
+      me.motion = gait;
       if (Math.abs(nx) > 0.2) me.face = nx < 0 ? 'l' : 'r';
     } else me.motion = 0;
 
     // stamina: running drains it, resting refills it at this survivor's own rate
-    if (running) spendStamina(me.stamina.runDrain * dt);
-    else if (now > me.stPause && me.act !== 'dead') me.st = Math.min(me.maxSt, me.st + me.stamina.regen * dt * (me.motion ? 0.6 : 1) * needsFactor());
+    if (running) spendStamina(me.stamina.runDrain * (gait === GAIT.SPRINT ? 2.1 : 1) * dt);
+    else if (now > me.stPause && me.act !== 'dead') me.st = Math.min(me.maxSt, me.st + me.stamina.regen * dt * (me.motion === GAIT.SLOW ? 0.9 : me.motion ? 0.6 : 1) * needsFactor());
+    updateGaitButtons(crit);
     updateNeeds(dt);
     findNearBox();
     if (now - (update.lastHud || 0) > 0.5) { update.lastHud = now; renderMoodles(); updateCard(); }
@@ -1321,7 +1357,7 @@
   function updateNeeds(dt) {
     if (me.act === 'dead') return;
     me.food = clamp(me.food - FOOD_PER_SEC * dt);
-    me.water = clamp(me.water - WATER_PER_SEC * dt * (me.motion === 2 ? 1.6 : 1));
+    me.water = clamp(me.water - WATER_PER_SEC * dt * (me.motion === 3 ? 2.2 : me.motion === 2 ? 1.6 : 1));
     if (me.food <= 0 || me.water <= 0) {
       starveTick += dt;
       if (starveTick >= 4) { starveTick = 0; me.hp = Math.max(0, me.hp - 1); if (me.hp <= 0) takeHit(0, me.x); updateCard(); }
@@ -1553,8 +1589,8 @@
 
   function livingPlayers() {
     const list = [];
-    if (me.act !== 'dead') list.push({ id: user.$id, x: me.x, y: me.y, self: true });
-    others.forEach((o, id) => { if (o.act !== 'dead') list.push({ id, x: o.x, y: o.y }); });
+    if (me.act !== 'dead') list.push({ id: user.$id, x: me.x, y: me.y, self: true, quiet: me.motion === 4 });
+    others.forEach((o, id) => { if (o.act !== 'dead') list.push({ id, x: o.x, y: o.y, quiet: o.motion === 4 }); });
     return list;
   }
 
@@ -1599,7 +1635,8 @@
       if (now < (z.stunUntil || 0)) { z.motion = 0; z.tx = z.x; z.ty = z.y; return; }   // pushed: staggering
       // nearest living player in sight
       let target = null, td = Infinity;
-      livingPlayers().forEach((p) => { const d = Math.hypot(p.x - z.x, p.y - z.y); if (d < td && (d < 90 || lineOfSight(z.x, z.y, p.x, p.y))) { td = d; target = p; } });
+      livingPlayers().forEach((p) => { const d = Math.hypot(p.x - z.x, p.y - z.y); if (p.quiet && d > ZOMBIE.sight * 0.5 && z.target !== p.id) return; if (d < td && (d < 90 || lineOfSight(z.x, z.y, p.x, p.y))) { td = d; target = p; } });
+      z.target = target && td < ZOMBIE.sight ? target.id : null;
       let gx, gy, speed;
       if (target && td < ZOMBIE.sight) { gx = target.x; gy = target.y; speed = ZOMBIE.chase; }
       else {
