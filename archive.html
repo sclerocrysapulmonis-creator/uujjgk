@@ -234,24 +234,24 @@
 
   // Playground: the test room, offline on this device, as this survivor
   const PG_KEY = 'uujjgk_playground';
-  let pg = { friends: true, zombies: true, ff: false };
+  let pg = { friends: true, zombies: true, ff: false, story: false };
   try { pg = { ...pg, ...JSON.parse(localStorage.getItem(PG_KEY) || '{}') }; } catch (e) {}
   function playground(id, c, th) {
-    const T = th ? { title: 'สนามทดลอง', play: '▶ ลองเล่นเป็น ' + c.name, friends: 'เพื่อนหุ่นยืนนิ่ง', zombies: 'ซอมบี้', ff: 'ตีเพื่อนได้', note: 'เล่นบนเครื่องนี้คนเดียว ไม่บันทึกอะไร' }
-                 : { title: 'PLAYGROUND', play: '▶ PLAY AS ' + c.name.toUpperCase(), friends: 'Teammate dummies', zombies: 'Zombies', ff: 'Friendly fire', note: 'Offline on this device · nothing is saved' };
+    const T = th ? { title: 'สนามทดลอง', play: '▶ ลองเล่นเป็น ' + c.name, friends: 'เพื่อนหุ่นยืนนิ่ง', zombies: 'ซอมบี้', ff: 'ตีเพื่อนได้', story: 'โหมดเนื้อเรื่อง (ฉากเปิดตามกลุ่ม)', note: 'เล่นบนเครื่องนี้คนเดียว ไม่บันทึกอะไร' }
+                 : { title: 'PLAYGROUND', play: '▶ PLAY AS ' + c.name.toUpperCase(), friends: 'Teammate dummies', zombies: 'Zombies', ff: 'Friendly fire', story: 'Story mode (opening scene for the group)', note: 'Offline on this device · nothing is saved' };
     const save = () => { try { localStorage.setItem(PG_KEY, JSON.stringify(pg)); } catch (e) {} };
     const opt = (k, label) => mk('label', { class: 'pgopt' },
       mk('input', { type: 'checkbox', ...(pg[k] ? { checked: '' } : {}), onchange: (e) => { pg[k] = e.target.checked; save(); } }), label);
     const go = () => {
       const mates = ['oliver', 'jerome', 'mina', 'adrian'].filter((x) => x !== id).slice(0, 2);
-      const q = new URLSearchParams({ sandbox: '1', code: 'SANDBX', char: id, z: pg.zombies ? '1' : '0', ff: pg.ff ? '1' : '0' });
+      const q = new URLSearchParams({ sandbox: '1', code: 'SANDBX', char: id, z: pg.zombies ? '1' : '0', ff: pg.ff ? '1' : '0', story: pg.story ? '1' : '0' });
       if (pg.friends) q.set('friends', mates.join(','));
       location.href = 'room.html?' + q;
     };
     return mk('div', { class: 'pg' },
       mk('div', { class: 'label' }, T.title),
       mk('button', { class: 'pgplay', onclick: go }, T.play),
-      mk('div', { class: 'pgopts' }, opt('friends', T.friends), opt('zombies', T.zombies), opt('ff', T.ff)),
+      mk('div', { class: 'pgopts' }, opt('friends', T.friends), opt('zombies', T.zombies), opt('ff', T.ff), opt('story', T.story)),
       mk('div', { class: 'pgnote' }, T.note));
   }
 

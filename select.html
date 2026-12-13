@@ -69,9 +69,9 @@
   .hint { position: absolute; right: 24px; top: 14px; font-size: 10px; letter-spacing: 2px; color: #6E6B65; font-weight: 600; }
 
   /* ---- bottom bar: survivors, players, lock in */
-  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 122px; background: #232323; display: flex; align-items: center; gap: 22px; padding: 0 22px; }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 122px; background: #232323; display: flex; align-items: center; gap: 16px; padding: 0 18px; }
   .bar .label { font-size: 10px; letter-spacing: 2px; color: var(--muted); font-weight: 600; }
-  .roster { display: flex; gap: 6px; }
+  .roster { display: flex; gap: 4px; flex: none; }
   .roster-btn { position: relative; width: 96px; height: 96px; border: 2px solid transparent; background: #161616; color: var(--paper); padding: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; text-align: left; }
   .roster-btn img { position: absolute; left: 50%; top: 4px; width: 78px; transform: translateX(-50%); }
   .roster-btn .txt { position: relative; background: linear-gradient(transparent, #0d0d0d 45%); padding: 14px 6px 4px; }
@@ -79,7 +79,7 @@
   .roster-btn .rstatus { font-size: 9px; font-weight: 600; letter-spacing: 1px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .roster-btn.sel { border-color: #fff; }
   .roster-btn.dim img { filter: grayscale(1) brightness(.6); }
-  .lobbywrap { display: flex; flex-direction: column; gap: 6px; width: 250px; }
+  .lobbywrap { display: flex; flex-direction: column; gap: 6px; width: 222px; flex: none; }
   .lobby { display: flex; gap: 8px; }
   .pl { width: 44px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
   .av { position: relative; width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #fff; background: #5865F2; }
@@ -87,7 +87,15 @@
   .av .dot { position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #232323; }
   .av.empty { background: transparent; border: 1px dashed #55555A; color: #6E6B65; }
   .pl .n { font-size: 9.5px; font-weight: 600; max-width: 48px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #D9D5CC; }
-  .controls { margin-left: auto; display: flex; flex-direction: column; gap: 8px; width: 300px; }
+  .modewrap { display: flex; flex-direction: column; gap: 4px; margin-left: 12px; flex: none; }
+  .mode { display: flex; }
+  .mode button { height: 28px; padding: 2px 8px 0; background: transparent; border: 1px solid #3A3A3F; color: var(--muted); font-family: var(--bebas); font-size: 15px; letter-spacing: 1.5px; }
+  .mode button + button { border-left: none; }
+  .mode button[aria-pressed="true"] { background: var(--paper); color: #0A0A0B; border-color: var(--paper); }
+  .mode button:disabled { cursor: default; }
+  .mode button:disabled:not([aria-pressed="true"]) { opacity: .5; }
+  .modenote { font-size: 9px; color: var(--muted); max-width: 150px; line-height: 1.25; }
+  .controls { margin-left: auto; display: flex; flex-direction: column; gap: 8px; width: 284px; flex: none; }
   .controls .row { display: flex; gap: 6px; align-items: center; }
   .codebtn { display: flex; align-items: center; gap: 8px; height: 30px; background: #141414; border: 1px solid #3A3A3F; color: var(--paper); padding: 2px 8px 0 10px; }
   .codebtn .code { font-family: var(--bebas); font-size: 21px; letter-spacing: 3px; }
@@ -162,6 +170,11 @@
       <span class="label" id="t-room"></span>
       <div class="lobby" id="lobby"></div>
     </div>
+    <div class="modewrap">
+      <span class="label" id="t-mode"></span>
+      <div class="mode" id="mode" role="group"></div>
+      <span class="modenote" id="modenote"></span>
+    </div>
     <div class="controls">
       <div class="row">
         <button class="codebtn" id="copy" aria-label="Copy invite link"><span class="code" id="room-code">······</span><span class="hint2" id="copy-hint"></span></button>
@@ -189,17 +202,19 @@
           room: 'IN THIS ROOM', copy: 'COPY LINK', copied: 'COPIED', leave: 'LEAVE', start: 'START', takenBy: 'TAKEN BY', you: 'YOU',
           yourPick: 'YOUR PICK', taken: 'TAKEN', available: 'AVAILABLE', cancel: 'CANCEL PICK', switchTo: 'SWITCH TO ', lockIn: 'LOCK IN ',
           openSlot: 'Open slot · join with code ', host: 'Host', locked: 'Locked', choosing: 'Choosing…', player: 'Player ',
-          tooSlow: 'TOO SLOW! SOMEONE JUST TOOK ', view: 'View ' },
+          tooSlow: 'TOO SLOW! SOMEONE JUST TOOK ', view: 'View ',
+          mode: 'GAME MODE', story: 'STORY', free: 'FREESTYLE', storyNote: 'Scenes and dialogue for your group (draft)', freeNote: 'Free play, no story', hostPicks: 'The host picks the mode' },
     th: { hint: 'GRAND MERIDIAN HOTEL · เลือกผู้รอดชีวิต · ใครกดเลือกก่อนได้ตัวนั้น', ability: 'ความสามารถพิเศษ', mine: 'ตัวละครของคุณ',
           room: 'ผู้เล่นในห้อง', copy: 'คัดลอกลิงก์', copied: 'คัดลอกแล้ว', leave: 'ออก', start: 'เริ่มเกม', takenBy: 'ถูกเลือกโดย', you: 'คุณ',
           yourPick: 'ของคุณ', taken: 'มีคนเลือกแล้ว', available: 'ว่าง', cancel: 'ยกเลิกการเลือก', switchTo: 'เปลี่ยนเป็น ', lockIn: 'เลือก ',
           openSlot: 'ช่องว่าง · เข้าร่วมด้วยรหัส ', host: 'หัวห้อง', locked: 'เลือกแล้ว', choosing: 'กำลังเลือก…', player: 'ผู้เล่น ',
-          tooSlow: 'ช้าไปนิด! มีคนเพิ่งเลือก ', view: 'ดู ' }
+          tooSlow: 'ช้าไปนิด! มีคนเพิ่งเลือก ', view: 'ดู ',
+          mode: 'โหมดเกม', story: 'STORY', free: 'FREESTYLE', storyNote: 'มีฉากและบทพูดตามกลุ่มตัวละคร (ฉบับร่าง)', freeNote: 'เล่นอิสระ ไม่มีเนื้อเรื่อง', hostPicks: 'หัวห้องเป็นคนเลือกโหมด' }
   };
   const t = (k) => T[getLang()][k];
   function applyStatic() {
     $('t-hint').textContent = t('hint'); $('t-ability').textContent = t('ability'); $('mine').textContent = t('mine');
-    $('t-room').textContent = t('room'); $('copy-hint').textContent = t('copy'); $('leave').textContent = t('leave'); $('start').textContent = t('start');
+    $('t-room').textContent = t('room'); $('t-mode').textContent = t('mode'); $('copy-hint').textContent = t('copy'); $('leave').textContent = t('leave'); $('start').textContent = t('start');
   }
   applyStatic();
   $('stage').append(langToggle(() => { applyStatic(); if (user) render(); }));
@@ -307,10 +322,17 @@
       return el('div', { class: 'pl', title: (p.name || 'Survivor') + (isHost ? ' · ' + t('host') : '') + ' · ' + (ch ? t('locked') + ' · ' + ch.name : t('choosing')) }, av, el('span', { class: 'n' }, who));
     }));
 
+    // Game mode: the host picks story or freestyle; everyone sees the choice
+    const mode = (room && room.mode) || 'freestyle', amHost = room && room.hostId === user.$id;
+    $('mode').replaceChildren(...[['story', t('story')], ['freestyle', t('free')]].map(([m, label]) =>
+      el('button', { type: 'button', 'aria-pressed': String(mode === m), disabled: amHost ? null : '', onclick: () => setMode(m) }, label)));
+    $('modenote').textContent = (mode === 'story' ? t('storyNote') : t('freeNote')) + (amHost ? '' : ' · ' + t('hostPicks'));
+
     // Top bar
     $('count').textContent = `${players.length}/5`;
     const allLocked = players.length > 0 && players.every((p) => p.character);
     $('start').hidden = !(room && room.hostId === user.$id && allLocked);
+    $('count').hidden = $('copy-hint').hidden = !$('start').hidden;     // make room for START in the bar
 
     // Lock button
     const lock = $('lock');
@@ -322,6 +344,12 @@
     else lock.textContent = t('lockIn') + c.name.toUpperCase();
   }
 
+  async function setMode(m) {
+    if (!room || room.hostId !== user.$id || room.mode === m) return;
+    const before = room.mode; room = { ...room, mode: m }; render();
+    try { await tables.updateRow({ databaseId: DB_ID, tableId: ROOMS, rowId: room.$id, data: { mode: m } }); }
+    catch (e) { room = { ...room, mode: before }; render(); toast(e.message); }
+  }
   async function refresh() {
     players = await listPlayers(code);
     me = players.find((p) => p.userId === user.$id) || null;
@@ -398,6 +426,7 @@
       if (row.$tableId === ROOMS || (res.channels || []).some((ch) => ch.includes('.rooms.'))) {
         room = { ...room, ...row };
         if (room.status === 'started') showStarted();
+        render();
         return;
       }
       if (!row.code || row.code === code) refresh();

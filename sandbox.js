@@ -22,7 +22,7 @@ window.Appwrite = (() => {
   class TablesDB {
     async listRows(a) {
       if (a.tableId === 'claims') return { rows: claims.slice(), total: claims.length };
-      if (a.tableId === 'rooms') return { rows: [{ $id: 'sandbox-room', code: CODE, hostId: ME.$id, status: 'started', friendlyFire: ff, noZombies: q.get('z') === '0' }], total: 1 };
+      if (a.tableId === 'rooms') return { rows: [{ $id: 'sandbox-room', code: CODE, hostId: ME.$id, status: 'started', friendlyFire: ff, noZombies: q.get('z') === '0', mode: q.get('story') === '1' ? 'story' : 'freestyle' }], total: 1 };
       return { rows: [{ $id: 'sandbox-player', code: CODE, userId: ME.$id, name: ME.name, slot: 1, character: q.get('char') || 'adrian', hp: null, x: null, y: null }], total: 1 };
     }
     async getRow(a) { return (await this.listRows(a)).rows[0]; }

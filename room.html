@@ -14,6 +14,7 @@
 <script src="game.js"></script>
 <script src="friends.js" defer></script>
 <script src="rig.js"></script>
+<script src="story.js"></script>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: Inter, system-ui, sans-serif; color: #E6E1D6; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -659,7 +660,8 @@
     const heldId = isMe ? (me.held && me.held.id) : a.held;
     if (heldId && a.act !== 'dead' && !(a._last && a._last.drawnHeld && rig)) drawHeld(a, heldId);
     // name tag
-    const label = a.name + (a.charName ? ' · ' + a.charName : '') + (a.act === 'dead' ? ' · DEAD' : '');
+    // story mode: only the survivor's name over their head (no player name, no health bar)
+    const label = STORY_MODE ? (a.charName || a.name) + (a.act === 'dead' ? ' · DEAD' : '') : a.name + (a.charName ? ' · ' + a.charName : '') + (a.act === 'dead' ? ' · DEAD' : '');
     ctx.font = '600 12px Inter, system-ui, sans-serif';
     const tw = Math.max(64, ctx.measureText(label).width + 14);
     const ty = a.act === 'dead' ? a.y - 60 : a.act === 'down' ? a.y - (a.dir === 'up' ? 136 : 112) : a.y - SPR_H * SPR_SCALE * FEET - 18;
@@ -668,6 +670,7 @@
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(label, a.x, ty);
+    if (STORY_MODE) return;
     const frac = a.maxHp ? Math.max(0, a.hp) / a.maxHp : 1;
     ctx.fillStyle = 'rgba(10,10,10,0.78)'; ctx.fillRect(a.x - tw / 2, ty + 10, tw, 6);
     ctx.fillStyle = frac > 0.5 ? '#7BC47F' : frac > 0.25 ? '#E0A93A' : '#F04A50';
@@ -953,8 +956,8 @@
     }
     others.forEach((o) => { if (['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote'].includes(o.act) && now > o.actUntil) o.act = ''; });
     let ix = 0, iy = 0;
-    const canCrawl = me.act === 'down';           // floored: drag yourself along, very slowly, until someone helps you up
-    const frozen = (me.act !== '' && me.act !== 'eat' && me.act !== 'drink' && me.act !== 'emote' && !canCrawl) || me.sleeping;   // eating doesn't stop you walking
+    const canCrawl = me.act === 'down' && !storyBusy;           // floored: drag yourself along, very slowly, until someone helps you up
+    const frozen = (me.act !== '' && me.act !== 'eat' && me.act !== 'drink' && me.act !== 'emote' && !canCrawl) || me.sleeping || storyBusy;   // eating doesn't stop you walking
     if (keys.has('a') || keys.has('arrowleft')) ix -= 1;
     if (keys.has('d') || keys.has('arrowright')) ix += 1;
     if (keys.has('w') || keys.has('arrowup')) iy -= 1;
@@ -1538,6 +1541,7 @@
     if (openBox && boxDistance(openBox) > 110) closeLoot();
   }
   function interact() {
+    if (storyBusy) return;
     if (openBox) { closeLoot(); return; }
     if (nearDowned) { helpUp(nearDowned); return; }
     if (me.act === 'down') { if (SANDBOX_MODE) getUp('Got up'); return; }
@@ -1689,7 +1693,7 @@
 
   function attack() {
     const now = performance.now() / 1000;
-    if (me.act === 'dead' || me.act === 'hit' || me.act === 'knocked' || me.act === 'down' || now < me.nextPunch) return;
+    if (storyBusy || me.act === 'dead' || me.act === 'hit' || me.act === 'knocked' || me.act === 'down' || now < me.nextPunch) return;
     if (me.sleeping) { wake('Woke up'); return; }
     if (me.exhausted || me.st < WEAPON.cost) { tooTired(); return; }
     me.w = true;                                   // attacking draws your weapon
@@ -1802,6 +1806,7 @@
 
   const DOWN_LEN = 1e6;          // a floored survivor stays down until a teammate helps them up (crawling meanwhile)
   const SANDBOX_MODE = !!window.SANDBOX;
+  let STORY_MODE = false, storyBusy = false;     // story mode room / a story scene is on screen
   function getUp(msg) { me.act = ''; me.actUntil = 0; floatText(me.x, me.y + 40, msg, '#7BC47F'); send(true); }
   // help a floored teammate back to their feet (E / tap the prompt next to them)
   function helpUp(o) {
@@ -2228,6 +2233,23 @@
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
+
+    // story mode: an opening scene written for exactly this group of survivors
+    STORY_MODE = !!(roomRow && roomRow.mode === 'story') && !!window.Story;
+    if (STORY_MODE) {
+      $('info').querySelector('b').append(' · STORY');
+      const q = new URLSearchParams(location.search);
+      const cast = window.SANDBOX ? [charId, ...(q.get('friends') || '').split(',').filter(Boolean)] : players.map((p) => p.character).filter(Boolean);
+      const key = 'uujjgk_story_' + code + '_' + Story.keyFor(cast);
+      let seen = false; try { seen = !window.SANDBOX && localStorage.getItem(key) === '1'; } catch (e) {}
+      const lines = Story.scene(cast);
+      if (lines && !seen) {
+        storyBusy = true;
+        Story.play(lines, { kicker: 'THE GRAND MERIDIAN', title: getLang() === 'th' ? 'บทที่ 1' : 'CHAPTER 1' }).then(() => {
+          storyBusy = false; try { localStorage.setItem(key, '1'); } catch (e) {}
+        });
+      }
+    }
   })();
 
   $('leave').addEventListener('click', () => { location.href = window.SANDBOX ? 'archive.html#' + (me ? me.char : '') : 'lobby.html'; });
