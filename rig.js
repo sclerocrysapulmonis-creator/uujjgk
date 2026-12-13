@@ -458,6 +458,58 @@ window.Rig = (() => {
           } }
       });
     }
+    if (cfg.kind === 'mina') {
+      // her hurt legs (also used under the item poses) are drawn a little higher than her standing legs
+      const DY = 26;
+      const hl = legOf('hurt-leg-l', 'hurt-leg-l-up'), hr = legOf('hurt-leg-r', 'hurt-leg-r-up');
+      const down = (L) => ({ ...L, y: (L.y || 0) + DY });
+      const legsHurt = (ll = 0, lr = 0) => [down(hl(ll)), down(hr(lr))];
+      const torso = (p, t, extra = {}) => down(body(p, t, extra));
+      const HP = ['hurt-leg-l', 'hurt-leg-r', 'hurt-leg-l-up', 'hurt-leg-r-up'];
+      const hb = (t, extra = {}) => { const j = tremble(t); const b = torso('hurt-body', t * 1.6, { breath: 1.4, ...extra }); return { ...b, x: b.x + j.x, y: b.y + j.y }; };
+      // holding, then raising it to the mouth a few times, then holding again
+      const consume = (hold, use) => (e) => {
+        const using = e > 0.25 && e < 1.65, sip = using ? Math.sin((e - 0.25) / 1.4 * Math.PI * 3) : 0;
+        return { layers: [...legsHurt(), torso(using ? use : hold, e, { breath: 0.3, y: using ? -Math.abs(sip) * 3 : 0 })], shadow: 1 };
+      };
+      Object.assign(anims, {
+        hit: {
+          label: 'HIT', parts: ['hit-flinch', 'body', 'leg-l', 'leg-r'], oneShot: 0.5,
+          // a blow from a zombie: she flinches, knee up, shaking, then settles back
+          pose: (e) => {
+            if (e > 0.38) return { layers: [leg('l', 0), leg('r', 0), body('body', e)], shadow: 1 };
+            const k = Math.max(0, 1 - e * 2.6);
+            return { layers: [{ p: 'hit-flinch', x: Math.sin(e * 70) * 5 * k + 6, y: -11 }], shadow: 1 };
+          }
+        },
+        knocked: {
+          label: 'HIT BY FRIEND', parts: ['knocked', 'body', 'leg-l', 'leg-r'], oneShot: 0.7,
+          // a teammate's punch knocks her off her feet for a moment: up, hang, drop, land with a squash
+          pose: (e) => {
+            if (e < 0.5) {
+              const h = Math.sin(Math.PI * e / 0.5);
+              return { layers: [{ p: 'knocked', x: e * 30, y: -h * 46 + 30, r: -0.06 * h, rx: W / 2, ry: GROUND }], shadow: 1 - h * 0.3 };
+            }
+            const sq = Math.sin(Math.PI * Math.min(1, (e - 0.5) / 0.2)) * 0.03;
+            return { layers: [leg('l', 0), leg('r', 0), { ...body('body', e), x: 15, sy: 1 - sq, ay: GROUND }], shadow: 1 };
+          }
+        },
+        'hurt-idle': { view: 'front', label: 'BADLY HURT', parts: ['hurt-body', ...HP],
+          pose: (t) => ({ layers: [...legsHurt(), hb(t)], shadow: 1 }) },
+        'hurt-walk': { view: 'front', label: 'HURT WALK', parts: ['hurt-body', ...HP],
+          pose: (t, C = 1.6) => {
+            const p = (t / C) % 1;
+            const lr = p < 0.38 ? wave(p / 0.38) : 0, ll = p >= 0.38 ? wave((p - 0.38) / 0.62) * 0.6 : 0;
+            const dip = p >= 0.38 ? Math.sin(Math.PI * (p - 0.38) / 0.62) * 8 : 0;
+            return { layers: [...legsHurt(ll, lr), hb(t, { x: (lr - ll) * 4 - dip * 0.4, y: dip - lr * 6 })], shadow: 1 };
+          } },
+        'hold-medkit': { label: 'HOLD MEDKIT', parts: ['hold-medkit', ...HP], pose: (t) => ({ layers: [...legsHurt(), torso('hold-medkit', t)], shadow: 1 }) },
+        'hold-water':  { label: 'HOLD WATER', parts: ['hold-water', ...HP], pose: (t) => ({ layers: [...legsHurt(), torso('hold-water', t)], shadow: 1 }) },
+        'hold-choc':   { label: 'HOLD CHOCOLATE', parts: ['hold-choc', ...HP], pose: (t) => ({ layers: [...legsHurt(), torso('hold-choc', t)], shadow: 1 }) },
+        drink: { label: 'DRINK', parts: ['hold-water', 'drink', ...HP], oneShot: 1.9, pose: consume('hold-water', 'drink') },
+        eat:   { label: 'EAT', parts: ['hold-choc', 'eat', ...HP], oneShot: 1.9, pose: consume('hold-choc', 'eat') }
+      });
+    }
     // alternate whole drawings in a loop with short dissolves
     function swapCycle(frames, p, win, base) {
       const n = frames.length, f = p * n, k2 = Math.floor(f), u = f - k2;
