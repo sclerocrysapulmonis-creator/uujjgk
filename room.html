@@ -69,6 +69,13 @@
   #pushbtn { position: fixed; right: 340px; bottom: 40px; width: 72px; height: 72px; border-radius: 50%; background: rgba(60,70,120,0.85); border: 2px solid #8C9BE0; color: #fff; font-family: inherit; font-weight: 600; display: none; }
   body.touch.medic #pushbtn { display: block; }
   #pushbtn.cool, #healbtn.cool { opacity: 0.45; }
+  /* finisher: shows only while a downed zombie is in reach */
+  #smashbtn { position: fixed; right: 24px; bottom: 112px; height: 46px; padding: 0 18px; border-radius: 23px; background: rgba(120,20,16,0.92); border: 2px solid #F3D9A0; color: #F3D9A0; font-family: inherit; font-weight: 700; letter-spacing: 2px; font-size: 15px; display: none; z-index: 4; animation: smashPulse 0.8s ease-in-out infinite; }
+  #smashbtn kbd { margin-left: 10px; padding: 1px 6px; border: 1px solid rgba(243,217,160,0.6); border-radius: 4px; font-size: 11px; letter-spacing: 0; }
+  #smashbtn.on { display: block; }
+  body.touch #smashbtn { right: 250px; bottom: 38px; width: 96px; height: 96px; padding: 0; border-radius: 50%; font-size: 14px; letter-spacing: 1px; }
+  body.touch #smashbtn kbd { display: none; }
+  @keyframes smashPulse { 50% { box-shadow: 0 0 18px 4px rgba(243,217,160,0.45); } }
   #weaponbtn { position: fixed; right: 40px; bottom: 240px; width: 64px; height: 64px; border-radius: 50%; background: rgba(10,10,10,0.5); border: 2px solid rgba(230,225,214,0.5); color: #E6E1D6; font-family: inherit; font-size: 10px; font-weight: 600; display: none; }
   #weaponbtn.on { border-color: #E0A93A; color: #F3D9A0; }
   #ffbtn { position: fixed; left: 12px; top: 146px; height: 30px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: 1px; padding: 0 10px; cursor: pointer; }
@@ -156,6 +163,7 @@
     body.touch #gait button { flex: 1; width: auto; min-width: 0; height: 42px; font-size: 10px; letter-spacing: 0; padding: 0; }
     #weaponbtn { right: 18px; bottom: 120px; width: 54px; height: 54px; font-size: 9px; }
     #healbtn { right: 108px; bottom: 90px; width: 56px; height: 56px; font-size: 11px; }
+    body.touch #smashbtn { right: 14px; bottom: 186px; width: 70px; height: 70px; font-size: 11px; }
     body.touch #pushbtn { right: 170px; bottom: 120px; width: 52px; height: 52px; font-size: 10px; }
     #respawn { bottom: auto; top: 44%; }
     #youdied { top: 34%; font-size: 34px; }
@@ -174,6 +182,7 @@
     #weaponbtn { bottom: 200px; right: 30px; }
     body.touch #gait { bottom: 140px; }
     body.touch #healbtn { right: 250px; bottom: 124px; width: 56px; height: 56px; font-size: 11px; }
+    body.touch #smashbtn { right: 250px; bottom: 116px; width: 72px; height: 72px; font-size: 12px; }
     body.touch #pushbtn { right: 314px; bottom: 124px; width: 52px; height: 52px; font-size: 10px; }
     body.touch #gait button { width: 64px; height: 42px; }
     #moodles { top: 158px; }
@@ -206,7 +215,7 @@
   </div>
 </section>
 <div class="panel" id="online" aria-live="polite"></div>
-<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search / sleep · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal · <kbd>V</kbd> push (Jerome)</div>
+<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search / sleep · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal · <kbd>V</kbd> push (Jerome) · <kbd>B</kbd> smash (Mia)</div>
 <div class="panel" id="net">Connecting…</div>
 <div id="reconnect" role="status" hidden>RECONNECTING… your survivor is safe</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
@@ -218,6 +227,7 @@
 <button id="punchbtn">PUNCH</button>
 <button id="healbtn">HEAL</button>
 <button id="pushbtn" aria-label="Push">PUSH</button>
+<button id="smashbtn" aria-label="Smash the zombie on the floor">SMASH<kbd>B</kbd></button>
 <button id="weaponbtn" aria-label="Draw or put away weapon">WEAPON</button>
 <div id="moodles" aria-live="polite"></div>
 <div id="invwrap"><button id="prompt" hidden><kbd>E</kbd> <span id="prompt-text">Search</span></button><div id="act" hidden role="group" aria-label="Held item"></div><span id="invlabel">POCKETS</span><div id="inv" role="toolbar" aria-label="Inventory"></div></div>
@@ -504,12 +514,17 @@
     const lying = a.act === 'dead' || a.sleeping;
     // survivors drawn with front attacks but no side attack turn to face the camera while they swing
     const atk = armed ? 'bat-swing' : (a.actId || 0) % 2 ? 'kick' : 'punch';
-    const atkLen = has(atk) && !has('side-punch') && !has('side-attack') ? rig.anims[atk].oneShot * (armed ? 0.85 : 1) : 0;
-    const swinging = !lying && atkLen && a._atkT != null && t - a._atkT < atkLen && a.act !== 'hit' && a.act !== 'smash';
+    // the bat swing is fitted to the bat's cooldown, so holding attack chains swing → recover → swing without a jump
+    const atkSpeed = armed ? rig.anims['bat-swing'].oneShot * 0.86 / WEAPON_ITEMS.bat.cd : 1;
+    const atkLen = has(atk) && !has('side-punch') && !has('side-attack') ? rig.anims[atk].oneShot * (armed ? 0.86 : 1) / atkSpeed : 0;
+    const sinceAtk = a._atkT != null ? t - a._atkT : 1e9;
+    const swinging = !lying && atkLen && sinceAtk < atkLen && a.act !== 'hit' && a.act !== 'knocked' && a.act !== 'smash';
+    // right after swinging she stays facing front in the ready stance instead of snapping to the side drawing
+    const batStance = armed && !swinging && !lying && sinceAtk < atkLen + 1.2 && !a.motion && !a.act && has('bat-ready');
     const smashing = a.act === 'smash' && has('side-smash');
     const knocked = a.act === 'knocked' && has('knocked');
-    const back = !swinging && !smashing && !knocked && has('back-idle') && a.dir === 'up' && !lying && !['punch', 'push', 'pushed'].includes(a.act);
-    const side = smashing || (!back && !swinging && !knocked && has('side-idle') && !lying && (a.dir !== 'down' || a.act === 'push' || a.act === 'pushed'));
+    const back = !swinging && !batStance && !smashing && !knocked && has('back-idle') && a.dir === 'up' && !lying && !['punch', 'push', 'pushed'].includes(a.act);
+    const side = smashing || (!back && !swinging && !batStance && !knocked && has('side-idle') && !lying && (a.dir !== 'down' || a.act === 'push' || a.act === 'pushed'));
     let key = 'idle', clock = tt, C;
     if (back) {
       if (a.act === 'hit') key = 'back-idle';
@@ -532,7 +547,8 @@
       const heldId = isMe ? (me.held && me.held.id) : a.held;
       const hold = !heldId ? null : ITEMS[heldId] && ITEMS[heldId].med ? 'hold-medkit' : ITEMS[heldId] && ITEMS[heldId].water && !ITEMS[heldId].food ? 'hold-water' : ITEMS[heldId] && ITEMS[heldId].food ? 'hold-choc' : null;
       if (knocked) { key = 'knocked'; clock = since; }
-      else if (swinging) { key = atk; clock = t - a._atkT; }        // front attack
+      else if (swinging) { key = atk; clock = sinceAtk * atkSpeed; }        // front attack
+      else if (batStance) key = 'bat-ready';
       else if ((a.act === 'eat' || a.act === 'drink') && has(a.act) && !a.motion) { key = a.act; clock = since; }
       else if (a.act === 'hit' && has('hit')) { key = 'hit'; clock = since; }
       else if (crit && has('hurt-walk')) key = a.motion ? 'hurt-walk' : 'hurt-idle';
@@ -549,7 +565,7 @@
     let layers = pose.layers;
     if (a.act === 'dead' || a.sleeping) layers = layers.map((L) => (L.p.startsWith('body') ? { ...L, p: 'body-closed', y: 0, sy: 1 } : L));
     // the bat swing travels to the viewer's left, so it is mirrored when swinging to the right
-    return { key, side, crit, flip: side ? a.face === 'r' : (swinging && armed && a.face === 'r'), layers, shadow: pose.shadow, since, drawnHeld: key.startsWith('hold-') };
+    return { key, side, crit, flip: side ? a.face === 'r' : ((swinging || batStance) && armed && a.face === 'r'), layers, shadow: pose.shadow, since, drawnHeld: key.startsWith('hold-') };
   }
   // draw one pose; side drawings face left, so they are mirrored when facing right
   function paintPose(a, t, rig, P, alpha) {
@@ -639,10 +655,6 @@
     const down = z.act === 'down';
     const twitch = down ? Math.sin(t * 23 + z.x) * Math.max(0, Math.sin(t * 3.1 + z.y)) * 2 : 0;
     drawSprite({ ...z, x: z.x + twitch, act: z.act === 'attack' ? 'punch' : down ? 'dead' : z.act, motion: z.act === 'dead' || down ? 0 : z.motion }, t, set, frame, z.act === 'dead' ? 0.7 : down ? 1 : null);
-    if (down && me && me.char === 'mina' && WEAPON === WEAPON_ITEMS.bat && Math.hypot(z.x - me.x, (z.y - me.y) * 1.4) < SMASH_REACH && me.act !== 'smash') {
-      ctx.font = '700 12px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(243,217,160,' + (0.6 + Math.sin(t * 6) * 0.3) + ')';
-      ctx.fillText('SMASH!', z.x, z.y - 44);
-    }
     if (z.act !== 'dead' && z.hp < z.maxHp) {
       const y = z.y - SPR_H * SPR_SCALE * FEET - 8;
       ctx.fillStyle = 'rgba(10,10,10,0.7)'; ctx.fillRect(z.x - 26, y, 52, 6);
@@ -810,6 +822,7 @@
     if (k === 'e') interact();
     if (k === 'h') heal();
     if (k === 'v') push();
+    if (k === 'b') smash();
     if (k === 'escape') { if (openBox) closeLoot(); else holdSlot(-1); }
     if (/^[0-9]$/.test(k)) holdSlot(k === '0' ? 9 : +k - 1);
     if (k === 'u') useHeld();
@@ -849,7 +862,10 @@
     stick.x = dx / max; stick.y = dy / max;
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
   }
-  $('punchbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) attack(); });
+  let punchHeld = false;          // holding the attack button keeps swinging
+  $('punchbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); punchHeld = true; if (me) attack(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => $('punchbtn').addEventListener(ev, () => { punchHeld = false; }));
+  $('smashbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) smash(); });
   $('healbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) heal(); });
   $('pushbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) push(); });
   $('weaponbtn').addEventListener('click', () => toggleWeapon());
@@ -892,7 +908,8 @@
   function update(dt) {
     const now = performance.now() / 1000;
     if (['punch', 'hit', 'knocked', 'push', 'pushed', 'eat', 'drink', 'smash'].includes(me.act) && now > me.actUntil) { me.act = ''; send(true); }
-    updateSmash(now);
+    updateSmash(now); updateSmashBtn();
+    if ((punchHeld || keys.has(' ') || keys.has('f')) && !me.act && now >= me.nextPunch && !me.sleeping && !(openBox)) attack();
     if ((me.act === 'eat' || me.act === 'drink') && me.motion) { me.act = ''; send(true); }   // walking off ends the snack
     if (me.kb) { // knockback slide after being hit
       const sx = me.x + me.kb * dt;
@@ -1645,11 +1662,6 @@
     zombies.forEach((z) => consider(z, true));
     if (friendlyFire) others.forEach((o) => consider(o, false));
     const knock = WEAPON === WEAPON_ITEMS.bat || (WEAPON.kind === 'melee' && Math.random() < 0.15);   // the bat always floors them
-    // with the bat, any zombie lying close by (whichever way she faces) gets the finisher
-    if (WEAPON === WEAPON_ITEMS.bat && me.rig && me.rig.anims['side-smash']) {
-      const downed = smashTarget();
-      if (downed) { startSmash(downed); return; }
-    }
     me.shotLen = best ? Math.abs(best.o.x - me.x) - 60 : WEAPON.range;
     if (best) {
       const id = uid();
@@ -1672,6 +1684,15 @@
     let best = null, bd = SMASH_REACH;
     zombies.forEach((z) => { if (z.act !== 'down') return; const d = Math.hypot(z.x - me.x, (z.y - me.y) * 1.4); if (d < bd) { best = z; bd = d; } });
     return best;
+  }
+  const canSmash = () => me && WEAPON === WEAPON_ITEMS.bat && me.rig && me.rig.anims['side-smash'] && !me.act && !me.sleeping;
+  function smash() {
+    if (!canSmash() || performance.now() / 1000 < me.nextPunch) return;
+    const z = smashTarget(); if (z) startSmash(z);
+  }
+  function updateSmashBtn() {
+    const on = !!(canSmash() && smashTarget());
+    if (on !== updateSmashBtn.on) { updateSmashBtn.on = on; $('smashbtn').classList.toggle('on', on); }
   }
   function startSmash(z) {
     const now = performance.now() / 1000;
