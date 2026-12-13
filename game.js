@@ -53,6 +53,51 @@ CHARACTERS.forEach((c) => { c.full = `assets/full-${c.id}.png`; c.chibi = `asset
 const SELECT_ART = { adrian: { seated: true, h: 470 }, jerome: { seated: true, h: 560 }, sofia: { seated: true, h: 540 }, oliver: { h: 520 }, mina: { h: 510 } };
 CHARACTERS.forEach((c) => { c.select = { src: `assets/select/${c.id}.png`, ...SELECT_ART[c.id] }; });
 
+// ---- language: English or Thai, remembered on this device
+const LANG_KEY = 'uujjgk_lang';
+function getLang() { try { return localStorage.getItem(LANG_KEY) === 'th' ? 'th' : 'en'; } catch (e) { return 'en'; } }
+function setLang(l) { try { localStorage.setItem(LANG_KEY, l); } catch (e) {} document.documentElement.lang = l; }
+document.documentElement.lang = getLang();
+// Thai text for each survivor (names stay in English)
+const CHARACTERS_TH = {
+  adrian: { role: 'อดีตทหาร', origin: 'สหรัฐอเมริกา', ability: 'ผู้เชี่ยวชาญอาวุธปืน',
+    abilityText: 'ใช้ปืนไรเฟิลและปืนลูกซองได้แม่นกว่า และบรรจุกระสุนได้เร็วกว่า',
+    bio: 'อดีตทหารที่เช็กอินมาคนเดียว และจองไว้เพียงคืนเดียว เขาเคยมาพักที่ Grand Meridian ครั้งหนึ่งเมื่อหลายปีก่อน กับใครบางคนที่เขาไม่เคยเอ่ยถึงอีกเลย เขาขอห้องที่มองเห็นสะพานเก่า และถือกระเป๋าใบเดียวของเขาไว้ใกล้ตัวเกินกว่าที่ใครจำเป็นต้องทำ',
+    strength: 'แกร่งที่สุดในการต่อสู้: 180 HP รับดาเมจน้อยลง หมัดแรง 23',
+    weakness: 'แผลเก่าที่หัวเข่า: Stamina ฟื้นตัวช้า' },
+  sofia: { role: 'นักวิ่งลู่', origin: 'บราซิล', ability: 'พลังอะดรีนาลีน',
+    abilityText: 'เร่งความเร็วชั่วขณะ เพื่อล่อซอมบี้ออกไป หรือไปถึงเสบียงก่อนใคร',
+    bio: 'เธอมาเที่ยวพักผ่อนกับแฟนหนุ่ม ทริปที่ทั้งคู่วางแผนกันมาหลายเดือน แต่เขากลับเป็นแขกคนแรกที่ล้มป่วย และตั้งแต่วันนั้น เธอก็ไม่เคยหยุดวิ่งอีกเลย',
+    strength: 'เร็วที่สุดในทีม สำรวจแต่ละชั้นได้ดีที่สุด',
+    weakness: 'ตัวเล็กเบา: ถือของได้น้อยที่สุด' },
+  oliver: { role: 'เชฟ', origin: 'อังกฤษ', ability: 'ครัวโรงแรม',
+    abilityText: 'ทำอาหารที่ฟื้นพลังชีวิตได้มากกว่า และเสริมพลังให้ทั้งทีม',
+    bio: 'แชมป์รายการแข่งทำอาหารวัยรุ่น ที่มาเที่ยวกับเพื่อนอีกสี่คน เขาโตมากับวัตถุดิบสด ๆ และเริ่มจับตะหลิวตั้งแต่อายุแปดขวบ แต่จริง ๆ แล้ว เขาขวัญอ่อนกว่าที่ใครจะคิด',
+    strength: 'ใช้มีดคล่อง และทำให้อาหารอยู่ได้นานขึ้น',
+    weakness: 'อายุน้อยที่สุดในกลุ่ม: แพนิคง่ายเมื่อจนมุม' },
+  jerome: { role: 'แพทย์', origin: 'สหรัฐอเมริกา', ability: 'คัดแยกผู้ป่วย',
+    abilityText: 'รักษาเพื่อนร่วมทีมได้เร็วขึ้น และสังเกตอาการติดเชื้อได้ตั้งแต่เนิ่น ๆ',
+    bio: 'ศัลยแพทย์ที่มากับเพื่อนหมออีกสองคน เพื่อพักผ่อนสุดสัปดาห์ที่รอคอยมานาน อายุสามสิบสอง โสดสนิท ตั้งใจว่าจะไม่ทำอะไรหนักไปกว่าการนอนตื่นสาย แต่ตอนนี้ มือที่นิ่งของเขาคือความหวังที่ดีที่สุดของทุกคนที่นี่',
+    strength: 'ชุดปฐมพยาบาลฮีลได้มากเป็นสองเท่าเมื่ออยู่ในมือเขา',
+    weakness: 'อ่อนในการต่อสู้ระยะประชิด มักเลี่ยงการปะทะ' },
+  mina: { role: 'ชาวไร่', origin: 'อเมริกันเชื้อสายจีน', ability: 'สวนบนดาดฟ้า',
+    abilityText: 'ปลูกอาหารบนดาดฟ้าโรงแรม และทำยาจากพืช',
+    bio: 'คุณปู่พาเธอมาพักโรงแรมหรูในเมืองเป็นครั้งแรกในชีวิต เธอยังใช้คีย์การ์ดกับลิฟต์ไม่ค่อยเป็น แต่เมื่อทุกอย่างเลวร้ายลง เธอคือคนที่ก้าวออกไปข้างหน้า',
+    strength: 'อึด และเปลี่ยนเศษของให้เป็นเสบียงได้',
+    weakness: 'ไม่คุ้นกับเมืองใหญ่: ช้าเรื่องกุญแจและเทคโนโลยี' }
+};
+// the survivor's text in the chosen language
+function localize(c) { return c && getLang() === 'th' ? { ...c, ...CHARACTERS_TH[c.id] } : c; }
+// small EN | ไทย switch; onChange runs after the language changes
+function langToggle(onChange) {
+  const b = document.createElement('button');
+  b.className = 'langbtn'; b.type = 'button';
+  const paint = () => { const th = getLang() === 'th'; b.innerHTML = th ? 'EN · <b>ไทย</b>' : '<b>EN</b> · ไทย'; b.setAttribute('aria-label', th ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย'); };
+  b.addEventListener('click', () => { setLang(getLang() === 'th' ? 'en' : 'th'); paint(); onChange && onChange(); });
+  paint();
+  return b;
+}
+
 // Rows may arrive flat or with their columns under `data`, depending on the source.
 function flat(row) { return row && row.data ? { ...row, ...row.data } : row; }
 

@@ -6,14 +6,16 @@
 <title>UUJJGK — Choose your survivor</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue/index.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/marcellus/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/sarabun/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/sarabun/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/600.css">
 <script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
 <script src="game.js"></script>
 <style>
-  :root { --red: #C8101A; --red-text: #F04A50; --paper: #F2EFE8; --muted: #9C9890; --bebas: "Bebas Neue", Impact, sans-serif; --serif: "Marcellus", "Cormorant Garamond", Georgia, serif; }
+  :root { --red: #C8101A; --red-text: #F04A50; --paper: #F2EFE8; --muted: #9C9890; --bebas: "Bebas Neue", Impact, sans-serif; --serif: "Marcellus", "Sarabun", "Cormorant Garamond", Georgia, serif; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #000; color: var(--paper); overflow: hidden; font-family: Inter, system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; background: #000; color: var(--paper); overflow: hidden; font-family: Inter, Sarabun, system-ui, sans-serif; }
   button { font-family: inherit; cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   button:focus-visible { outline: 2px dashed var(--paper); outline-offset: 2px; }
@@ -23,7 +25,7 @@
   .stage { width: 1280px; height: 720px; flex-shrink: 0; transform-origin: center center; position: relative; background: #000; overflow: hidden; }
 
   /* ---- left: who they are */
-  .info { position: absolute; left: 64px; top: 30px; width: 540px; bottom: 132px; display: flex; flex-direction: column; }
+  .info { position: absolute; left: 64px; top: 40px; width: 540px; bottom: 132px; display: flex; flex-direction: column; }
   .age { font-family: var(--serif); font-size: 30px; line-height: 1; margin-left: 14px; }
   .bigname { margin: 4px 0 0 -4px; font-family: var(--serif); font-weight: 400; font-size: 116px; line-height: 1; letter-spacing: 6px; text-transform: uppercase; color: #fff; white-space: nowrap; }
   .role { font-family: var(--serif); font-size: 32px; letter-spacing: 3px; line-height: 1.1; margin: 4px 0 0 50px; }
@@ -54,6 +56,15 @@
   .mine-tag { position: absolute; left: 44px; top: 28px; background: var(--red); color: #fff; font-family: var(--bebas); font-size: 20px; letter-spacing: 3px; padding: 6px 14px 3px; }
   .arrow { position: absolute; top: 190px; width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--paper); background: rgba(0,0,0,.7); color: var(--paper); display: flex; align-items: center; justify-content: center; padding: 0; z-index: 2; }
   .arrow.prev { left: 18px; } .arrow.next { right: 14px; }
+  .langbtn { position: absolute; left: 64px; top: 0; z-index: 3; height: 26px; margin-top: 8px; background: transparent; border: 1px solid #3A3A3F; color: #9C9890; font-family: Inter, Sarabun, sans-serif; font-size: 11px; letter-spacing: 1px; padding: 0 10px; }
+  .langbtn b { color: #fff; font-weight: 600; }
+  .langbtn:hover { border-color: var(--paper); }
+  html[lang="th"] .info p { font-size: 14.5px; line-height: 1.55; }
+  html[lang="th"] .role { font-size: 30px; letter-spacing: 0; }
+  html[lang="th"] .ability, html[lang="th"] .origin, html[lang="th"] .hint, html[lang="th"] .bar .label, html[lang="th"] .codebtn .hint2 { letter-spacing: 0; font-size: 12px; }
+  html[lang="th"] .roster-btn .rstatus { font-size: 10px; letter-spacing: 0; }
+  html[lang="th"] .lockbtn, html[lang="th"] .mine-tag { font-family: Sarabun, sans-serif; font-weight: 600; letter-spacing: 0; font-size: 20px; }
+  html[lang="th"] .taken-text { font-family: Sarabun, sans-serif; }
   .hint { position: absolute; right: 24px; top: 14px; font-size: 10px; letter-spacing: 2px; color: #6E6B65; font-weight: 600; }
 
   /* ---- bottom bar: survivors, players, lock in */
@@ -101,14 +112,14 @@
 <body>
 <div class="viewport">
 <div class="stage" id="stage">
-  <div class="hint">GRAND MERIDIAN HOTEL · CHOOSE YOUR SURVIVOR · FIRST TO LOCK IN GETS THEM</div>
+  <div class="hint" id="t-hint"></div>
 
   <div class="info">
     <div class="age" id="c-age"></div>
     <h1 class="bigname" id="c-name">Adrian</h1>
     <div class="role" id="c-role"></div>
     <div class="origin" id="c-origin"></div>
-    <div class="ability">SPECIAL ABILITY · <b id="c-ability"></b></div>
+    <div class="ability"><span id="t-ability"></span> · <b id="c-ability"></b></div>
     <p id="c-ability-text"></p>
     <p class="bio" id="c-bio"></p>
     <div class="radar-row">
@@ -138,7 +149,7 @@
     <img class="paper" src="assets/select/paper.png" alt="">
     <img class="seat" id="c-full" alt="">
     <img class="chibi" id="c-chibi" alt="">
-    <div class="mine-tag" id="mine" hidden>YOUR SURVIVOR</div>
+    <div class="mine-tag" id="mine" hidden></div>
     <div class="taken-text" id="taken" hidden></div>
     <button class="arrow prev" id="prev" aria-label="Previous survivor"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
     <button class="arrow next" id="next" aria-label="Next survivor"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -147,15 +158,15 @@
   <div class="bar">
     <div class="roster" id="roster" role="group" aria-label="Survivors"></div>
     <div class="lobbywrap">
-      <span class="label">IN THIS ROOM</span>
+      <span class="label" id="t-room"></span>
       <div class="lobby" id="lobby"></div>
     </div>
     <div class="controls">
       <div class="row">
-        <button class="codebtn" id="copy" aria-label="Copy invite link"><span class="code" id="room-code">······</span><span class="hint2" id="copy-hint">COPY LINK</span></button>
+        <button class="codebtn" id="copy" aria-label="Copy invite link"><span class="code" id="room-code">······</span><span class="hint2" id="copy-hint"></span></button>
         <span class="chip" id="count">0/5</span>
-        <button class="startbtn" id="start" hidden>START</button>
-        <button class="leavebtn" id="leave">LEAVE</button>
+        <button class="startbtn" id="start" hidden></button>
+        <button class="leavebtn" id="leave"></button>
       </div>
       <button class="lockbtn" id="lock">LOCK IN</button>
     </div>
@@ -172,6 +183,25 @@
 
 <script>
   const $ = (id) => document.getElementById(id);
+  const T = {
+    en: { hint: 'GRAND MERIDIAN HOTEL · CHOOSE YOUR SURVIVOR · FIRST TO LOCK IN GETS THEM', ability: 'SPECIAL ABILITY', mine: 'YOUR SURVIVOR',
+          room: 'IN THIS ROOM', copy: 'COPY LINK', copied: 'COPIED', leave: 'LEAVE', start: 'START', takenBy: 'TAKEN BY', you: 'YOU',
+          yourPick: 'YOUR PICK', taken: 'TAKEN', available: 'AVAILABLE', cancel: 'CANCEL PICK', switchTo: 'SWITCH TO ', lockIn: 'LOCK IN ',
+          openSlot: 'Open slot · join with code ', host: 'Host', locked: 'Locked', choosing: 'Choosing…', player: 'Player ',
+          tooSlow: 'TOO SLOW! SOMEONE JUST TOOK ', view: 'View ' },
+    th: { hint: 'GRAND MERIDIAN HOTEL · เลือกผู้รอดชีวิต · ใครกดเลือกก่อนได้ตัวนั้น', ability: 'ความสามารถพิเศษ', mine: 'ตัวละครของคุณ',
+          room: 'ผู้เล่นในห้อง', copy: 'คัดลอกลิงก์', copied: 'คัดลอกแล้ว', leave: 'ออก', start: 'เริ่มเกม', takenBy: 'ถูกเลือกโดย', you: 'คุณ',
+          yourPick: 'ของคุณ', taken: 'มีคนเลือกแล้ว', available: 'ว่าง', cancel: 'ยกเลิกการเลือก', switchTo: 'เปลี่ยนเป็น ', lockIn: 'เลือก ',
+          openSlot: 'ช่องว่าง · เข้าร่วมด้วยรหัส ', host: 'หัวห้อง', locked: 'เลือกแล้ว', choosing: 'กำลังเลือก…', player: 'ผู้เล่น ',
+          tooSlow: 'ช้าไปนิด! มีคนเพิ่งเลือก ', view: 'ดู ' }
+  };
+  const t = (k) => T[getLang()][k];
+  function applyStatic() {
+    $('t-hint').textContent = t('hint'); $('t-ability').textContent = t('ability'); $('mine').textContent = t('mine');
+    $('t-room').textContent = t('room'); $('copy-hint').textContent = t('copy'); $('leave').textContent = t('leave'); $('start').textContent = t('start');
+  }
+  applyStatic();
+  $('stage').append(langToggle(() => { applyStatic(); if (user) render(); }));
   const code = normalizeCode(new URLSearchParams(location.search).get('code'));
   let user, me = null, room = null, players = [], idx = 0, busy = false;
 
@@ -216,7 +246,7 @@
     ghost.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '-70px 0' }], { duration: 380, easing: 'cubic-bezier(.4,0,.7,.4)', fill: 'forwards' }).finished.then(() => ghost.remove(), () => ghost.remove());
   }
   function render() {
-    const c = CHARACTERS[idx];
+    const c = localize(CHARACTERS[idx]);
     const owner = ownerOf(c.id);
     const isMine = owner && owner.userId === user.$id;
     const takenBy = owner && !isMine ? owner : null;
@@ -247,17 +277,17 @@
     $('c-chibi').src = c.chibiColor || c.chibi;
     $('art').classList.toggle('taken', !!takenBy);
     $('taken').hidden = !takenBy;
-    if (takenBy) $('taken').replaceChildren('TAKEN BY', el('span', null, takenBy.name || ('Player ' + takenBy.slot)));
+    if (takenBy) $('taken').replaceChildren(t('takenBy'), el('span', null, takenBy.name || (t('player') + takenBy.slot)));
     $('mine').hidden = !isMine;
 
     // Roster
     $('roster').replaceChildren(...CHARACTERS.map((ch, i) => {
       const o = ownerOf(ch.id), sel = i === idx, mineRow = o && o.userId === user.$id;
-      const status = mineRow ? 'YOUR PICK' : o ? 'TAKEN' : 'AVAILABLE';
+      const status = mineRow ? t('yourPick') : o ? t('taken') : t('available');
       const color = mineRow ? '#F2EFE8' : o ? '#F04A50' : '#7BC47F';
       return el('button', {
         class: 'roster-btn' + (sel ? ' sel' : '') + (o && !mineRow ? ' dim' : ''),
-        'aria-label': 'View ' + ch.name + ', ' + status.toLowerCase(), 'aria-pressed': String(sel), onclick: () => { idx = i; render(); }
+        'aria-label': t('view') + ch.name + ', ' + status.toLowerCase(), 'aria-pressed': String(sel), onclick: () => { idx = i; render(); }
       },
         el('img', { src: ch.chibiColor || ch.chibi, alt: '' }),
         el('div', { class: 'txt' }, el('span', { class: 'rname' }, ch.name.toUpperCase()), el('span', { class: 'rstatus', style: 'color:' + color }, status)));
@@ -266,14 +296,14 @@
     // Lobby
     const slots = [1, 2, 3, 4, 5].map((s) => players.find((p) => p.slot === s));
     $('lobby').replaceChildren(...slots.map((p, i) => {
-      if (!p) return el('div', { class: 'pl', title: 'Open slot · join with code ' + code }, el('div', { class: 'av empty' }, '+'), el('span', { class: 'n', style: 'color:#6E6B65' }, 'P' + (i + 1)));
+      if (!p) return el('div', { class: 'pl', title: t('openSlot') + code }, el('div', { class: 'av empty' }, '+'), el('span', { class: 'n', style: 'color:#6E6B65' }, 'P' + (i + 1)));
       const ch = CHARACTERS.find((x) => x.id === p.character);
       const av = el('div', { class: 'av' });
       if (p.avatar) av.append(el('img', { src: p.avatar, alt: '' })); else av.append((p.name || '?').charAt(0).toUpperCase());
       av.append(el('span', { class: 'dot', style: 'background:' + (ch ? '#7BC47F' : '#E0A93A') }));
       const isHost = room && p.userId === room.hostId;
-      const who = p.userId === user.$id ? 'YOU' : (p.name || 'Survivor');
-      return el('div', { class: 'pl', title: (p.name || 'Survivor') + (isHost ? ' · Host' : '') + ' · ' + (ch ? 'Locked · ' + ch.name : 'Choosing…') }, av, el('span', { class: 'n' }, who));
+      const who = p.userId === user.$id ? t('you') : (p.name || 'Survivor');
+      return el('div', { class: 'pl', title: (p.name || 'Survivor') + (isHost ? ' · ' + t('host') : '') + ' · ' + (ch ? t('locked') + ' · ' + ch.name : t('choosing')) }, av, el('span', { class: 'n' }, who));
     }));
 
     // Top bar
@@ -285,10 +315,10 @@
     const lock = $('lock');
     lock.classList.remove('cancel');
     lock.disabled = !!takenBy || busy;
-    if (takenBy) lock.textContent = 'TAKEN BY ' + (takenBy.name || 'P' + takenBy.slot).toUpperCase();
-    else if (isMine) { lock.textContent = 'CANCEL PICK'; lock.classList.add('cancel'); }
-    else if (me && me.character) lock.textContent = 'SWITCH TO ' + c.name.toUpperCase();
-    else lock.textContent = 'LOCK IN ' + c.name.toUpperCase();
+    if (takenBy) lock.textContent = t('takenBy') + ' ' + (takenBy.name || 'P' + takenBy.slot).toUpperCase();
+    else if (isMine) { lock.textContent = t('cancel'); lock.classList.add('cancel'); }
+    else if (me && me.character) lock.textContent = t('switchTo') + c.name.toUpperCase();
+    else lock.textContent = t('lockIn') + c.name.toUpperCase();
   }
 
   async function refresh() {
@@ -306,7 +336,7 @@
     try {
       await tables.updateRow({ databaseId: DB_ID, tableId: PLAYERS, rowId: me.$id, data: { character: isMine ? null : c.id } });
     } catch (e) {
-      if (isUniqueError(e)) toast('TOO SLOW! SOMEONE JUST TOOK ' + c.name.toUpperCase());
+      if (isUniqueError(e)) toast(t('tooSlow') + c.name.toUpperCase());
       else toast(e.message);
     }
     busy = false;
@@ -323,9 +353,9 @@
 
   $('copy').addEventListener('click', async () => {
     const link = location.origin + location.pathname.replace(/select\.html$/, 'lobby.html') + '?code=' + code;
-    try { await navigator.clipboard.writeText(link); $('copy-hint').textContent = 'COPIED'; }
+    try { await navigator.clipboard.writeText(link); $('copy-hint').textContent = t('copied'); }
     catch (e) { $('copy-hint').textContent = code; }
-    setTimeout(() => { $('copy-hint').textContent = 'COPY LINK'; }, 1500);
+    setTimeout(() => { $('copy-hint').textContent = t('copy'); }, 1500);
   });
 
   $('leave').addEventListener('click', async () => {
