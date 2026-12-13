@@ -303,17 +303,17 @@ window.Rig = (() => {
           const p = (t / C) % 1, f = p * 4, k2 = Math.floor(f), u = f - k2;
           const air = Math.abs(Math.sin(TAU * p * 2 + Math.PI / 2));
           const y = -(1 - air) * sh.bounce;
-          const up = { x: 0, y };                                   // arms are drawn in place for this pose
-          const torso = { p: 'side-body', x: sh.dx, y: y + sh.dy, r: sh.lean, ...HIP };
+          const torso = { p: 'side-body', y };                       // the torso always sits exactly on the hips
+          const arm = (part, extra = {}) => ({ p: part, x: sh.ax, y: y + sh.ay, ...extra });   // arm drawings in their drawn place
           const beat = (i) => {
-            if (i % 2 === 1) return [{ p: armBack, f: 'dim', x: up.x + 30, y: up.y }, legL(-0.15, { f: 'dim', x: 6, y }), legL(0.18, { y }), torso, { p: 'side-arm', x: up.x, y: up.y, r: 0.15, ...SHOULDER }];
+            if (i % 2 === 1) return [legL(-0.15, { f: 'dim', x: 6, y }), legL(0.18, { y }), torso, { p: 'side-arm', y, r: 0.12, ...SHOULDER }];
             const nearFwd = i === 0;
             return [
-              { p: nearFwd ? armFwd : armBack, f: 'dim', x: up.x + (nearFwd ? 26 : 34), y: up.y - 4 },
+              arm(nearFwd ? armFwd : armBack, { f: 'dim' }),
               { p: nearFwd ? 'side-leg-back' : 'side-leg-fwd', f: 'dim', y, x: 8 },
               { p: nearFwd ? 'side-leg-fwd' : 'side-leg-back', y },
               torso,
-              { p: nearFwd ? armBack : armFwd, ...up }
+              arm(nearFwd ? armBack : armFwd)
             ];
           };
           const win = 0.06;
@@ -323,11 +323,26 @@ window.Rig = (() => {
         const runParts = ['side-body', 'side-arm', 'side-leg', 'side-leg-fwd', 'side-leg-back'];
         Object.assign(anims, {
           'side-run': { view: 'side', label: 'RUN', parts: [...runParts, 'side-run-arm-fwd', 'side-run-arm-back'],
-            pose: (t, C = 0.54) => run4('side-run-arm-fwd', 'side-run-arm-back', { bounce: 12, dx: 0, dy: 0, lean: -0.02 })(t, C) },
+            pose: (t, C = 0.54) => run4('side-run-arm-fwd', 'side-run-arm-back', { bounce: 12, ax: 0, ay: 0 })(t, C) },
           'side-sprint': { view: 'side', label: 'SPRINT', parts: [...runParts, 'side-sprint-arm-fwd', 'side-sprint-arm-back'],
-            pose: (t, C = 0.44) => run4('side-sprint-arm-fwd', 'side-sprint-arm-back', { bounce: 16, dx: -82, dy: -30, lean: 0 })(t, C) },
+            pose: (t, C = 0.44) => run4('side-sprint-arm-fwd', 'side-sprint-arm-back', { bounce: 16, ax: 70, ay: 28 })(t, C) },
           'side-bat': { view: 'side', label: 'HOLD BAT', parts: ['side-bat'],
-            pose: (t) => ({ layers: [sbody('side-bat', t)], shadow: 1 }) }
+            pose: (t) => ({ layers: [sbody('side-bat', t)], shadow: 1 }) },
+          // finishing a fallen zombie: raise, bat overhead, slam down three times, then she breaks down
+          'side-smash': { view: 'side', label: 'SMASH', oneShot: 3.6,
+            parts: ['side-bat', 'side-smash-raise', 'side-smash-over', 'side-smash-swing', 'side-smash-hit', 'side-smash-end', 'side-smash-end2'],
+            pose: (e) => {
+              const FEET = { 'side-smash-raise': -10, 'side-smash-over': -18, 'side-smash-swing': 17, 'side-smash-hit': 12, 'side-smash-end': -1, 'side-smash-end2': 0 };
+              const steps = [['side-bat', 0], ['side-smash-raise', 0.3], ['side-smash-over', 0.55], ['side-smash-swing', 0.86], ['side-smash-hit', 0.92],
+                             ['side-smash-over', 1.3], ['side-smash-hit', 1.5], ['side-smash-over', 1.88], ['side-smash-hit', 2.08], ['side-smash-end', 2.5]];
+              let k2 = 0; while (k2 + 1 < steps.length && e >= steps[k2 + 1][1]) k2++;
+              let [p, t0] = steps[k2]; const u = e - t0;
+              let x = 0, y = FEET[p] || 0;
+              if (p === 'side-smash-hit') { const k3 = Math.max(0, 1 - u * 4); x += Math.sin(u * 90) * 7 * k3; y += 6 * k3; }   // impact jolt
+              if (p === 'side-smash-over') y -= Math.sin(Math.min(1, u / 0.2) * Math.PI / 2) * 6;                           // lift before the blow
+              if (p === 'side-smash-end') { if (Math.floor(u / 0.35) % 2) p = 'side-smash-end2'; y += Math.sin(u * 9) * 1.5; }   // sobbing
+              return { layers: [{ p, x, y }], shadow: 1 };
+            } }
         });
       }
       if (cfg.kind === 'oliver') {
