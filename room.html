@@ -139,7 +139,47 @@
   .lempty { margin: 6px 0; color: #A9A396; font-size: 12px; }
   #moodles { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
   #moodles:empty { display: none; }
-  #clock { border-color: #C9C2B2; color: #EDE6D6; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; pointer-events: none; }
+  #clock { border-color: #C9C2B2; color: #EDE6D6; font: inherit; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; cursor: pointer; }
+  #clock.call { border-color: #7BC47F; color: #B9E7BB; }
+  /* ---------- phone */
+  #phone { position: fixed; right: 18px; bottom: 96px; z-index: 30; width: 270px; height: min(520px, calc(100vh - 140px)); background: #0B0B0C; border: 2px solid #3A3936; border-radius: 26px; padding: 10px 9px 12px; display: flex; flex-direction: column; box-shadow: 0 14px 40px rgba(0,0,0,0.6); }
+  #phone[hidden] { display: none; }
+  body.touch #phone, body.narrow #phone { right: 50%; transform: translateX(50%); bottom: auto; top: 50%; translate: 0 -50%; width: min(300px, 88vw); height: min(560px, 78vh); }
+  .ph-bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 10px 6px; font-size: 11px; font-weight: 700; color: #E6E1D6; font-variant-numeric: tabular-nums; }
+  .ph-bar .ph-x { background: none; border: 0; color: #A9A396; font: inherit; font-size: 15px; cursor: pointer; padding: 0 2px; }
+  #ph-screen { flex: 1; min-height: 0; border-radius: 16px; background: linear-gradient(160deg, #26242A, #141316); overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .ph-home { align-self: center; margin-top: 8px; width: 90px; height: 5px; border-radius: 3px; background: #5A5852; border: 0; cursor: pointer; }
+  .ph-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 8px; padding: 26px 14px; }
+  .ph-app { background: none; border: 0; color: #E6E1D6; font: inherit; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; position: relative; }
+  .ph-app i { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; }
+  .ph-app svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ph-app.on i { box-shadow: 0 0 0 2px #F3D9A0, 0 0 18px rgba(243,217,160,0.6); }
+  .ph-app b { position: absolute; top: -4px; right: 10px; background: #C8101A; color: #fff; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; }
+  .ph-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #2E2C30; font-weight: 700; font-size: 13px; color: #E6E1D6; }
+  .ph-head button { background: none; border: 0; color: #A9A396; font: inherit; font-size: 13px; cursor: pointer; padding: 0; }
+  .ph-body { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; color: #E6E1D6; font-size: 12px; }
+  .ph-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid #242226; }
+  .ph-btn { background: #3A3936; border: 1px solid #5A5852; color: #E6E1D6; font: inherit; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 16px; cursor: pointer; }
+  .ph-btn.go { background: #2F7A3A; border-color: #2F7A3A; } .ph-btn.stop { background: #C8101A; border-color: #C8101A; }
+  .ph-btn:disabled { opacity: 0.4; cursor: default; }
+  .ph-big { text-align: center; padding: 34px 10px 10px; }
+  .ph-big .t { font-size: 46px; font-weight: 300; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+  .ph-big .s { color: #A9A396; margin-top: 6px; }
+  .ph-msgs { flex: 1; min-height: 0; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+  .ph-msg { max-width: 80%; padding: 6px 10px; border-radius: 12px; background: #333137; color: #E6E1D6; align-self: flex-start; word-break: break-word; }
+  .ph-msg.me { align-self: flex-end; background: #2F5E9E; }
+  .ph-msg small { display: block; color: #A9A396; font-size: 10px; margin-bottom: 2px; }
+  .ph-send { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #2E2C30; }
+  .ph-send input, #ph-notes { flex: 1; min-width: 0; background: #1E1D21; border: 1px solid #3A3936; color: #E6E1D6; font: inherit; font-size: 13px; padding: 7px 9px; border-radius: 10px; }
+  #ph-notes { margin: 10px; resize: none; line-height: 1.4; }
+  #ph-map { position: static; inset: auto; height: auto; flex: 1; min-height: 0; width: 100%; touch-action: none; cursor: grab; display: block; }
+  .ph-mapbtns { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .ph-mapbtns button { width: 34px; height: 34px; border-radius: 17px; background: rgba(20,20,22,0.85); border: 1px solid #5A5852; color: #E6E1D6; font: inherit; font-size: 16px; cursor: pointer; }
+  .ph-dead { flex: 1; display: grid; place-items: center; background: #000; color: #5A5852; text-align: center; font-size: 12px; }
+  .ph-dead svg { width: 54px; height: 54px; fill: none; stroke: #5A5852; stroke-width: 1.6; display: block; margin: 0 auto 10px; }
+  .ph-call { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #E6E1D6; text-align: center; padding: 14px; }
+  .ph-call .who { font-size: 20px; font-weight: 600; } .ph-call .st { color: #A9A396; font-size: 12px; }
+  .ph-call .btns { display: flex; gap: 18px; margin-top: 18px; }
   #clock[hidden] { display: none; }
   #clock.low { border-color: #E0A93A; color: #F3D9A0; }
   .moodle { display: flex; align-items: center; gap: 6px; background: rgba(10,10,10,0.85); border: 1px solid; padding: 3px 8px; font-size: 11px; font-weight: 600; }
@@ -248,8 +288,13 @@
 <button id="leave">← LOBBY</button>
 <button id="ffbtn" aria-pressed="false">Friendly fire: OFF</button>
 <button id="zbtn" aria-pressed="true" class="on">Zombies: ON</button>
-<div id="clock" class="moodle" hidden></div>
+<button id="clock" class="moodle" hidden title="Open phone (P)"></button>
 <div id="moodles" aria-live="polite"></div>
+</div>
+<div id="phone" hidden role="dialog" aria-label="Phone">
+  <div class="ph-bar"><span id="ph-time">--:--</span><span id="ph-batt"></span><button class="ph-x" id="ph-close" aria-label="Put the phone away">✕</button></div>
+  <div id="ph-screen"></div>
+  <button class="ph-home" id="ph-home" aria-label="Home screen"></button>
 </div>
 <section class="panel" id="card" aria-label="Your survivor">
   <div id="portrait" role="img" aria-label="Portrait"></div>
@@ -983,6 +1028,7 @@
   // ------------------------------------------------------------ input
   const keys = new Set();
   addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) { if (e.key === 'Escape') e.target.blur(); return; }
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
     keys.add(e.key.toLowerCase());
     if (!me || e.repeat) return;
@@ -994,7 +1040,8 @@
     if (k === 'v') push();
     if (k === 'b') smash();
     if (k === 'm') toggleEmote();
-    if (k === 'escape') { if (openBox) closeLoot(); else holdSlot(-1); }
+    if (k === 'p') togglePhone();
+    if (k === 'escape') { if (phone.open) closePhone(); else if (openBox) closeLoot(); else holdSlot(-1); }
     if (/^[0-9]$/.test(k)) holdSlot(k === '0' ? 9 : +k - 1);
     if (k === 'u') useHeld();
     if (k === 'g') giveHeld();
@@ -1152,7 +1199,7 @@
   const cam = { x: 0, y: 0 };
   let zoom = 1, dpr = 1;
   function resize() {
-    dpr = Math.min(devicePixelRatio || 1, 2);
+    dpr = Math.min(devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.5 : 2);
     cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
     // a close camera: about 500 world pixels across the screen's shorter side (rooms, not the whole floor)
     zoom = Math.max(0.6, Math.min(1.6, Math.min(innerWidth, innerHeight) / 500));
@@ -1227,20 +1274,236 @@
   function myPhone() { return me && me.inv ? me.inv.items.find((s) => s && s.id === 'phone' && (s.b ?? 0) > 0) : null; }
   function nearClock() { return me && CLOCK_SPOTS.some((c) => Math.hypot(c.x - me.x, c.y - me.y) < 5 * T && me.y > c.y - 10 && canSee(c.x, c.y + 24)); }
   function updateClock(dt) {
-    const ph = myPhone();
-    if (ph) {
-      const before = Math.ceil(ph.b); ph.b = Math.max(0, ph.b - PHONE_DRAIN * dt);
-      if (Math.ceil(ph.b) !== before) { saveSoon(); renderInventory(); if (ph.b <= 0) floatText(me.x, me.y, 'Phone died', '#A9A396'); }
-    }
+    updatePhone(dt);
     const now = performance.now();
     if (now - (updateClock.last || 0) < 250) return; updateClock.last = now;
     const h = gameHour(), live = myPhone(), wall = nearClock();
     const c = $('clock');
     if (!live && !wall) { c.hidden = true; return; }
     c.hidden = false;
-    c.textContent = (wall ? 'Clock ' : 'Phone ') + fmtTime(h) + (live ? ' · ' + Math.ceil(live.b) + '%' : '');
+    c.textContent = (wall ? 'Clock ' : 'Phone ') + fmtTime(h) + (live ? ' · ' + Math.ceil(live.b) + '%' : '') + (phone.torch && live ? ' · light' : '') + (phone.call && phone.call.st === 'talk' ? ' · on call' : '');
     c.classList.toggle('low', !!live && live.b < 15);
+    c.classList.toggle('call', !!(phone.call && phone.call.st === 'talk'));
   }
+
+  // ------------------------------------------------------------ phone
+  // Your phone: call, chat, notes, clock, map and a flashlight. Everything runs on its battery, and there is
+  // no way to charge it (yet): once it dies, it stays dead.
+  const DRAIN = { idle: 1 / 40, screen: 1 / 30, torch: 1 / 12, call: 1 / 20 };     // % per real second
+  const phone = { open: false, app: 'home', torch: false, call: null, incoming: null, chat: [], unread: 0, outbox: [], map: null };
+  const flashlightOn = () => phone.torch && !!myPhone();
+  const dayNum = () => 1 + Math.floor((START_HOUR + (Date.now() - clockStart) / 1000 * TIME_SCALE / 3600) / 24);
+  const PH_ICON = {
+    call: ['#2F7A3A', '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'],
+    chat: ['#2F5E9E', '<path d="M4 5h16v11H9l-5 4z"/>'],
+    notes: ['#B08A2E', '<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/>'],
+    clock: ['#3A3936', '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'],
+    map: ['#5E7A3A', '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>'],
+    torch: ['#7A5E2F', '<path d="M8 3h8l-1 6H9z"/><path d="M9 9h6v12H9z"/><path d="M12 13v2"/>']
+  };
+  const svgOf = (paths) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.innerHTML = paths; return v; };
+  function openPhone() {
+    if (!me || !me.inv || !me.inv.items.some((s) => s && s.id === 'phone')) { floatText(me.x, me.y, 'No phone', '#A9A396'); return; }
+    phone.open = true; $('phone').hidden = false; if (phone.app === 'chat') phone.unread = 0; renderPhone(true);
+  }
+  function closePhone() { phone.open = false; $('phone').hidden = true; if (document.activeElement && $('phone').contains(document.activeElement)) document.activeElement.blur(); }
+  function togglePhone() { phone.open ? closePhone() : openPhone(); }
+  function phoneApp(app) { phone.app = app; if (app === 'chat') phone.unread = 0; renderPhone(true); }
+  function phoneDied() {
+    phone.torch = false;
+    if (phone.call) endCall('');
+    phone.incoming = null;
+    floatText(me.x, me.y, 'Phone died', '#A9A396');
+    renderPhone(true); renderInventory();
+  }
+  function updatePhone(dt) {
+    const ph = myPhone();
+    if (ph) {
+      const rate = DRAIN.idle + (phone.open ? DRAIN.screen : 0) + (phone.torch ? DRAIN.torch : 0) + (phone.call && phone.call.st === 'talk' ? DRAIN.call : 0);
+      const before = Math.ceil(ph.b); ph.b = Math.max(0, ph.b - rate * dt);
+      if (Math.ceil(ph.b) !== before) { saveSoon(); renderInventory(); if (ph.b <= 0) phoneDied(); }
+    }
+    // a call that went nowhere, or whose other end left
+    if (phone.call) {
+      const o = others.get(phone.call.t);
+      if (!o) endCall('Call ended');
+      else if (phone.call.st === 'ring' && Date.now() - phone.call.t0 > 20000) endCall('No answer');
+    }
+    if (phone.incoming && (!others.has(phone.incoming.from) || Date.now() - phone.incoming.t0 > 21000)) { phone.incoming = null; renderPhone(true); }
+    phone.outbox = phone.outbox.filter((m) => Date.now() - m.t0 < 15000);
+    if (phone.open) renderPhone(false);
+  }
+  // --- calls: ring someone; while you talk you both see each other on the map
+  function startCall(uid) {
+    const o = others.get(uid); if (!o) return;
+    if (!o.phoneOn) { flashPhone('Can\'t reach ' + o.charName + ' · phone off'); return; }
+    phone.call = { t: uid, id: Math.random().toString(36).slice(2, 9), st: 'ring', t0: Date.now(), name: o.charName || o.name };
+    phoneApp('call'); send(true);
+  }
+  function answerCall() {
+    const inc = phone.incoming; if (!inc) return;
+    phone.call = { t: inc.from, id: inc.id, st: 'talk', t0: Date.now(), name: inc.name };
+    phone.incoming = null; openPhone(); phoneApp('call'); send(true);
+  }
+  function declineCall() { phone.incoming = null; renderPhone(true); }
+  function endCall(msg) {
+    phone.call = null; if (msg) flashPhone(msg);
+    renderPhone(true); send(true);
+  }
+  function flashPhone(msg) { phone.flash = { msg, t0: Date.now() }; floatText(me.x, me.y, msg, '#EDE6D6'); }
+  // what the phone tells everyone else (part of the presence payload)
+  function phonePayload() {
+    return { pb: myPhone() ? 1 : 0, ca: phone.call ? { t: phone.call.t, id: phone.call.id, st: phone.call.st } : null,
+             cm: phone.outbox.length ? phone.outbox.map(({ id, x }) => ({ id, x })) : null, fl: flashlightOn() ? 1 : 0 };
+  }
+  // what a teammate's phone did
+  function phoneFrom(uid, meta, o) {
+    o.phoneOn = !!meta.pb; o.torch = !!meta.fl;
+    const ca = meta.ca, alive = !!myPhone();
+    if (ca && ca.t === user.$id) {
+      if (phone.call && phone.call.t === uid) {
+        if (phone.call.id === ca.id && ca.st === 'talk' && phone.call.st === 'ring') { phone.call.st = 'talk'; phone.call.t0 = Date.now(); renderPhone(true); }
+      } else if (!phone.call && alive && ca.st === 'ring' && (!phone.incoming || phone.incoming.id !== ca.id) && !seenHits.has('call' + ca.id)) {
+        seenHits.add('call' + ca.id);
+        phone.incoming = { from: uid, id: ca.id, name: o.charName || o.name, t0: Date.now() };
+        floatText(me.x, me.y, (o.charName || o.name) + ' is calling…', '#B9E7BB');
+        play('punch3', 0);
+        if (!phone.open) { phone.open = true; $('phone').hidden = false; }
+        renderPhone(true);
+      }
+    } else if (phone.call && phone.call.t === uid && phone.call.st === 'talk') endCall('Call ended');
+    if (phone.incoming && phone.incoming.from === uid && (!ca || ca.id !== phone.incoming.id)) { phone.incoming = null; renderPhone(true); }
+    (meta.cm || []).forEach((m) => {
+      if (seenHits.has('msg' + m.id)) return; seenHits.add('msg' + m.id);
+      if (!alive) return;                                            // a dead phone gets nothing
+      phone.chat.push({ who: o.charName || o.name, x: String(m.x).slice(0, 160), me: false });
+      if (!(phone.open && phone.app === 'chat')) { phone.unread++; floatText(me.x, me.y, 'Message from ' + (o.charName || o.name), '#9FC2F0'); }
+      renderPhone(true);
+    });
+  }
+  function sendChat(text) {
+    text = text.trim().slice(0, 160); if (!text || !myPhone()) return;
+    const id = Math.random().toString(36).slice(2, 10);
+    phone.outbox.push({ id, x: text, t0: Date.now() }); phone.chat.push({ who: me.charName, x: text, me: true });
+    renderPhone(true); send(true);
+  }
+  const notesKey = () => 'uujjgk-notes-' + (user ? user.$id : 'guest') + '-' + (me ? me.char : '');
+  function loadNotes() { try { return localStorage.getItem(notesKey()) || ''; } catch (e) { return ''; } }
+  function saveNotes(v) { try { localStorage.setItem(notesKey(), v); } catch (e) {} }
+  // --- map: drawn once from the floor plan, then panned and zoomed (drag, wheel, pinch, buttons)
+  function buildMapImage() {
+    const P = 10, c = document.createElement('canvas'); c.width = COLS * P; c.height = ROWS * P;
+    const g = c.getContext('2d');
+    g.fillStyle = '#121114'; g.fillRect(0, 0, c.width, c.height);
+    const tint = { k: '#5E6B66', w: '#7A5E44', s: '#66635C', h: '#6E665A', '.': '#8A8276', r: '#7A6878', b: '#66705C', c: '#8A7656' };
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      const ch = MAP[y][x]; if (ch === '#') { g.fillStyle = '#2A2826'; g.fillRect(x * P, y * P, P, P); continue; }
+      g.fillStyle = tint[GRID[y] && GRID[y][x]] || tint[ch] || '#77706A'; g.fillRect(x * P, y * P, P, P);
+    }
+    g.fillStyle = 'rgba(0,0,0,0.25)'; PROPS.forEach((p) => { if (!p.noSolid) g.fillRect(p.x / T * P, p.y / T * P, p.w / T * P, p.h / T * P); });
+    g.font = '700 13px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,0.75)';
+    ROOMS_DEF.forEach((r) => { if (r.name) g.fillText(r.name, (r.x0 + r.x1) / 2 * P, (r.y0 + r.y1) / 2 * P); });
+    return { img: c, P };
+  }
+  function mountMap(screen) {
+    const cvm = el('canvas', { id: 'ph-map' });
+    const view = phone.mapView || (phone.mapView = { cx: me.x / T, cy: me.y / T, s: 9 });    // s = screen px per tile
+    const btn = (t, f, label) => el('button', { 'aria-label': label, onclick: f }, t);
+    const zoomBy = (k) => { view.s = Math.max(2, Math.min(40, view.s * k)); };
+    screen.append(cvm, el('div', { class: 'ph-mapbtns' }, btn('+', () => zoomBy(1.4), 'Zoom in'), btn('−', () => zoomBy(1 / 1.4), 'Zoom out'), btn('◎', () => { view.cx = me.x / T; view.cy = me.y / T; }, 'Center on me')));
+    const pts = new Map(); let pinch = 0;
+    cvm.addEventListener('pointerdown', (e) => { cvm.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+    cvm.addEventListener('pointermove', (e) => {
+      const p0 = pts.get(e.pointerId); if (!p0) return;
+      if (pts.size === 1) { view.cx -= (e.clientX - p0.x) / view.s; view.cy -= (e.clientY - p0.y) / view.s; }
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) zoomBy(d / pinch); pinch = d; }
+    });
+    const up = (e) => { pts.delete(e.pointerId); pinch = 0; };
+    cvm.addEventListener('pointerup', up); cvm.addEventListener('pointercancel', up);
+    cvm.addEventListener('wheel', (e) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+    phone.map = cvm;
+  }
+  function drawPhoneMap() {
+    const cvm = phone.map; if (!cvm || !cvm.isConnected) return;
+    const r = cvm.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    if (cvm.width !== Math.round(r.width * d) || cvm.height !== Math.round(r.height * d)) { cvm.width = Math.round(r.width * d); cvm.height = Math.round(r.height * d); }
+    const g = cvm.getContext('2d'), v = phone.mapView, M = phone.mapImg || (phone.mapImg = buildMapImage());
+    g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#0B0B0C'; g.fillRect(0, 0, r.width, r.height);
+    const ox = r.width / 2 - v.cx * v.s, oy = r.height / 2 - v.cy * v.s;
+    g.imageSmoothingEnabled = v.s < M.P; g.drawImage(M.img, ox, oy, COLS * v.s, ROWS * v.s);
+    const dot = (x, y, c, ang) => {
+      const sx = ox + x / T * v.s, sy = oy + y / T * v.s;
+      if (ang != null) { g.fillStyle = c + '55'; g.beginPath(); g.moveTo(sx, sy); g.arc(sx, sy, 22, ang - 0.6, ang + 0.6); g.fill(); }
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(sx, sy, 6, 0, Math.PI * 2); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(sx, sy, 4.5, 0, Math.PI * 2); g.fill();
+    };
+    const mate = phone.call && phone.call.st === 'talk' ? others.get(phone.call.t) : null;
+    if (mate) dot(mate.x, mate.y, '#3F8CE0');
+    dot(me.x, me.y, '#C8101A', me.look);
+  }
+  // --- screens
+  function renderPhone(full) {
+    if (!phone.open) return;
+    const ph = myPhone(), h = gameHour();
+    $('ph-time').textContent = ph ? fmtTime(h) : '';
+    $('ph-batt').textContent = ph ? Math.ceil(ph.b) + '%' : '';
+    $('ph-batt').style.color = ph && ph.b < 15 ? '#E0A93A' : '';
+    let sig = ''; others.forEach((o, id) => { sig += id + (o.phoneOn ? 1 : 0) + (o.act === 'dead' ? 'd' : ''); });
+    const per = { home: [phone.unread, phone.torch, !!phone.call], call: [phone.call ? phone.call.st + phone.call.id : '', sig], chat: [phone.chat.length] }[phone.app] || [];
+    const key = !ph ? 'dead' : phone.incoming ? 'in' + phone.incoming.id : phone.app + '|' + per.join('|');
+    const sc = $('ph-screen');
+    if (full || key !== phone.key) {
+      const oldInp = sc.querySelector('.ph-send input'), keep = oldInp ? { v: oldInp.value, f: document.activeElement === oldInp } : null;
+      phone.key = key; phone.map = null;
+      const kids = [];
+      if (!ph) kids.push(el('div', { class: 'ph-dead' }, el('div', null, svgOf('<rect x="4" y="8" width="15" height="9" rx="1"/><path d="M21 11v3"/>'), 'Battery dead', el('br'), 'No way to charge it')));
+      else if (phone.incoming) kids.push(el('div', { class: 'ph-call' }, el('div', { class: 'st' }, 'Incoming call'), el('div', { class: 'who' }, phone.incoming.name),
+        el('div', { class: 'btns' }, el('button', { class: 'ph-btn stop', onclick: declineCall }, 'Decline'), el('button', { class: 'ph-btn go', onclick: answerCall }, 'Answer'))));
+      else if (phone.app === 'home') {
+        const app = (id, label, extra = {}) => { const [bg, paths] = PH_ICON[id]; const i = el('i', { style: 'background:' + bg }); i.append(svgOf(paths));
+          const b = el('button', { class: 'ph-app' + (extra.on ? ' on' : ''), onclick: extra.onclick || (() => phoneApp(id)) }, i, label); if (extra.badge) b.append(el('b', null, String(extra.badge))); return b; };
+        kids.push(el('div', { class: 'ph-grid' }, app('call', phone.call ? 'On call' : 'Call'), app('chat', 'Chat', { badge: phone.unread }), app('notes', 'Notes'),
+          app('clock', 'Clock'), app('map', 'Map'), app('torch', phone.torch ? 'Light on' : 'Flashlight', { on: phone.torch, onclick: () => { phone.torch = !phone.torch; renderPhone(true); send(true); } })));
+      } else {
+        const head = (t) => el('div', { class: 'ph-head' }, el('button', { onclick: () => phoneApp('home'), 'aria-label': 'Back' }, '‹'), t);
+        if (phone.app === 'call') {
+          if (phone.call) kids.push(el('div', { class: 'ph-call' }, el('div', { class: 'st', id: 'ph-callst' }, ''), el('div', { class: 'who' }, phone.call.name),
+            el('div', { class: 'st' }, phone.call.st === 'talk' ? 'You can see each other on the map' : ''),
+            el('div', { class: 'btns' }, phone.call.st === 'talk' ? el('button', { class: 'ph-btn', onclick: () => phoneApp('map') }, 'Map') : '', el('button', { class: 'ph-btn stop', onclick: () => endCall('') }, 'Hang up'))));
+          else {
+            const rows = []; others.forEach((o, uid) => rows.push(el('div', { class: 'ph-row' }, el('span', null, (o.charName || o.name), el('br'), el('small', { style: 'color:#A9A396' }, o.phoneOn ? o.name : 'phone off')),
+              el('button', { class: 'ph-btn go', disabled: !o.phoneOn || o.act === 'dead', onclick: () => startCall(uid) }, 'Call'))));
+            kids.push(head('Contacts'), el('div', { class: 'ph-body' }, ...(rows.length ? rows : [el('div', { style: 'color:#A9A396;padding:10px 0' }, 'Nobody else is here.')])));
+          }
+        } else if (phone.app === 'chat') {
+          const box = el('div', { class: 'ph-msgs' }, ...(phone.chat.length ? phone.chat.map((m) => el('div', { class: 'ph-msg' + (m.me ? ' me' : '') }, m.me ? '' : el('small', null, m.who), m.x)) : [el('div', { style: 'color:#A9A396' }, 'Team chat. Messages reach phones that still have battery.')]));
+          const inp = el('input', { type: 'text', maxlength: '160', placeholder: 'Message the team', 'aria-label': 'Message' });
+          const go = () => { const v = inp.value; inp.value = ''; sendChat(v); const n = $('ph-screen').querySelector('.ph-send input'); if (n) n.focus(); };
+          inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+          kids.push(head('Team chat'), box, el('div', { class: 'ph-send' }, inp, el('button', { class: 'ph-btn go', onclick: go }, 'Send')));
+          if (keep) { inp.value = keep.v; }
+          setTimeout(() => { box.scrollTop = box.scrollHeight; if (keep && keep.f) inp.focus(); }, 0);
+        } else if (phone.app === 'notes') {
+          const ta = el('textarea', { id: 'ph-notes', placeholder: 'Write anything: codes, where things are, who is hurt…' });
+          ta.value = loadNotes(); ta.addEventListener('input', () => saveNotes(ta.value));
+          kids.push(head('Notes'), ta);
+        } else if (phone.app === 'clock') {
+          kids.push(head('Clock'), el('div', { class: 'ph-big' }, el('div', { class: 't', id: 'ph-bigtime' }, fmtTime(h)), el('div', { class: 's', id: 'ph-day' }, 'Day ' + dayNum())));
+        } else if (phone.app === 'map') {
+          kids.push(head('Map'));
+        }
+      }
+      sc.replaceChildren(...kids);
+      if (ph && !phone.incoming && phone.app === 'map') mountMap(sc);
+    }
+    // live parts
+    if (phone.app === 'clock' && $('ph-bigtime')) { $('ph-bigtime').textContent = fmtTime(h); $('ph-day').textContent = 'Day ' + dayNum(); }
+    if (phone.call && $('ph-callst')) { const sec = Math.floor((Date.now() - phone.call.t0) / 1000); $('ph-callst').textContent = phone.call.st === 'talk' ? 'On call · ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') : 'Calling…'; }
+    if (phone.map) drawPhoneMap();
+  }
+  $('ph-close').addEventListener('click', closePhone);
+  $('ph-home').addEventListener('click', () => phoneApp('home'));
+  $('clock').addEventListener('click', togglePhone);
 
   // ------------------------------------------------------------ what you can see
   // Like Project Zomboid: you see ahead in a wide cone, and only a little around you; walls block sight;
@@ -1249,9 +1512,11 @@
   const vision = { pts: null, cv: document.createElement('canvas') };
   function rayTo(ox, oy, a, maxR) {
     const dx = Math.cos(a), dy = Math.sin(a);
-    for (let d = 8; d < maxR; d += 6) {
-      const x = ox + dx * d, y = oy + dy * d, tx = Math.floor(x / T), ty = Math.floor(y / T);
+    for (let d = 8; d < maxR; d += 14) {
+      let x = ox + dx * d, y = oy + dy * d, tx = Math.floor(x / T), ty = Math.floor(y / T);
       if (isWall(tx, ty)) {
+        for (let k = 0; k < 3; k++) { const bx = x - dx * 4, by = y - dy * 4; if (isWall(Math.floor(bx / T), Math.floor(by / T))) { x = bx; y = by; } else break; }
+        tx = Math.floor(x / T); ty = Math.floor(y / T);
         // lit up to the wall: a wall face you look at is lit all the way up, other walls just their edge
         const faceUp = dy < 0 && !isWall(tx, ty + 1);
         return [x + dx * T * 0.5, y + dy * T * 0.5 - (faceUp ? WALL_H : 0)];
@@ -1259,40 +1524,54 @@
     }
     return [ox + dx * maxR, oy + dy * maxR];
   }
+  const viewRadius = () => VIEW.r * (flashlightOn() ? 1.3 : 1);
+  const viewHalf = () => VIEW.half * (flashlightOn() ? 0.8 : 1);
   function canSee(x, y) {
     if (!me || me.act === 'dead' || STORY_MODE && storyBusy) return true;
     const dx = x - me.x, dy = y - me.y, d = Math.hypot(dx, dy);
     if (d < VIEW.near) return true;
-    if (d > VIEW.r) return false;
+    if (d > viewRadius()) return false;
     let da = Math.atan2(dy, dx) - me.look; da = Math.atan2(Math.sin(da), Math.cos(da));
-    if (Math.abs(da) > VIEW.half) return false;
-    for (let s = 8; s < d; s += 8) if (isWall(Math.floor((me.x + dx * s / d) / T), Math.floor((me.y + dy * s / d) / T))) return false;
+    if (Math.abs(da) > viewHalf()) return false;
+    for (let s = 8; s < d; s += 16) if (isWall(Math.floor((me.x + dx * s / d) / T), Math.floor((me.y + dy * s / d) / T))) return false;
     return true;
   }
+  // The dark is painted on a small canvas (a quarter of the screen's size) and stretched over it:
+  // soft edges look the same, and phones have 16× fewer pixels to fill every frame.
+  const MASK_SCALE = 0.25;
   function drawVision() {
-    const n = nightness(gameHour()), glow = glowAt(gameHour());
-    // light everywhere: none at midday, blue-black at night, a warm tint at dawn and dusk
-    const amb = 0.36 * n, warm = Math.min(1, glow) * 0.5;
-    const ar = Math.round(8 + 40 * warm), ag = Math.round(10 + 14 * warm), ab = Math.round(30 - 10 * warm);
-    const ambient = () => { if (amb > 0.01) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(${ar},${ag},${ab},${amb})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); } };
-    if (!me || me.act === 'dead') { ambient(); return; }
-    const ox = me.x, oy = me.y - 10, pts = [[ox, oy]];
-    for (let i = 0; i <= 72; i++) pts.push(rayTo(ox, oy, me.look - VIEW.half + (2 * VIEW.half) * i / 72, VIEW.r));
-    const c = vision.cv, w = cv.width, h = cv.height;
+    const hr = gameHour(), n = nightness(hr), glow = glowAt(hr);
+    const amb = 0.36 * n, warm = Math.min(1, glow) * 0.5;                       // light everywhere: none at midday, blue-black at night
+    const out = 0.45 + 0.27 * n;                                                 // out of sight: dim by day, near-black at night
+    const dead = !me || me.act === 'dead';
+    const total = dead ? amb : 1 - (1 - out) * (1 - amb);
+    if (total < 0.01) return;
+    const torch = !dead && flashlightOn();
+    const cr = Math.round(8 + 40 * warm), cg = Math.round(12 + 12 * warm), cb = Math.round(36 - 14 * warm);   // blue-black at night, warmer at dawn and dusk
+    const c = vision.cv, w = Math.ceil(innerWidth * MASK_SCALE), h = Math.ceil(innerHeight * MASK_SCALE);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    const g = c.getContext('2d');
+    const g = vision.g || (vision.g = c.getContext('2d'));
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
-    g.fillStyle = `rgba(6,6,12,${0.45 + 0.27 * n})`; g.fillRect(0, 0, w, h);     // out of sight: dim by day, near-black at night
-    g.setTransform(ctx.getTransform());
-    g.globalCompositeOperation = 'destination-out';
-    const fall = g.createRadialGradient(ox, oy, VIEW.r * 0.55, ox, oy, VIEW.r);   // light fades out toward the edge of sight
-    fall.addColorStop(0, 'rgba(0,0,0,1)'); fall.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = fall; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fill();
-    const near = g.createRadialGradient(ox, oy, VIEW.near * 0.5, ox, oy, VIEW.near * 1.4);    // what you can sense right around you
-    near.addColorStop(0, 'rgba(0,0,0,1)'); near.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = near; g.beginPath(); g.arc(ox, oy - 40, VIEW.near * 1.4, 0, Math.PI * 2); g.fill();
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore();
-    ambient();
+    g.fillStyle = `rgba(${cr},${cg},${cb},${total})`; g.fillRect(0, 0, w, h);
+    if (!dead) {
+      const m = MASK_SCALE * zoom;
+      g.setTransform(m, 0, 0, m, MASK_SCALE * (innerWidth / 2 - cam.x * zoom), MASK_SCALE * (innerHeight / 2 - cam.y * zoom));
+      g.globalCompositeOperation = 'destination-out';
+      const R = viewRadius(), half = viewHalf();
+      const ox = me.x, oy = me.y - 10;
+      g.beginPath(); g.moveTo(ox, oy);
+      const N = 40;
+      for (let i = 0; i <= N; i++) { const pt = rayTo(ox, oy, me.look - half + (2 * half) * i / N, R); g.lineTo(pt[0], pt[1]); }
+      g.closePath();
+      const cut = torch ? 1 : 1 - amb / total;                                   // inside the cone only the general darkness of the hour is left (none with a torch)
+      const fall = g.createRadialGradient(ox, oy, R * 0.55, ox, oy, R);           // light fades out toward the edge of sight
+      fall.addColorStop(0, `rgba(0,0,0,${cut})`); fall.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = fall; g.fill();
+      const nr = VIEW.near * 1.4, near = g.createRadialGradient(ox, oy - 40, VIEW.near * 0.5, ox, oy - 40, nr);   // what you can sense right around you
+      near.addColorStop(0, `rgba(0,0,0,${1 - amb / total})`); near.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = near; g.beginPath(); g.arc(ox, oy - 40, nr, 0, Math.PI * 2); g.fill();
+    }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(c, 0, 0, cv.width, cv.height); ctx.restore();
   }
 
   // ------------------------------------------------------------ networking (Appwrite presence)
@@ -1308,6 +1587,7 @@
              gv: me.gifts.length ? me.gifts.map(({ t, id, item }) => ({ t, id, item })) : null, ga: me.acks.length ? me.acks.map(({ id, ok }) => ({ id, ok })) : null,
              hl: me.heal && now < me.healUntil ? me.heal : null, hu: me.helpUp && now < me.helpUntil ? me.helpUp : null,
              pu: me.push && now < me.pushUntil ? me.push : null, sp: me.sleeping ? 1 : 0, sn: me.mind || 0, wb: WEAPON === WEAPON_ITEMS.bat ? 1 : 0,
+             ...phonePayload(),
              z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx, s }) => ({ t, id, d, fx, s })) : null };
   }
   async function send(force) {
@@ -1352,6 +1632,7 @@
       if ((meta.a === 'hit' || meta.a === 'knocked' || meta.a === 'down') && prevAi !== undefined && !iJustHitThem) playPunch(volAt(o.x, o.y));
     } else if (!meta.a && o.act === 'dead') o.act = '';
     if (o.act === 'down' && meta.a !== 'down') o.act = '';            // helped back up
+    phoneFrom(pr.userId, meta, o);
     // a friend helped me up
     if (meta.hu && meta.hu.t === user.$id && !seenHits.has(meta.hu.id)) { seenHits.add(meta.hu.id); if (me.act === 'down') getUp('Helped up by ' + (meta.n || 'a friend')); }
     // Did this player land a punch on me?
@@ -1589,10 +1870,7 @@
   function useSlot(i) {
     const s = me.inv.items[i]; if (!s || me.act === 'dead') return;
     const it = ITEMS[s.id]; if (!it) return;
-    if (it.phone) {
-      floatText(me.x, me.y, (s.b ?? 0) > 0 ? fmtTime(gameHour()) + ' · battery ' + Math.ceil(s.b) + '%' : 'The battery is dead', '#EDE6D6');
-      return;
-    }
+    if (it.phone) { openPhone(); return; }
     if (it.bag) {
       if (me.inv.slots >= BAG_SLOTS) { floatText(me.x, me.y + 40, 'Already wearing a backpack', '#A9A396'); return; }
       me.inv.slots = BAG_SLOTS; invRemoveAt(i); floatText(me.x, me.y, 'Backpack on · +6 slots', '#F3D9A0');
