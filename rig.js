@@ -208,7 +208,8 @@ window.Rig = (() => {
     const PARTS = {
       adrian: ['back-body', 'hurt-body', 'hs-body'],
       jerome: ['back-body', 'hurt-body', 'side-hurt-body'],
-      oliver: ['back-body', 'hurt-body', 'side-hurt-body']
+      oliver: ['back-body', 'hurt-body', 'side-hurt-body'],
+      mina: ['back-body']
     };
     const NO_RAISED = id === 'oliver';
     const HAS_PANIC = id === 'oliver' || id === 'jerome';
@@ -343,6 +344,15 @@ window.Rig = (() => {
             pose: (t, C = 0.44) => run4('side-sprint-arm-fwd', 'side-sprint-arm-back', { bounce: 16, ax: 0, ay: 0, lean: -0.3, ty: -8 })(t, C) },
           'side-bat': { view: 'side', label: 'HOLD BAT', parts: ['side-bat'],
             pose: (t) => ({ layers: [sbody('side-bat', t)], shadow: 1 }) },
+          // walking with the bat on her shoulder: the drawn upper body (arms and bat) rides on the walking legs
+          'side-bat-walk': { view: 'side', label: 'WALK WITH BAT', parts: ['side-bat-body', 'side-leg'],
+            pose: (t, C = 0.95) => {
+              const p = (t / C) % 1, sw = Math.sin(TAU * p), rise = 1 - Math.abs(sw);
+              const lift = (a) => Math.pow(Math.max(0, Math.cos(TAU * p + a)), 1.5) * 12;
+              const yb = -rise * 7;
+              return { layers: [legL(-0.34 * sw, { f: 'dim', x: 6, y: -lift(Math.PI) }), legL(0.34 * sw, { y: -lift(0) }),
+                sbody('side-bat-body', t, { y: yb, breath: 0.4, r: -0.012 * Math.abs(sw) })], shadow: 1 - rise * 0.05 };
+            } },
           // finishing a fallen zombie: raise, bat overhead, slam down three times, then she breaks down
           'side-smash': { view: 'side', label: 'SMASH', oneShot: 3.6,
             parts: ['side-bat', 'side-smash-raise', 'side-smash-over', 'side-smash-swing', 'side-smash-hit', 'side-smash-end', 'side-smash-end2'],
@@ -493,6 +503,21 @@ window.Rig = (() => {
           pose: (t, C = 0.52) => {
             const { lr, ll } = walkCycle(t, C), air = Math.max(ll, lr);
             return { layers: [bl(ll), br(lr), body('back-body', t, { x: (lr - ll) * 6, y: -air * 16, breath: 0 })], shadow: 1 - air * 0.12 };
+          } }
+      });
+      if (cfg.kind === 'mina') Object.assign(anims, {
+        // from behind with the bat over her shoulder
+        'back-bat-idle': { view: 'back', label: 'IDLE WITH BAT', parts: ['back-bat-body', 'back-leg-l', 'back-leg-r'],
+          pose: (t) => ({ layers: [bl(0), br(0), body('back-bat-body', t)], shadow: 1 }) },
+        'back-bat-walk': { view: 'back', label: 'WALK WITH BAT', parts: ['back-bat-body', 'back-leg-l', 'back-leg-r', ...upParts],
+          pose: (t, C = 1.05) => {
+            const { lr, ll } = walkCycle(t, C);
+            return { layers: [bl(ll), br(lr), body('back-bat-body', t, { x: (lr - ll) * 4, y: -Math.max(ll, lr) * 9, breath: 0.4 })], shadow: 1 - Math.max(ll, lr) * 0.05 };
+          } },
+        'back-bat-run': { view: 'back', label: 'RUN WITH BAT', parts: ['back-bat-body', 'back-leg-l', 'back-leg-r', ...upParts],
+          pose: (t, C = 0.52) => {
+            const { lr, ll } = walkCycle(t, C), air = Math.max(ll, lr);
+            return { layers: [bl(ll), br(lr), body('back-bat-body', t, { x: (lr - ll) * 6, y: -air * 16, breath: 0 })], shadow: 1 - air * 0.12 };
           } }
       });
     }

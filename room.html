@@ -527,10 +527,11 @@
     const side = smashing || (!back && !swinging && !batStance && !knocked && has('side-idle') && !lying && (a.dir !== 'down' || a.act === 'push' || a.act === 'pushed'));
     let key = 'idle', clock = tt, C;
     if (back) {
-      if (a.act === 'hit') key = 'back-idle';
-      else if (a.motion === 1 || a.motion === 4) { key = 'back-walk'; C = (crit ? 1.5 : 1.05) * 150 / sp.walk * (a.motion === 4 ? 1.9 : 1); }
-      else if (a.motion === 2 || a.motion === 3) { key = 'back-run'; C = 0.52 * 262 / sp.run * (a.motion === 3 ? 0.8 : 1); }
-      else key = 'back-idle';
+      const bb = armed && has('back-bat-idle') ? 'back-bat-' : 'back-';      // carrying the bat
+      if (a.act === 'hit') key = bb + 'idle';
+      else if (a.motion === 1 || a.motion === 4) { key = bb + 'walk'; C = (crit ? 1.5 : 1.05) * 150 / sp.walk * (a.motion === 4 ? 1.9 : 1); }
+      else if (a.motion === 2 || a.motion === 3) { key = bb + 'run'; C = 0.52 * 262 / sp.run * (a.motion === 3 ? 0.8 : 1); }
+      else key = bb + 'idle';
     } else if (side) {
       if (smashing) { key = 'side-smash'; clock = since; }
       else if (a.act === 'punch') key = has('side-punch') ? 'side-punch' : has('side-attack') ? 'side-attack' : armed && has('side-bat') ? 'side-bat' : 'side-idle';
@@ -538,6 +539,7 @@
       else if (a.act === 'pushed') key = has('side-pushed') ? 'side-pushed' : 'side-idle';
       else if (a.act === 'hit') key = has('side-hurt') ? 'side-hurt' : 'side-idle';
       else if (crit && has('side-hurt-walk')) key = a.motion ? 'side-hurt-walk' : 'side-hurt-idle';
+      else if (armed && a.motion && has('side-bat-walk')) { key = 'side-bat-walk'; C = (a.motion === 2 || a.motion === 3 ? 0.5 : 0.95) * 150 / sp.walk * (a.motion === 4 ? 1.9 : 1) * (a.motion === 3 ? 0.75 : 1); }   // bat on the shoulder
       else if (a.motion === 1 || a.motion === 4) { key = 'side-walk'; C = 0.95 * 150 / sp.walk * (a.motion === 4 ? 1.9 : 1); }
       else if (a.motion === 3 && has('side-sprint')) key = 'side-sprint';
       else if (a.motion === 2 || a.motion === 3) { key = 'side-run'; C = 0.5 * 262 / sp.run * (a.motion === 3 ? 0.8 : 1); }
