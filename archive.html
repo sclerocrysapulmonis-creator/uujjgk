@@ -63,7 +63,7 @@
   .fact b { font-family: var(--bebas); font-weight: 400; font-size: 22px; letter-spacing: 2px; }
   .bio { margin: 0; color: #CFC8BA; line-height: 1.6; font-size: 14px; max-width: 60ch; }
   .label { font-size: 11px; letter-spacing: 2px; color: var(--muted); font-weight: 600; margin-bottom: 10px; }
-  .stats { display: grid; grid-template-columns: 44px 1fr 24px; gap: 7px 10px; align-items: center; max-width: 440px; }
+  .stats { display: grid; grid-template-columns: 96px 1fr 24px; gap: 7px 10px; align-items: center; max-width: 440px; }
   .stats .k { font-family: var(--bebas); font-size: 17px; letter-spacing: 2px; padding-top: 2px; }
   .stats .t { height: 8px; background: #1C1C1F; display: flex; gap: 2px; }
   .stats .t i { flex: 1; background: #26262A; }
@@ -144,7 +144,7 @@
     oliver: { faces: [['panic', 'Normal'], ['panic-2', 'Injured'], ['panic-blood', 'Critical'], ['tired-2', 'Tired'], ['tired-1', 'Tired + hurt'], ['sleep', 'Asleep']] },
     jerome: { faces: [['normal', 'Normal'], ['panic-tired', 'Tired'], ['bloody', 'Injured'], ['bloody-2', 'Critical'], ['sleep', 'Asleep']] }
   };
-  const STATS = ['HP', 'STR', 'SPD', 'STL', 'STA', 'SRV'];
+  const STATS = ['HEALTH', 'STRENGTH', 'SPEED', 'STEALTH', 'STAMINA', 'SURVIVAL'];
 
   let cur = null, anim = 'walk', speed = 1, playing = true, step = 0, nextAt = 0, blinkAt = 0, blinkSeq = null, img = null, shadow = null, frameEls = {};
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
