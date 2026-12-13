@@ -26,6 +26,13 @@
   #card .pname { font-size: 11px; color: #A9A396; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bar { display: flex; align-items: center; gap: 6px; }
   .bar span { width: 46px; font-size: 9px; letter-spacing: 1px; color: #A9A396; font-weight: 600; }
+  .bar span.lbl { display: inline-flex; align-items: center; gap: 3px; }
+  .bar span .ico { width: 11px; height: 11px; flex: none; }
+  #panicfx { position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: 0; transition: opacity 1.2s; }
+  #panicfx.on1 { opacity: 1; background: radial-gradient(ellipse at center, transparent 55%, rgba(150,20,60,0.35) 100%); animation: heartbeat 1s infinite; }
+  #panicfx.on2 { opacity: 1; background: radial-gradient(ellipse at center, transparent 45%, rgba(70,110,40,0.42) 100%); animation: heartbeat 1.6s infinite; }
+  @keyframes heartbeat { 0%, 100% { filter: none; transform: scale(1); } 12% { transform: scale(1.02); } 24% { transform: scale(1); } 36% { transform: scale(1.015); } }
+  @media (prefers-reduced-motion: reduce) { #panicfx.on1, #panicfx.on2 { animation: none; } }
   .bar .track { flex: 1; height: 8px; background: #2A2926; }
   .bar .fill { height: 100%; }
   .bar.off { opacity: 0.45; }
@@ -180,6 +187,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="panicfx" aria-hidden="true"></div>
 
 <div class="panel" id="info"><b>TEST ROOM · <span id="code" style="color:#E6E1D6"></span></b><span>Hotel floor · 5 rooms · 8 zombies</span><span id="speed"></span><span id="weapon"></span></div>
 <button id="ffbtn" aria-pressed="false">Friendly fire: OFF</button>
@@ -193,11 +201,12 @@
     <div class="bar"><span>STAMINA</span><div class="track"><div class="fill" id="stfill" style="background:#5FBF77;width:100%"></div></div></div>
     <div class="bar"><span>FOOD</span><div class="track"><div class="fill" id="foodfill" style="background:#E8C547;width:100%"></div></div></div>
     <div class="bar"><span>WATER</span><div class="track"><div class="fill" id="waterfill" style="background:#6FB3E8;width:100%"></div></div></div>
-    <div class="bar off" title="Not active yet"><span>ENERGY</span><div class="track"><div class="fill" style="background:#8E7CF0;width:100%"></div></div></div>
+    <div class="bar" title="Energy: sleep on a bed or sofa to refill"><span>ENERGY</span><div class="track"><div class="fill" id="energyfill" style="background:#8E7CF0;width:100%"></div></div></div>
+    <div class="bar" title="Sanity: killing and too little sleep wear it down"><span class="lbl"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.5a3 3 0 0 0-5.2 1.6A3 3 0 0 0 3.6 11a3 3 0 0 0 1 4.6A3 3 0 0 0 8 19.6a2.6 2.6 0 0 0 3-.6zM13 4.5a3 3 0 0 1 5.2 1.6 3 3 0 0 1 2.2 4.9 3 3 0 0 1-1 4.6 3 3 0 0 1-3.4 4 2.6 2.6 0 0 1-3-.6zM7 9.5c1 .2 1.8.9 2 2M17 9.5c-1 .2-1.8.9-2 2M7.5 15c.8-.6 1.8-.7 2.6-.3M16.5 15c-.8-.6-1.8-.7-2.6-.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>SANITY</span><div class="track"><div class="fill" id="sanfill" style="background:#D98AB5;width:100%"></div></div></div>
   </div>
 </section>
 <div class="panel" id="online" aria-live="polite"></div>
-<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal · <kbd>V</kbd> push (Jerome)</div>
+<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search / sleep · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal · <kbd>V</kbd> push (Jerome)</div>
 <div class="panel" id="net">Connecting…</div>
 <div id="reconnect" role="status" hidden>RECONNECTING… your survivor is safe</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
@@ -340,9 +349,9 @@
   const CRIT = 0.25;
   function isCritical(a) { return a.act !== 'dead' && a.maxHp > 0 && a.hp > 0 && a.hp / a.maxHp <= CRIT; }
   const PORTRAITS = {
-    adrian: { normal: 'normal', injured: 'injured', critical: 'kill-injured', dead: 'sleep', tired: 'tired-1', tiredHurt: 'tired-2' },
-    oliver: { normal: 'normal', injured: 'panic', critical: 'panic-blood', dead: 'sleep', tired: 'tired-2', tiredHurt: 'tired-1' },
-    jerome: { normal: 'normal', injured: 'bloody', critical: 'bloody-2', dead: 'sleep', tired: 'panic-tired', tiredHurt: 'panic-tired' }
+    adrian: { normal: 'normal', injured: 'injured', critical: 'kill-injured', dead: 'sleep', tired: 'tired-1', tiredHurt: 'tired-2', panic: 'tired-2', sick: 'sick', sickHurt: 'sick-injured' },
+    oliver: { normal: 'normal', injured: 'panic', critical: 'panic-blood', dead: 'sleep', tired: 'tired-2', tiredHurt: 'tired-1', panic: 'panic-2', sick: 'tired-1', sickHurt: 'panic-blood' },
+    jerome: { normal: 'normal', injured: 'bloody', critical: 'bloody-2', dead: 'sleep', tired: 'panic-tired', tiredHurt: 'panic-tired', panic: 'panic-tired', sick: 'panic-tired', sickHurt: 'bloody-2' }
   };
 
   // ---- sound
@@ -436,7 +445,7 @@
   function drawSprite(a, t, set, frame, alpha) {
     const { img, flip } = frame;
     const lyingFallback = a.act === 'dead' && !set.dead;
-    const shake = (a.act === 'hit' || a.act === 'pushed' ? Math.sin(t * 90) * 3 : 0) + (isCritical(a) ? Math.sin(t * 61) * 1.4 + Math.sin(t * 37.7) : 0);
+    const shake = (a.act === 'hit' || a.act === 'pushed' ? Math.sin(t * 90) * 3 : 0) + (isCritical(a) || a.mind ? (Math.sin(t * 61) * 1.4 + Math.sin(t * 37.7)) * (isCritical(a) ? 1 : 0.6) : 0);
     const lunge = a.act === 'punch' && !(set.punch_r && !frame.weapon) ? (a.face === 'l' ? -12 : 12) : 0;
     const usesBob = a.motion && frame.still;
     const speed = a.motion === 3 ? 17 : a.motion === 2 ? 14 : a.motion === 4 ? 5 : 9;
@@ -472,8 +481,9 @@
     const sp = speedsFor(a.char);
     const has = (k) => !!rig.anims[k];
     const crit = isCritical(a);
-    const back = has('back-idle') && a.dir === 'up' && a.act !== 'dead' && !['punch', 'push', 'pushed'].includes(a.act);
-    const side = !back && has('side-idle') && a.act !== 'dead' && (a.dir !== 'down' || a.act === 'push' || a.act === 'pushed');
+    const lying = a.act === 'dead' || a.sleeping;
+    const back = has('back-idle') && a.dir === 'up' && !lying && !['punch', 'push', 'pushed'].includes(a.act);
+    const side = !back && has('side-idle') && !lying && (a.dir !== 'down' || a.act === 'push' || a.act === 'pushed');
     let key = 'idle', clock = tt, C;
     if (back) {
       if (a.act === 'hit') key = 'back-idle';
@@ -490,7 +500,7 @@
       else if (a.motion === 2 || a.motion === 3) { key = 'side-run'; C = 0.5 * 262 / sp.run * (a.motion === 3 ? 0.8 : 1); }
       else key = a.w && has('side-guard') ? 'side-guard' : 'side-idle';
       if (rig.anims[key].oneShot) clock = since;
-    } else if (a.act !== 'dead') {
+    } else if (!lying) {
       if (crit && has('hurt-walk')) key = a.motion ? 'hurt-walk' : 'hurt-idle';
       else if (a.motion === 4) key = has('creep') ? 'creep' : 'walk';
       else if (a.motion === 1) { key = 'walk'; C = (has('hard') ? 1.05 : 1.15) * 150 / sp.walk; }
@@ -499,26 +509,27 @@
     } else clock = 0;
     const pose = rig.pose(key, clock, C);
     let layers = pose.layers;
-    if (a.act === 'dead') layers = layers.map((L) => (L.p.startsWith('body') ? { ...L, p: 'body-closed', y: 0, sy: 1 } : L));
+    if (a.act === 'dead' || a.sleeping) layers = layers.map((L) => (L.p.startsWith('body') ? { ...L, p: 'body-closed', y: 0, sy: 1 } : L));
     return { key, side, crit, flip: side && a.face === 'r', layers, shadow: pose.shadow, since };
   }
   // draw one pose; side drawings face left, so they are mirrored when facing right
   function paintPose(a, t, rig, P, alpha) {
     const dirX = a.face === 'l' ? -1 : 1;
     const front = !P.side;
-    const shiver = P.crit ? Math.sin(t * 61) * 1.4 + Math.sin(t * 37.7) * 1.0 : 0;
+    const shiverK = P.crit ? 1 : a.mind === 2 ? 0.8 : a.mind === 1 ? 0.55 : 0;
+    const shiver = shiverK && !a.sleeping ? (Math.sin(t * 61) * 1.4 + Math.sin(t * 37.7) * 1.0) * shiverK : 0;
     const shake = (a.act === 'hit' && front ? Math.sin(t * 90) * 3 : 0) + shiver;
     const lunge = front && (a.act === 'punch' || a.act === 'push') ? dirX * 14 * Math.max(0, 1 - P.since * 3) : 0;
     const shove = a.act === 'pushed' && !rig.anims['side-pushed'] ? 0.12 * Math.max(0, 1 - P.since * 2) : 0;   // rock back when pushed
     const lean = a.act === 'dead' ? 0 : front ? (a.act === 'punch' ? dirX * 0.08 : 0) - dirX * shove : shove;
     ctx.save();
     ctx.globalAlpha = alpha;
-    if (a.act === 'dead') {
+    if (a.act === 'dead' || a.sleeping) {
       ctx.translate(a.x, a.y - 16);
       ctx.rotate((a.face === 'l' ? -1 : 1) * Math.PI / 2);
       ctx.scale(RIG_SCALE, RIG_SCALE);
       ctx.translate(-Rig.W / 2, -(rig.ground + 10) / 2);
-      rig.drawLayers(ctx, P.layers, { tint: 'dim' });
+      rig.drawLayers(ctx, P.layers, { tint: a.act === 'dead' ? 'dim' : null });
     } else {
       ctx.translate(a.x + shake + lunge, a.y);
       ctx.rotate(lean);
@@ -531,11 +542,11 @@
   function drawColored(a, t, rig, isMe) {
     const P = colorPose(a, t, rig, isMe);
     ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    ctx.beginPath(); ctx.ellipse(a.x, a.y, a.act === 'dead' ? 60 : 28 * P.shadow, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(a.x, a.y, a.act === 'dead' || a.sleeping ? 60 : 28 * P.shadow, 9, 0, 0, Math.PI * 2); ctx.fill();
     // changing move or turning around: the last pose dissolves into the new one instead of cutting
-    const sig = P.key + (P.flip ? '<' : '>') + (a.act === 'dead' ? 'x' : '');
+    const sig = P.key + (P.flip ? '<' : '>') + (a.act === 'dead' ? 'x' : a.sleeping ? 'z' : '');
     if (a._sig && sig !== a._sig && a._last) {
-      const sameView = a._last.side === P.side && a._last.flip === P.flip && a.act !== 'dead';
+      const sameView = a._last.side === P.side && a._last.flip === P.flip && a.act !== 'dead' && !a.sleeping;
       a._from = sameView ? a._last : null; a._fromT = t;
     }
     a._sig = sig;
@@ -552,8 +563,19 @@
     if (rig) drawColored(a, t, rig, isMe);
     else {
       const set = loadChar(a.char);
-      const frame = pickFrame(set, a, t + a.phase);
-      drawSprite(a, t, set, frame);
+      const a2 = a.sleeping && a.act !== 'dead' ? { ...a, act: 'dead', motion: 0 } : a;   // asleep: lies down like the fallen pose
+      const frame = pickFrame(set, a2, t + a.phase);
+      drawSprite(a2, t, set, frame);
+    }
+    if (a.sleeping && a.act !== 'dead') {      // little z's floating up
+      ctx.fillStyle = '#B9B0F0'; ctx.textAlign = 'center';
+      for (let i = 0; i < 3; i++) {
+        const u = ((t * 0.5 + i / 3) % 1);
+        ctx.globalAlpha = Math.sin(Math.PI * u) * 0.9;
+        ctx.font = `700 ${12 + i * 4}px Inter, sans-serif`;
+        ctx.fillText('z', a.x + 30 + u * 18 + i * 6, a.y - 50 - u * 50);
+      }
+      ctx.globalAlpha = 1;
     }
     // gunshot: muzzle flash and tracer for a moment after firing
     if (a.act === 'punch' && WEAPONS[a.char] && WEAPONS[a.char].kind === 'gun') {
@@ -590,6 +612,62 @@
       const y = z.y - SPR_H * SPR_SCALE * FEET - 8;
       ctx.fillStyle = 'rgba(10,10,10,0.7)'; ctx.fillRect(z.x - 26, y, 52, 6);
       ctx.fillStyle = '#7A9A3A'; ctx.fillRect(z.x - 25, y + 1, 50 * Math.max(0, z.hp) / z.maxHp, 4);
+    }
+  }
+
+  // ------------------------------------------------------------ blood
+  // Anyone (player or zombie) getting hit sprays drops away from the blow; they land and stay as stains for a while.
+  // Everyone sees it because it is started from the hit/dead state each client already receives.
+  const blood = { drops: [], stains: [] };
+  const BLOOD = ['#8E0E14', '#A3121A', '#6E0A10', '#B5161F'];
+  function splatter(x, y, dir, n, pool) {
+    for (let i = 0; i < n; i++) {
+      blood.drops.push({ x: x + (Math.random() - 0.5) * 16, y: y + (Math.random() - 0.5) * 6, h: 70 + Math.random() * 30,
+        vx: dir * (70 + Math.random() * 240) + (Math.random() - 0.5) * 90, vy: (Math.random() - 0.5) * 80, vh: 60 + Math.random() * 180,
+        r: 1.6 + Math.random() * 2.6, c: BLOOD[i % 4] });
+    }
+    if (pool) addStain(x + dir * 10, y + 4, 22 + Math.random() * 10, 0.85);
+    if (blood.drops.length > 400) blood.drops.splice(0, blood.drops.length - 400);
+  }
+  function addStain(x, y, r, a) {
+    blood.stains.push({ x, y, r, a, rot: Math.random() * Math.PI, sq: 0.45 + Math.random() * 0.2, t0: performance.now() / 1000, c: BLOOD[(Math.random() * 4) | 0] });
+    if (blood.stains.length > 260) blood.stains.shift();
+  }
+  // watch each actor's state; a fresh hit or death starts a splash
+  function bleedCheck(a, isOther) {
+    const act = a.act || '';
+    if (a._bAct === undefined) { a._bAct = act; return; }      // just appeared: no splash for an old state
+    if (act === a._bAct) return;
+    const dir = a.face === 'r' ? -1 : 1;                          // hits turn you toward the attacker, so blood flies the other way
+    if (act === 'hit') splatter(a.x, a.y, dir, 12);
+    else if (act === 'dead') {
+      splatter(a.x, a.y, dir, 24, true);
+      if (isOther && me && me.act !== 'dead' && Math.hypot(a.x - me.x, a.y - me.y) < 520) loseSanity(10, 'A friend fell…');
+    }
+    a._bAct = act;
+  }
+  function updateBlood(dt) {
+    for (let i = blood.drops.length - 1; i >= 0; i--) {
+      const d = blood.drops[i];
+      d.vh -= 900 * dt; d.h += d.vh * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vx *= 0.985;
+      if (d.h <= 0) { addStain(d.x, d.y, d.r * 1.7, 0.8); blood.drops.splice(i, 1); }
+    }
+  }
+  function drawStains() {
+    const now = performance.now() / 1000;
+    for (let i = blood.stains.length - 1; i >= 0; i--) {
+      const st = blood.stains[i], age = now - st.t0;
+      if (age > 40) { blood.stains.splice(i, 1); continue; }
+      ctx.globalAlpha = st.a * Math.min(1, (40 - age) / 10);
+      ctx.fillStyle = st.c;
+      ctx.beginPath(); ctx.ellipse(st.x, st.y, st.r, st.r * st.sq, st.rot * 0.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawDrops() {
+    for (const d of blood.drops) {
+      ctx.fillStyle = d.c;
+      ctx.beginPath(); ctx.arc(d.x, d.y - d.h, d.r, 0, Math.PI * 2); ctx.fill();
     }
   }
 
@@ -770,20 +848,21 @@
     }
     others.forEach((o) => { if (['punch', 'hit', 'push', 'pushed'].includes(o.act) && now > o.actUntil) o.act = ''; });
     let ix = 0, iy = 0;
-    const frozen = me.act !== '';
+    const frozen = me.act !== '' || me.sleeping;
     if (keys.has('a') || keys.has('arrowleft')) ix -= 1;
     if (keys.has('d') || keys.has('arrowright')) ix += 1;
     if (keys.has('w') || keys.has('arrowup')) iy -= 1;
     if (keys.has('s') || keys.has('arrowdown')) iy += 1;
     if (stick.id !== null && Math.hypot(stick.x, stick.y) > 0.15) { ix = stick.x; iy = stick.y; }
     const len = Math.hypot(ix, iy);
+    if (me.sleeping && len > 0.3) wake('Woke up');
     const crit = isCritical(me);
     let gait = wantedGait();
     if ((gait === GAIT.RUN || gait === GAIT.SPRINT) && (crit || me.exhausted || me.st <= 0)) gait = GAIT.WALK;   // too hurt or out of breath
     const running = (gait === GAIT.RUN || gait === GAIT.SPRINT) && len > 0.01 && !frozen;
     if (len > 0.01 && !frozen) {
       const nx = ix / Math.max(1, len), ny = iy / Math.max(1, len);
-      const walk = me.speed.walk * (crit ? 0.55 : me.exhausted ? 0.8 : 1);
+      const walk = me.speed.walk * (crit ? 0.55 : me.exhausted ? 0.8 : 1) * (me.mind === 2 ? 0.85 : 1) * (me.energy <= 0 ? 0.85 : 1);
       const speed = gait === GAIT.SPRINT ? me.speed.sprint : gait === GAIT.RUN ? me.speed.run : gait === GAIT.SLOW ? Math.min(walk, me.speed.slow) : walk;
       const sx = me.x + nx * speed * dt, sy = me.y + ny * speed * dt;
       if (!blocked(sx, me.y)) me.x = sx;
@@ -798,6 +877,7 @@
     else if (now > me.stPause && me.act !== 'dead') me.st = Math.min(me.maxSt, me.st + me.stamina.regen * dt * (me.motion === GAIT.SLOW ? 0.9 : me.motion ? 0.6 : 1) * needsFactor());
     updateGaitButtons(crit);
     updateNeeds(dt);
+    updateMind(dt);
     findNearBox();
     if (now - (update.lastHud || 0) > 0.5) { update.lastHud = now; renderMoodles(); updateCard(); }
     if (now - (update.lastAct || 0) > 0.25) { update.lastAct = now; renderActions(false); }
@@ -835,13 +915,20 @@
     ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * (innerWidth / 2 - cam.x * zoom), dpr * (innerHeight / 2 - cam.y * zoom));
 
     drawFloor();
+    drawStains();
     drawWalls();
+    bleedCheck(me, false);
+    others.forEach((o) => bleedCheck(o, true));
+    zombies.forEach((z) => bleedCheck(z, false));
+    updateBlood(dt);
     // depth-sort props and actors by their feet
     const items = PROPS.map((p) => ({ y: p.y + p.h, draw: () => drawProp(p) }));
-    others.forEach((o) => items.push({ y: o.y, draw: () => drawActor(o, t, false) }));
+    const sortY = (a) => a.sleeping && a.act !== 'dead' ? a.y + 300 : a.y;   // lying on furniture: drawn on top of it
+    others.forEach((o) => items.push({ y: sortY(o), draw: () => drawActor(o, t, false) }));
     zombies.forEach((z) => items.push({ y: z.act === 'dead' ? z.y - 40 : z.y, draw: () => drawZombie(z, t) }));
-    items.push({ y: me.y, draw: () => drawActor(me, t, true) });
+    items.push({ y: sortY(me), draw: () => drawActor(me, t, true) });
     items.sort((a, b) => a.y - b.y).forEach((i) => i.draw());
+    drawDrops();
     drawFloats();
   }
 
@@ -857,7 +944,7 @@
              sl: me.slot, w: me.w ? 1 : 0, ex: me.exhausted ? 1 : 0, hi: me.held ? me.held.id : null,
              gv: me.gifts.length ? me.gifts.map(({ t, id, item }) => ({ t, id, item })) : null, ga: me.acks.length ? me.acks.map(({ id, ok }) => ({ id, ok })) : null,
              hl: me.heal && now < me.healUntil ? me.heal : null,
-             pu: me.push && now < me.pushUntil ? me.push : null,
+             pu: me.push && now < me.pushUntil ? me.push : null, sp: me.sleeping ? 1 : 0, sn: me.mind || 0,
              z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx, s }) => ({ t, id, d, fx, s })) : null };
   }
   async function send(force) {
@@ -893,7 +980,7 @@
     }
     const prevAi = o.actId;
     Object.assign(o, { userId: pr.userId, tx: meta.x, ty: meta.y, dir: meta.d || 'down', motion: meta.m || 0, char: meta.c || 'adrian', name: meta.n || 'Survivor', charName: charInfo ? charInfo.name : '', seen: Date.now(),
-                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null, tired: !!meta.ex });
+                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null, tired: !!meta.ex, sleeping: !!meta.sp, mind: meta.sn || 0 });
     const now = performance.now() / 1000;
     if (meta.a === 'dead') { if (o.act !== 'dead') playDeath(volAt(o.x, o.y)); o.act = 'dead'; }
     else if (meta.ai && meta.ai !== prevAi && ['punch', 'hit', 'push', 'pushed'].includes(meta.a)) {
@@ -1041,13 +1128,13 @@
   // ------------------------------------------------------------ items, food and water
   const ITEMS = {
     water_bottle: { name: 'Water bottle', water: 35, icon: 'bottle' },
-    soda:         { name: 'Soda', water: 20, food: 4, icon: 'can' },
+    soda:         { name: 'Soda', water: 20, food: 4, energy: 12, icon: 'can' },
     juice:        { name: 'Juice box', water: 25, food: 3, icon: 'box' },
     canned_beans: { name: 'Canned beans', food: 32, water: -2, icon: 'can' },
     bread:        { name: 'Bread', food: 20, water: -3, icon: 'bread' },
     sandwich:     { name: 'Sandwich', food: 28, icon: 'bread' },
     chips:        { name: 'Chips', food: 12, water: -4, icon: 'bag' },
-    chocolate:    { name: 'Chocolate', food: 10, stamina: 25, icon: 'bar' },
+    chocolate:    { name: 'Chocolate', food: 10, stamina: 25, mind: 6, icon: 'bar' },
     energy_bar:   { name: 'Energy bar', food: 16, stamina: 15, icon: 'bar' },
     apple:        { name: 'Apple', food: 12, water: 6, icon: 'apple' },
     bandage:      { name: 'Bandage', hp: 12, med: true, icon: 'bandage' },
@@ -1138,6 +1225,8 @@
       if (it.food) me.food = clamp(me.food + it.food);
       if (it.water) me.water = clamp(me.water + it.water);
       if (it.stamina) me.st = Math.min(me.maxSt, me.st + it.stamina);
+      if (it.energy) me.energy = clamp(me.energy + it.energy);
+      if (it.mind) me.sanity = clamp(me.sanity + it.mind);
       if (it.hp) { const amt = it.hp * (me.canHeal ? 2 : 1); me.hp = Math.min(me.maxHp, me.hp + amt); floatText(me.x, me.y, '+' + amt, '#7BC47F'); }
       else floatText(me.x, me.y, it.water && !it.food ? 'Drank ' + it.name : 'Ate ' + it.name, '#F3D9A0');
       invRemoveAt(i);
@@ -1179,6 +1268,8 @@
     if (it.food) parts.push((it.food > 0 ? '+' : '') + it.food + ' food');
     if (it.water) parts.push((it.water > 0 ? '+' : '') + it.water + ' water');
     if (it.stamina) parts.push('+' + it.stamina + ' stamina');
+    if (it.energy) parts.push('+' + it.energy + ' energy');
+    if (it.mind) parts.push('+' + it.mind + ' sanity');
     if (it.hp) parts.push('+' + it.hp + ' health');
     if (it.bag) parts.push('+6 slots');
     return parts.length ? ' (' + parts.join(', ') + ')' : '';
@@ -1311,12 +1402,17 @@
     let best = null, bd = 70;
     CONTAINERS.forEach((p) => { const d = boxDistance(p); if (d < bd) { best = p; bd = d; } });
     nearBox = best;
-    $('prompt').hidden = !best || !!openBox || me.act === 'dead';
+    nearRest = null;
+    if (!best) { let rd = 60; RESTS.forEach((p) => { const d = boxDistance(p); if (d < rd) { nearRest = p; rd = d; } }); }
+    $('prompt').hidden = (!best && !nearRest) || !!openBox || me.act === 'dead';
     if (best) $('prompt-text').textContent = 'Search ' + best.cname;
+    else if (nearRest) $('prompt-text').textContent = me.sleeping ? 'Wake up' : (nearRest.kind === 'bed' ? 'Sleep in bed' : 'Nap on sofa');
     if (openBox && boxDistance(openBox) > 110) closeLoot();
   }
   function interact() {
     if (openBox) { closeLoot(); return; }
+    if (me.sleeping) { wake('Woke up'); return; }
+    if (!nearBox && nearRest) { startSleep(nearRest); return; }
     if (!nearBox || me.act === 'dead') return;
     openBox = nearBox; searchedBoxes.add(openBox.cid);
     renderLoot(); $('loot').hidden = false; $('prompt').hidden = true;
@@ -1356,20 +1452,80 @@
   let starveTick = 0;
   function updateNeeds(dt) {
     if (me.act === 'dead') return;
-    me.food = clamp(me.food - FOOD_PER_SEC * dt);
+    me.food = clamp(me.food - FOOD_PER_SEC * dt * (me.mind === 2 ? 1.5 : 1) * (me.sleeping ? 0.5 : 1));
     me.water = clamp(me.water - WATER_PER_SEC * dt * (me.motion === 3 ? 2.2 : me.motion === 2 ? 1.6 : 1));
     if (me.food <= 0 || me.water <= 0) {
       starveTick += dt;
       if (starveTick >= 4) { starveTick = 0; me.hp = Math.max(0, me.hp - 1); if (me.hp <= 0) takeHit(0, me.x); updateCard(); }
     } else starveTick = 0;
   }
-  function needsFactor() { return me.food < 20 || me.water < 20 ? 0.6 : 1; } // low food/water slows stamina recovery
+  // low food/water, panic or no sleep slow stamina recovery
+  function needsFactor() { return (me.food < 20 || me.water < 20 ? 0.6 : 1) * (me.mind ? 0.7 : 1) * (me.energy < 25 ? 0.8 : 1); }
+
+  // ------------------------------------------------------------ energy, sleep and sanity
+  // Energy runs down while awake (faster when running); sleeping on a bed or sofa refills it.
+  // Sanity drops with every kill, and steadily when short on sleep. Low sanity: panic, then sickness.
+  const ENERGY_PER_SEC = 100 / 720;            // a full night's worth lasts about 12 minutes
+  const MIND = { adrian: 0.6, jerome: 0.8, oliver: 1.3 };   // how hard it hits each survivor (soldier < doctor < Oliver)
+  const mindK = () => MIND[me.char] ?? 1;
+  let sickTick = 0;
+  function loseSanity(n, why) {
+    me.sanity = clamp(me.sanity - n * mindK());
+    if (why) floatText(me.x, me.y + 20, why, '#D98AB5');
+  }
+  function onKill() { me.kills++; loseSanity(6, '-sanity'); }
+  const RESTS = PROPS.filter((p) => p.kind === 'bed' || p.kind === 'sofa');
+  let nearRest = null;
+  function startSleep(spot) {
+    if (me.act === 'dead' || me.sleeping) return;
+    me.sleeping = true; me.sleepSpot = spot.kind; me.motion = 0; me.w = false;
+    me.preSleep = { x: me.x, y: me.y };                      // lie down on it; stand back up where you were
+    me.x = spot.x + spot.w / 2; me.y = spot.kind === 'bed' ? spot.y + spot.h * 0.55 : spot.y + spot.h * 0.8;
+    floatText(me.x, me.y, spot.kind === 'bed' ? 'Sleeping…' : 'Napping…', '#B9B0F0');
+    renderMoodles.last = null; send(true);
+  }
+  function wake(msg) {
+    if (!me.sleeping) return;
+    me.sleeping = false;
+    if (me.preSleep) { me.x = me.preSleep.x; me.y = me.preSleep.y; me.preSleep = null; }
+    if (msg) floatText(me.x, me.y, msg, '#B9B0F0');
+    renderMoodles.last = null; send(true);
+  }
+  function updateMind(dt) {
+    if (me.act === 'dead') { $('panicfx').className = ''; return; }
+    if (me.sleeping) {
+      me.energy = clamp(me.energy + (me.sleepSpot === 'bed' ? 4 : 2.5) * dt);
+      me.sanity = clamp(me.sanity + (me.sleepSpot === 'bed' ? 1.5 : 1) * dt);
+      if (me.energy >= 100 && me.sanity >= 100) wake('Rested');
+    } else {
+      me.energy = clamp(me.energy - ENERGY_PER_SEC * dt * (me.motion === 3 ? 2 : me.motion === 2 ? 1.5 : 1));
+      let ds = 0;
+      if (me.energy <= 0) ds = -1.2 * mindK();
+      else if (me.energy < 25) ds = -0.45 * mindK();
+      else if (me.energy > 50 && me.food > 30 && me.water > 30 && ![...zombies.values()].some((z) => z.act !== 'dead' && Math.hypot(z.x - me.x, z.y - me.y) < 420)) ds = 0.12;
+      me.sanity = clamp(me.sanity + ds * dt);
+    }
+    const st = me.sanity < 15 ? 2 : me.sanity < 40 ? 1 : 0;
+    if (st !== me.mind) {
+      if (st > (me.mind || 0)) floatText(me.x, me.y, st === 2 ? 'Feeling sick…' : 'Panicking!', st === 2 ? '#9BC27A' : '#E08AB5');
+      me.mind = st; renderMoodles.last = null; send(true);
+    }
+    if (st === 2 && !me.sleeping) {             // sick: slowly loses health, but the sickness alone won't kill
+      sickTick += dt;
+      if (sickTick >= 5) { sickTick = 0; if (me.hp > 1) { me.hp -= 1; floatText(me.x, me.y, '-1', '#9BC27A'); updateCard(); } }
+    } else sickTick = 0;
+    const fx = me.sleeping ? '' : st ? 'on' + st : '';
+    if ($('panicfx').className !== fx) $('panicfx').className = fx;
+  }
   function renderMoodles() {
     const m = [];
     if (me.water <= 0) m.push(['Parched · losing health', '#F04A50']); else if (me.water < 20) m.push(['Very thirsty', '#E0A93A']); else if (me.water < 45) m.push(['Thirsty', '#6FB3E8']);
     if (me.food <= 0) m.push(['Starving · losing health', '#F04A50']); else if (me.food < 20) m.push(['Very hungry', '#E0A93A']); else if (me.food < 45) m.push(['Hungry', '#E8C547']);
     if (me.exhausted) m.push(['Exhausted', '#9C8CE0']);
     if (isCritical(me)) m.push(['Badly hurt · can\'t run', '#F04A50']);
+    if (me.sleeping) m.push([me.sleepSpot === 'bed' ? 'Sleeping · move to wake' : 'Napping · move to wake', '#B9B0F0']);
+    else if (me.energy <= 0) m.push(['Need sleep · losing sanity', '#9C8CE0']); else if (me.energy < 25) m.push(['Sleepy', '#9C8CE0']);
+    if (me.mind === 2) m.push(['Sick · losing health', '#9BC27A']); else if (me.mind === 1) m.push(['Panicking', '#E08AB5']);
     const key = m.map((x) => x[0]).join('|');
     if (key === renderMoodles.last) return; renderMoodles.last = key;
     $('moodles').replaceChildren(...m.map(([t, c]) => el('span', { class: 'moodle', style: 'border-color:' + c }, el('i', { style: 'background:' + c }), t)));
@@ -1402,6 +1558,7 @@
   function attack() {
     const now = performance.now() / 1000;
     if (me.act === 'dead' || me.act === 'hit' || now < me.nextPunch) return;
+    if (me.sleeping) { wake('Woke up'); return; }
     if (me.exhausted || me.st < WEAPON.cost) { tooTired(); return; }
     me.w = true;                                   // attacking draws your weapon
     me.nextPunch = now + WEAPON.cd;
@@ -1423,6 +1580,7 @@
     if (best) {
       const id = uid();
       if (best.isZombie) {
+        if (best.o.act !== 'dead' && best.o.hp - me.dmg <= 0) onKill();
         if (amHost()) damageZombie(best.o, me.dmg, me.x, id);
         else { best.o.act = 'hit'; best.o.actUntil = now + 0.3; floatText(best.o.x, best.o.y, '-' + me.dmg, '#C8101A'); }
       } else landedOn.set(best.o.userId, now);
@@ -1435,6 +1593,7 @@
 
   function takeHit(dmg, fromX, shove) {
     if (me.act === 'dead') return;
+    if (me.sleeping) wake('Woke up!');
     dmg = Math.max(1, Math.round(dmg * (me.armor || 1)));
     me.hp = Math.max(0, me.hp - dmg);
     me.face = fromX > me.x ? 'r' : 'l';           // turn toward the attacker
@@ -1456,6 +1615,7 @@
   // Jerome: heal the nearest teammate, or bring a downed one back.
   function heal() {
     if (!me.canHeal || me.act === 'dead') return;
+    if (me.sleeping) { wake('Woke up'); return; }
     const now = performance.now() / 1000;
     if (now < me.nextHeal) { floatText(me.x, me.y + 40, 'Not ready', '#A9A396'); return; }
     let best = null, bestD = 120;
@@ -1477,6 +1637,7 @@
   const PUSH = { range: 115, force: 720, cost: 12, cd: 4 };
   function push() {
     if (!me.canHeal || me.act === 'dead' || me.act === 'hit' || me.act === 'pushed') return;
+    if (me.sleeping) { wake('Woke up'); return; }
     const now = performance.now() / 1000;
     if (now < (me.nextPush || 0)) { floatText(me.x, me.y + 40, 'Push in ' + Math.ceil(me.nextPush - now) + 's', '#A9A396'); return; }
     if (me.exhausted || me.st < PUSH.cost) { tooTired(); return; }
@@ -1542,7 +1703,7 @@
 
   function respawn() {
     if (me.act !== 'dead') return;
-    me.hp = me.maxHp; me.st = me.maxSt; me.exhausted = false; me.act = ''; me.actId++; me.x = me.spawn.x; me.y = me.spawn.y; me.dir = 'down';
+    me.hp = me.maxHp; me.st = me.maxSt; me.exhausted = false; me.sleeping = false; me.sanity = Math.max(me.sanity, 50); me.energy = Math.max(me.energy, 60); me.act = ''; me.actId++; me.x = me.spawn.x; me.y = me.spawn.y; me.dir = 'down';
     $('youdied').hidden = true; $('respawn').hidden = true;
     send(true); updateCard(); renderOnline(); saveSoon();
   }
@@ -1720,7 +1881,11 @@
     if (set) {
       const f = me.hp / me.maxHp;
       const tired = me.exhausted || me.st < me.maxSt * 0.25;
-      const mood = me.act === 'dead' ? set.dead : f > 0.66 ? (tired ? set.tired : set.normal) : f > 0.33 ? (tired ? set.tiredHurt : set.injured) : set.critical;
+      let mood = me.act === 'dead' || me.sleeping ? set.dead : f > 0.66 ? (tired ? set.tired : set.normal) : f > 0.33 ? (tired ? set.tiredHurt : set.injured) : set.critical;
+      if (me.act !== 'dead' && !me.sleeping && f > 0.33) {
+        if (me.mind === 2) mood = f > 0.66 ? set.sick : set.sickHurt;
+        else if (me.mind === 1) mood = set.panic;
+      }
       return `assets/portraits/${me.char}/${mood}.png`;
     }
     return `assets/sprites/${me.char}/front.png`;
@@ -1740,6 +1905,7 @@
     $('hpfill').style.width = (100 * me.hp / me.maxHp) + '%';
     $('hpnum').textContent = me.hp + '/' + me.maxHp;
     if (me.food != null) { $('foodfill').style.width = me.food.toFixed(1) + '%'; $('waterfill').style.width = me.water.toFixed(1) + '%'; }
+    if (me.energy != null) { $('energyfill').style.width = me.energy.toFixed(1) + '%'; $('sanfill').style.width = me.sanity.toFixed(1) + '%'; }
   }
 
   // ------------------------------------------------------------ boot
@@ -1764,7 +1930,7 @@
     const stam = staminaFor(charId);
     me = { x: spawnX, y: spawnY, dir: 'down', motion: 0, char: charId, charName: info ? info.name : charId, name: row.name || profile.name, phase: 0, speed: speedsFor(charId),
            hp: combat.maxHp, maxHp: combat.maxHp, dmg: combat.dmg, act: '', actId: 0, actUntil: 0, face: 'r', kb: 0, hit: null, hitUntil: 0, nextPunch: 0, spawn: { x: spawnX, y: spawnY },
-           slot: row.slot, w: false, st: stam.maxSt, maxSt: stam.maxSt, stamina: stam, armor: combat.armor, stPause: 0, exhausted: false,
+           slot: row.slot, w: false, st: stam.maxSt, maxSt: stam.maxSt, stamina: stam, armor: combat.armor, energy: 100, sanity: 100, mind: 0, sleeping: false, kills: 0, stPause: 0, exhausted: false,
            canHeal: charId === 'jerome', nextHeal: 0, heal: null, healUntil: 0, held: null, gifts: [], acks: [] };
     if (matchMedia('(max-width: 760px), (max-height: 500px)').matches) $('online').classList.add('collapsed');
     document.body.classList.toggle('medic', me.canHeal);

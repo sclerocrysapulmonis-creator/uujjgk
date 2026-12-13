@@ -13,7 +13,8 @@ window.Rig = (() => {
   // They are mapped into rig units so the feet land on the floor line at the same height as the front view.
   const SIDE = {
     adrian: { cw: 560, ch: 836, k: 1000 / 763, cx: 280, feet: 828, hip: [265, 445], shoulder: [305, 300], waist: 540 },
-    jerome: { cw: 1167, ch: 1507, k: 0.75, x0: -290 * 0.75, y0: -100 * 0.75, hip: [577, 825], shoulder: [607, 565], waist: 925 }
+    jerome: { cw: 1167, ch: 1507, k: 0.75, x0: -290 * 0.75, y0: -100 * 0.75, hip: [577, 825], shoulder: [607, 565], waist: 925 },
+    oliver: { cw: 1167, ch: 1507, k: 0.75, x0: -290 * 0.75, y0: -63, hip: [565, 800], shoulder: [600, 565], waist: 880 }
   };
   function sideFrame(id, ground) {
     const sd = SIDE[id]; if (!sd) return null;
@@ -23,7 +24,8 @@ window.Rig = (() => {
   // per character: where the feet touch the floor, where the jacket ends, and which moves exist
   const CONFIG = {
     adrian: { ground: 1007, waist: 630, kind: 'adrian' },
-    jerome: { ground: 1027, waist: 658, kind: 'jerome' }
+    jerome: { ground: 1027, waist: 658, kind: 'jerome' },
+    oliver: { ground: 998, waist: 600, kind: 'oliver' }
   };
 
   // swap between two drawings without a hard cut: the new one fades in on top,
@@ -58,6 +60,11 @@ window.Rig = (() => {
       const up = smooth(lift);
       if (bent && up > 0.5) return { p: `leg-${side}-up`, x: 0, y: (1 - up) * LEG_LIFT, a: 1 };
       return { p: `leg-${side}`, x: 0, y: -up * LEG_LIFT, a: 1 };
+    }
+    // a leg that lifts by getting shorter from the hip (no raised drawing needed)
+    function legShort(part, lift, D = 32) {
+      const up = smooth(lift), top = 500;
+      return { p: part, sy: 1 - up * D / (GROUND - top), ay: top };
     }
     // running: two drawings, a bounce that lands right when they change, a little squash on landing and a sway
     function run(t, C, [f1, f2], bounce, tilt) {
@@ -120,6 +127,26 @@ window.Rig = (() => {
       sprint: { label: 'SPRINT', parts: ['sprint-1', 'sprint-2'], pose: (t, C = 0.56) => run(t, C, ['sprint-1', 'sprint-2'], 16, 0.012) },
       hard:   { label: 'SPRINT HARDER', parts: ['sprint-hard-1', 'sprint-hard-2'], pose: (t, C = 0.78) => run(t, C, ['sprint-hard-1', 'sprint-hard-2'], 11, 0.018) }
     };
+    else if (cfg.kind === 'oliver') anims = {
+      ...standing,
+      walk: {
+        label: 'WALK', parts: ['walk-1', 'walk-2', 'leg-l', 'leg-r'],
+        pose: (t, C = 1.0) => {
+          const p = (t / C) % 1;
+          const lr = p < 0.5 ? wave(p * 2) : 0, ll = p >= 0.5 ? wave(p * 2 - 1) : 0;
+          const rise = -Math.max(ll, lr) * 9, lean = (ll - lr) * 4;
+          const A = body('walk-1', t, { x: lean, y: rise, breath: 0.4 }), B = body('walk-2', t, { x: lean, y: rise, breath: 0.4 });
+          const win = 0.045, d0 = Math.min(p, 1 - p), d1 = Math.abs(p - 0.5);
+          let arms;
+          if (d1 < win) arms = swap(A, B, (p - 0.5 + win) / (2 * win));
+          else if (d0 < win) arms = swap(B, A, ((p + win) % 1) / (2 * win));
+          else arms = [p < 0.5 ? A : B];
+          return { layers: [legShort('leg-l', ll), legShort('leg-r', lr), ...arms], shadow: 1 - Math.max(ll, lr) * 0.05 };
+        }
+      },
+      run:    { label: 'RUN', parts: ['run-1', 'run-2'], pose: (t, C = 0.56) => run(t, C, ['run-1', 'run-2'], 15, 0.012) },
+      sprint: { label: 'SPRINT', parts: ['sprint-1', 'sprint-2'], pose: (t, C = 0.46) => run(t, C, ['sprint-1', 'sprint-2'], 18, 0.014) }
+    };
     else anims = {
       ...standing,
       // his walk is drawn as two full poses; standing straight goes in between as the passing pose
@@ -132,8 +159,10 @@ window.Rig = (() => {
     const SF = sideFrame(id, GROUND);
     const PARTS = {
       adrian: ['back-body', 'hurt-body', 'hs-body'],
-      jerome: ['back-body', 'hurt-body', 'side-hurt-body']
+      jerome: ['back-body', 'hurt-body', 'side-hurt-body'],
+      oliver: ['back-body', 'hurt-body', 'side-hurt-body']
     };
+    const NO_RAISED = id === 'oliver';          // his back and hurt legs have no raised drawings: they lift by shortening
     const imgsWanted = (p) => (PARTS[id] || []).includes(p);
     if (SF) {
       const HIP = SF.P(...SF.hip), SHOULDER = SF.P(...SF.shoulder), WAIST_S = SF.oy + SF.waist * SF.k;
@@ -214,6 +243,77 @@ window.Rig = (() => {
           pose: (e) => ({ layers: [{ p: 'side-hurt', x: 6 + Math.sin(e * 60) * 3 * Math.max(0, 1 - e * 2.5) }], shadow: 1 })
         }
       });
+      // two groups of layers: the new group fades in on top, then the old one fades out underneath
+      const groupSwap = (A, B, k) => {
+        k = clamp01(k);
+        if (k <= 0) return A; if (k >= 1) return B;
+        return k < 0.5 ? [...A, ...B.map((L) => ({ ...L, a: (L.a ?? 1) * smooth(k * 2) }))] : [...A.map((L) => ({ ...L, a: (L.a ?? 1) * smooth(2 - k * 2) })), ...B];
+      };
+      if (cfg.kind === 'oliver') {
+        const S = (x, y) => ({ x: x * SF.k, y: y * SF.k });          // canvas pixels -> rig units
+        const guard = (t, extra = {}) => {
+          const y = extra.y || 0, far = S(-95, -10);
+          return [
+            { p: 'side-combat-arm', x: far.x, y: far.y + y },
+            { p: 'side-combat-body', y },
+            { p: 'side-combat-arm', y }
+          ];
+        };
+        Object.assign(anims, {
+          'side-run': {
+            view: 'side', label: 'RUN', parts: ['side-run-torso', 'side-run-arm', 'side-leg', 'side-leg-bent', 'side-leg-back'],
+            // four beats: legs apart, legs passing, legs apart the other way round, passing
+            pose: (t, C = 0.52) => {
+              const p = (t / C) % 1, f = p * 4, k2 = Math.floor(f), u = f - k2;
+              const air = Math.abs(Math.sin(TAU * p * 2 + Math.PI / 2));
+              const y = -(1 - air) * 14, sw = Math.sin(TAU * p);
+              const arms = (near) => [
+                ...near,
+                { p: 'side-run-arm', y, r: 0.25 * sw, ...SHOULDER }
+              ];
+              const beat = (i) => {
+                const torso = { p: 'side-run-torso', y };
+                if (i % 2 === 1) return arms([legL(-0.18, { f: 'dim', x: 6, y }), legL(0.22, { y }), torso]);
+                const bentNear = i === 0;
+                return arms([
+                  { p: bentNear ? 'side-leg-back' : 'side-leg-bent', f: 'dim', y, x: bentNear ? 0 : 8 },
+                  { p: bentNear ? 'side-leg-bent' : 'side-leg-back', y },
+                  torso
+                ]);
+              };
+              const win = 0.06;
+              let layers;
+              if (u > 1 - win) layers = groupSwap(beat(k2), beat((k2 + 1) % 4), (u - (1 - win)) / win);
+              else layers = beat(k2);
+              return { layers, shadow: 1 - (1 - air) * 0.1 };
+            }
+          },
+          'side-guard': {
+            view: 'side', label: 'GUARD', parts: ['side-combat-body', 'side-combat-arm'],
+            pose: (t) => { const b = wave((t / 0.9) % 1); return { layers: guard(t, { y: -b * 4 }), shadow: 1 }; }
+          },
+          'side-punch': {
+            view: 'side', label: 'PUNCH', parts: ['side-combat-body', 'side-combat-arm', 'side-punch-1', 'side-punch-2'], oneShot: 0.45,
+            pose: (e) => {
+              const P1 = [{ p: 'side-punch-1', x: -8 }], P2 = [{ p: 'side-punch-2', x: -4 }];
+              let layers;
+              if (e < 0.04) layers = groupSwap(guard(e), P1, e / 0.04);
+              else if (e < 0.13) layers = P1;
+              else if (e < 0.17) layers = groupSwap(P1, P2, (e - 0.13) / 0.04);
+              else if (e < 0.34) layers = P2;
+              else layers = groupSwap(P2, guard(e), (e - 0.34) / 0.06);
+              return { layers, shadow: 1 };
+            }
+          },
+          'side-hurt': {
+            view: 'side', label: 'HURT', parts: ['side-hurt-body', 'side-leg'], oneShot: 0.5,
+            pose: (e) => {
+              const j = 6 + Math.sin(e * 60) * 3 * Math.max(0, 1 - e * 2.5);
+              return { layers: [legL(0.04, { f: 'dim', x: 8 + j }), legL(-0.03, { x: j }), { p: 'side-hurt-body', x: j }], shadow: 1 };
+            }
+          }
+        });
+      }
       if (cfg.kind === 'jerome') Object.assign(anims, {
         'side-run': {
           view: 'side', label: 'RUN', parts: ['side-body', 'side-arm', 'side-leg', 'side-leg-kick'],
@@ -267,17 +367,18 @@ window.Rig = (() => {
     const tremble = (t, k = 1) => ({ x: (Math.sin(t * 47) * 1.6 + Math.sin(t * 29.3) * 1.2) * k, y: Math.sin(t * 39.1) * 0.8 * k });
     const walkCycle = (t, C) => { const p = (t / C) % 1; return { p, lr: p < 0.5 ? wave(p * 2) : 0, ll: p >= 0.5 ? wave(p * 2 - 1) : 0 }; };
     if (imgsWanted('back-body')) {
-      const bl = legOf('back-leg-l', 'back-leg-l-up');
-      const br = legOf('back-leg-r', 'back-leg-r-up');
+      const bl = NO_RAISED ? legOf('back-leg-l', null, 32) : legOf('back-leg-l', 'back-leg-l-up');
+      const br = NO_RAISED ? legOf('back-leg-r', null, 32) : legOf('back-leg-r', 'back-leg-r-up');
+      const upParts = NO_RAISED ? [] : ['back-leg-l-up', 'back-leg-r-up'];
       Object.assign(anims, {
         'back-idle': { view: 'back', label: 'IDLE', parts: ['back-body', 'back-leg-l', 'back-leg-r'],
           pose: (t) => ({ layers: [bl(0), br(0), body('back-body', t)], shadow: 1 }) },
-        'back-walk': { view: 'back', label: 'WALK', parts: ['back-body', 'back-leg-l', 'back-leg-r', 'back-leg-l-up', 'back-leg-r-up'],
+        'back-walk': { view: 'back', label: 'WALK', parts: ['back-body', 'back-leg-l', 'back-leg-r', ...upParts],
           pose: (t, C = 1.05) => {
             const { lr, ll } = walkCycle(t, C);
             return { layers: [bl(ll), br(lr), body('back-body', t, { x: (lr - ll) * 4, y: -Math.max(ll, lr) * 9, breath: 0.4 })], shadow: 1 - Math.max(ll, lr) * 0.05 };
           } },
-        'back-run': { view: 'back', label: 'RUN', parts: ['back-body', 'back-leg-l-up', 'back-leg-r-up'],
+        'back-run': { view: 'back', label: 'RUN', parts: ['back-body', 'back-leg-l', 'back-leg-r', ...upParts],
           pose: (t, C = 0.52) => {
             const { lr, ll } = walkCycle(t, C), air = Math.max(ll, lr);
             return { layers: [bl(ll), br(lr), body('back-body', t, { x: (lr - ll) * 6, y: -air * 16, breath: 0 })], shadow: 1 - air * 0.12 };
@@ -286,10 +387,10 @@ window.Rig = (() => {
     }
     if (imgsWanted('hurt-body')) {
       // front: Adrian has his own hurt legs; Jerome keeps his normal legs
-      const own = cfg.kind === 'adrian';
-      const hl = own ? legOf('hurt-leg-l', 'hurt-leg-l-up') : legOf('leg-l', null, 26);
-      const hr = own ? legOf('leg-r', 'hurt-leg-r-up') : legOf('leg-r', null, 26);
-      const hurtParts = own ? ['hurt-body', 'hurt-leg-l', 'leg-r', 'hurt-leg-l-up', 'hurt-leg-r-up'] : ['hurt-body', 'leg-l', 'leg-r'];
+      const own = cfg.kind === 'adrian', oli = cfg.kind === 'oliver';
+      const hl = own ? legOf('hurt-leg-l', 'hurt-leg-l-up') : oli ? legOf('hurt-leg-l', null, 26) : legOf('leg-l', null, 26);
+      const hr = own ? legOf('leg-r', 'hurt-leg-r-up') : oli ? legOf('hurt-leg-r', null, 26) : legOf('leg-r', null, 26);
+      const hurtParts = own ? ['hurt-body', 'hurt-leg-l', 'leg-r', 'hurt-leg-l-up', 'hurt-leg-r-up'] : oli ? ['hurt-body', 'hurt-leg-l', 'hurt-leg-r'] : ['hurt-body', 'leg-l', 'leg-r'];
       const hb = (t, extra = {}) => { const j = tremble(t); return { ...body('hurt-body', t * 1.6, { breath: 1.4, ...extra }), x: (extra.x || 0) + j.x, y: (extra.y || 0) + j.y - breath(t * 1.6, 1.4) * 4 }; };
       Object.assign(anims, {
         'hurt-idle': { view: 'front', label: 'BADLY HURT', parts: hurtParts,
