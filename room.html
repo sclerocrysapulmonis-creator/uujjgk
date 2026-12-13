@@ -320,16 +320,30 @@
 
   // Furniture: x, y, w, h = footprint (collides); tall = drawn height above it.
   // `box` marks a container you can search (E); its loot is rolled from `box` below, the same for everyone in the room.
-  const P = (kind, x, y, w, h, tall, extra) => ({ kind, x: x * T, y: y * T, w: w * T, h: h * T, tall, ...extra });
+  const P = (kind, x, y, w, h, tall, extra) => {
+    const o = { kind, x: x * T, y: y * T, w: w * T, h: h * T, tall, ...extra };
+    if (o.sortY) o.sortY *= T;
+    return o;
+  };
+  // painted lobby (artwork at 2× world size)
+  const LOBBY_ART = {};
+  ['floor', 'wall', 'carpet', 'pillar-top', 'pillar-bottom'].forEach((n) => { const im = new Image(); im.src = `assets/lobby/${n}.png`; LOBBY_ART[n] = im; });
+  const LOBBY = { x0: 0, y0: 19, x1: 28, y1: 37 };
+  const inLobby = (tx, ty) => tx >= LOBBY.x0 && tx <= LOBBY.x1 && ty >= LOBBY.y0 && ty <= LOBBY.y1;
+  let floorPattern = null;
   const PROPS = [
     // lobby (offset 19 rows down)
-    P('pillar', 4, 22, 0.8, 0.8, 150), P('pillar', 23.2, 22, 0.8, 0.8, 150), P('pillar', 4, 30, 0.8, 0.8, 150), P('pillar', 23.2, 30, 0.8, 0.8, 150),
-    P('sofa', 8, 25, 3, 1, 36), P('table', 12.5, 25.2, 3, 1.2, 24), P('sofa', 17, 25, 3, 1, 36), P('sofa', 12.5, 28, 3, 1, 36),
+    // painted columns (lobby art): the base near the carpet is solid; the column is drawn reaching toward the wall
+    P('artpillar', 6.79, 25.3, 1.95, 0.7, 0, { art: 'top', ax: 6.79, ay: 19.27, aw: 1.95, ah: 6.72 }),
+    P('artpillar', 20.26, 25.3, 1.95, 0.7, 0, { art: 'top', ax: 20.26, ay: 19.27, aw: 1.95, ah: 6.72 }),
+    P('artpillar', 6.79, 31.01, 1.95, 0.7, 0, { art: 'bottom', ax: 6.79, ay: 31.01, aw: 1.95, ah: 6.72, sortY: 37.7 }),
+    P('artpillar', 20.26, 31.01, 1.95, 0.7, 0, { art: 'bottom', ax: 20.26, ay: 31.01, aw: 1.95, ah: 6.72, sortY: 37.7 }),
+    P('sofa', 9.3, 28.6, 3, 1, 36), P('table', 13.05, 28.9, 3, 1.2, 24), P('sofa', 16.8, 28.6, 3, 1, 36), P('sofa', 13.05, 31.3, 3, 1, 36),
     // a baseball bat lying next to the red sofa; only Mia can take it for now
-    P('batspot', 20.15, 25.2, 1.1, 0.6, 0, { box: 'batspot', cname: 'Baseball bat', cid: 'lobby-bat', only: 'mina', noSolid: true }),
+    P('batspot', 19.9, 29.75, 1.1, 0.6, 0, { box: 'batspot', cname: 'Baseball bat', cid: 'lobby-bat', only: 'mina', noSolid: true }),
     P('plant', 1.3, 20.3, 0.7, 0.7, 70), P('plant', 26, 20.3, 0.7, 0.7, 70), P('plant', 1.3, 35.6, 0.7, 0.7, 70), P('plant', 26, 35.6, 0.7, 0.7, 70),
     P('desk', 9, 34.2, 10, 1.1, 40, { label: 'RECEPTION', box: 'desk', cname: 'Reception desk', cid: 'lobby-desk' }),
-    P('luggage', 21, 33, 1.4, 0.8, 44, { box: 'luggage', cname: 'Luggage', cid: 'lobby-luggage' }),
+    P('luggage', 23.6, 33, 1.4, 0.8, 44, { box: 'luggage', cname: 'Luggage', cid: 'lobby-luggage' }),
     // kitchen
     P('counter', 1.2, 1, 4, 1.1, 50, { box: 'cupboard', cname: 'Cupboard', cid: 'k-cup1' }),
     P('counter', 5.4, 1, 4, 1.1, 50, { box: 'cupboard', cname: 'Cupboard', cid: 'k-cup2' }),
@@ -826,12 +840,13 @@
     for (let ty = v.y0; ty <= v.y1; ty++) for (let tx = v.x0; tx <= v.x1; tx++) {
       const ch = MAP[ty][tx];
       if (ch === '#') continue;
-      const pal = FLOOR[ch] || FLOOR['.'];
-      ctx.fillStyle = pal[(tx + ty) % 2];
+      if ((ch === '.' || ch === 'c') && inLobby(tx, ty) && LOBBY_ART.floor.complete && LOBBY_ART.floor.naturalWidth) {
+        if (!floorPattern) { floorPattern = ctx.createPattern(LOBBY_ART.floor, 'repeat'); floorPattern.setTransform(new DOMMatrix().scale(0.5)); }
+        ctx.fillStyle = floorPattern;
+      } else { const pal = FLOOR[ch] || FLOOR['.']; ctx.fillStyle = pal[(tx + ty) % 2]; }
       ctx.fillRect(tx * T - 0.5, ty * T - 0.5, T + 1, T + 1);
     }
-    ctx.strokeStyle = '#B9A27A'; ctx.lineWidth = 6;
-    ctx.strokeRect(5 * T + 10, 22 * T + 10, 18 * T - 20, 9 * T - 20);
+    if (LOBBY_ART.carpet.complete && LOBBY_ART.carpet.naturalWidth) ctx.drawImage(LOBBY_ART.carpet, 8.54 * T, 25.75 * T, 12.02 * T, 7.67 * T);
     // room names on the floor
     ctx.font = '700 22px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(40,30,20,0.16)';
     ROOMS_DEF.forEach((r) => { if (r.name) ctx.fillText(r.name, (r.x0 + r.x1) / 2 * T, (r.y1 - 1.3) * T); });
@@ -844,7 +859,14 @@
       const nearFloor = !isWall(tx, ty + 1) || !isWall(tx, ty - 1) || !isWall(tx + 1, ty) || !isWall(tx - 1, ty);
       ctx.fillStyle = nearFloor ? '#3A3531' : '#1C1A18';
       ctx.fillRect(x - 0.5, y - 0.5, T + 1, T + 1);
-      if (!isWall(tx, ty + 1)) { ctx.fillStyle = '#5A514A'; ctx.fillRect(x - 0.5, y + T * 0.45, T + 1, T * 0.55 + 0.5); } // wall face
+      if (!isWall(tx, ty + 1)) {
+        if (inLobby(tx, ty + 1) && LOBBY_ART.wall.complete && LOBBY_ART.wall.naturalWidth) {
+          // the lower part of the painted wall (with its skirting) fills the wall tile above the lobby floor
+          const im = LOBBY_ART.wall, sh = im.naturalHeight * (T / im.naturalWidth);
+          ctx.save(); ctx.beginPath(); ctx.rect(x - 0.5, y - 0.5, T + 1, T + 1); ctx.clip();
+          ctx.drawImage(im, x - 0.5, y + T - sh, T + 1, sh); ctx.restore();
+        } else { ctx.fillStyle = '#5A514A'; ctx.fillRect(x - 0.5, y + T * 0.45, T + 1, T * 0.55 + 0.5); } // wall face
+      }
     }
   }
   function drawProp(p) {
@@ -866,6 +888,12 @@
         ctx.fillText(p.label, p.x + p.w / 2, p.y + p.h - 10);
         break;
       case 'pillar': box('#BDB4A3', '#D6CDBC'); break;
+      case 'artpillar': {
+        const im = LOBBY_ART[p.art === 'top' ? 'pillar-top' : 'pillar-bottom'];
+        if (im.complete && im.naturalWidth) ctx.drawImage(im, p.ax * T, p.ay * T, p.aw * T, p.ah * T);
+        else box('#BDB4A3', '#D6CDBC');
+        break;
+      }
       case 'sofa': ctx.fillStyle = '#7A2E2A'; ctx.fillRect(p.x, top, p.w, p.h + p.tall); ctx.fillStyle = '#933A35'; ctx.fillRect(p.x + 8, top + 10, p.w - 16, p.h); break;
       case 'table': case 'rtable': box('#5A4637', '#76604D'); break;
       case 'plant':
@@ -1086,7 +1114,7 @@
     updateBlood(dt);
     // depth-sort props and actors by their feet
     PROPS.forEach((p) => { if (p.noSolid) drawProp(p); });          // things lying on the floor go under everyone
-    const items = PROPS.filter((p) => !p.noSolid).map((p) => ({ y: p.y + p.h, draw: () => drawProp(p) }));
+    const items = PROPS.filter((p) => !p.noSolid).map((p) => ({ y: p.sortY || p.y + p.h, draw: () => drawProp(p) }));
     const sortY = (a) => a.sleeping && a.act !== 'dead' ? a.y + 300 : a.y;   // lying on furniture: drawn on top of it
     others.forEach((o) => items.push({ y: sortY(o), draw: () => drawActor(o, t, false) }));
     zombies.forEach((z) => items.push({ y: z.act === 'dead' ? z.y - 40 : z.y, draw: () => drawZombie(z, t) }));
