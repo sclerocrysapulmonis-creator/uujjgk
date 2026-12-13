@@ -139,6 +139,9 @@
   .lempty { margin: 6px 0; color: #A9A396; font-size: 12px; }
   #moodles { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
   #moodles:empty { display: none; }
+  #clock { border-color: #C9C2B2; color: #EDE6D6; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; pointer-events: none; }
+  #clock[hidden] { display: none; }
+  #clock.low { border-color: #E0A93A; color: #F3D9A0; }
   .moodle { display: flex; align-items: center; gap: 6px; background: rgba(10,10,10,0.85); border: 1px solid; padding: 3px 8px; font-size: 11px; font-weight: 600; }
   .moodle i { width: 7px; height: 7px; border-radius: 50%; }
   .slot.held { border-color: #F3D9A0; box-shadow: inset 0 0 0 2px #F3D9A0; background: #2E2A20; }
@@ -245,6 +248,7 @@
 <button id="leave">← LOBBY</button>
 <button id="ffbtn" aria-pressed="false">Friendly fire: OFF</button>
 <button id="zbtn" aria-pressed="true" class="on">Zombies: ON</button>
+<div id="clock" class="moodle" hidden></div>
 <div id="moodles" aria-live="polite"></div>
 </div>
 <section class="panel" id="card" aria-label="Your survivor">
@@ -331,6 +335,13 @@
   const LOBBY = { x0: 0, y0: 19, x1: 28, y1: 37 };
   const inLobby = (tx, ty) => tx >= LOBBY.x0 && tx <= LOBBY.x1 && ty >= LOBBY.y0 && ty <= LOBBY.y1;
   let floorPattern = null;
+  // painted guest room
+  const GUEST_ART = {};
+  ['floor', 'wall', 'bed-up', 'bed-side'].forEach((n) => { const im = new Image(); im.src = `assets/guest/${n}.png`; GUEST_ART[n] = im; });
+  const GUEST = { x0: 28, y0: 19, x1: 42, y1: 31 };
+  const inGuest = (tx, ty) => tx > GUEST.x0 && tx < GUEST.x1 && ty > GUEST.y0 && ty < GUEST.y1;
+  const ready = (im) => im && im.complete && im.naturalWidth;
+  let guestPattern = null;
   const PROPS = [
     // lobby (offset 19 rows down)
     // painted columns (lobby art): the base near the carpet is solid; the column is drawn reaching toward the wall
@@ -362,7 +373,8 @@
     P('shelf', 40, 8, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf3' }), P('shelf', 48, 8, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf4' }),
     P('crate', 51, 12, 1.4, 1.2, 50, { box: 'crate', cname: 'Crate', cid: 's-crate1' }), P('crate', 39.5, 12.4, 1.4, 1.2, 50, { box: 'crate', cname: 'Crate', cid: 's-crate2' }),
     // guest room
-    P('bed', 30, 21, 3.2, 4, 30),
+    P('bed', 30, 21, 3.06, 4.05, 30, { art: 'bed-up' }),
+    P('bed', 33.9, 22.4, 4.12, 2.1, 30, { art: 'bed-side' }),
     P('minibar', 38.4, 20.3, 1.4, 0.9, 60, { box: 'minibar', cname: 'Minibar', cid: 'g-minibar' }),
     P('wardrobe', 39.6, 25, 1.8, 1, 120, { box: 'wardrobe', cname: 'Wardrobe', cid: 'g-wardrobe' }),
     P('luggage', 33, 28, 1.4, 0.8, 44, { box: 'suitcase', cname: 'Suitcase', cid: 'g-suitcase' }),
@@ -844,6 +856,9 @@
       if ((ch === '.' || ch === 'c') && inLobby(tx, ty) && LOBBY_ART.floor.complete && LOBBY_ART.floor.naturalWidth) {
         if (!floorPattern) { floorPattern = ctx.createPattern(LOBBY_ART.floor, 'repeat'); floorPattern.setTransform(new DOMMatrix().scale(0.5)); }
         ctx.fillStyle = floorPattern;
+      } else if (inGuest(tx, ty) && ready(GUEST_ART.floor)) {
+        if (!guestPattern) { guestPattern = ctx.createPattern(GUEST_ART.floor, 'repeat'); guestPattern.setTransform(new DOMMatrix().scale(0.5)); }
+        ctx.fillStyle = guestPattern;
       } else { const pal = FLOOR[ch] || FLOOR['.']; ctx.fillStyle = pal[(tx + ty) % 2]; }
       ctx.fillRect(tx * T - 0.5, ty * T - 0.5, T + 1, T + 1);
     }
@@ -869,8 +884,9 @@
         ctx.fillRect(x - 0.5, y - WALL_H - 0.5, T + 1, T + 1);                       // top of the wall
         if (face) {
           const top = base - WALL_H;
-          if (inLobby(tx, ty + 1) && LOBBY_ART.wall.naturalWidth) {
-            const im = LOBBY_ART.wall, iw = im.naturalWidth, ih = im.naturalHeight, skirt = 70 * ih / 265;
+          const wallArt = inLobby(tx, ty + 1) ? LOBBY_ART.wall : inGuest(tx, ty + 1) ? GUEST_ART.wall : null;
+          if (ready(wallArt)) {
+            const im = wallArt, iw = im.naturalWidth, ih = im.naturalHeight, skirt = 70 * ih / 265;
             ctx.drawImage(im, 0, 0, iw, ih - skirt, x - 0.5, top, T + 1, WALL_H - skirt * T / iw);          // plain wall, stretched up
             ctx.drawImage(im, 0, ih - skirt, iw, skirt, x - 0.5, base - skirt * T / iw, T + 1, skirt * T / iw); // skirting as drawn
           } else {
@@ -878,6 +894,7 @@
             ctx.fillStyle = '#3E3832'; ctx.fillRect(x - 0.5, base - 12, T + 1, 12);
           }
           ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x - 0.5, top, T + 1, 3);
+          if (WALL_CLOCKS.has(tx + ',' + ty)) drawWallClock(x + T / 2, top + WALL_H * 0.36);
         }
         ctx.globalAlpha = 1;
       } });
@@ -947,7 +964,13 @@
       case 'vending': box('#8C1D22', '#B8282E'); ctx.fillStyle = '#E8E2D2'; ctx.fillRect(p.x + 8, top + 20, p.w - 30, p.tall - 30); break;
       case 'shelf': box('#7A6A52', '#9A8868'); ctx.fillStyle = '#5E513F'; [0.3, 0.6].forEach((f) => ctx.fillRect(p.x, top + p.tall * f, p.w, 4)); break;
       case 'crate': box('#9C7B4E', '#B8955F'); ctx.strokeStyle = '#6E5434'; ctx.lineWidth = 3; ctx.strokeRect(p.x + 4, top + 4, p.w - 8, p.h + p.tall - 8); break;
-      case 'bed': ctx.fillStyle = '#6B4F3A'; ctx.fillRect(p.x, top, p.w, p.h + p.tall); ctx.fillStyle = '#F2EEE6'; ctx.fillRect(p.x + 6, top + 6, p.w - 12, p.h + p.tall - 12); ctx.fillStyle = '#9DB3C9'; ctx.fillRect(p.x + 6, top + 50, p.w - 12, p.h + p.tall - 56); break;
+      case 'bed': if (p.art && ready(GUEST_ART[p.art])) {
+          const im = GUEST_ART[p.art];
+          if (p.art === 'bed-up') ctx.drawImage(im, p.x, p.y + p.h - p.w * im.naturalHeight / im.naturalWidth, p.w, p.w * im.naturalHeight / im.naturalWidth);
+          else { const h = p.w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, p.x, p.y + p.h - h, p.w, h); }
+          break;
+        }
+        ctx.fillStyle = '#6B4F3A'; ctx.fillRect(p.x, top, p.w, p.h + p.tall); ctx.fillStyle = '#F2EEE6'; ctx.fillRect(p.x + 6, top + 6, p.w - 12, p.h + p.tall - 12); ctx.fillStyle = '#9DB3C9'; ctx.fillRect(p.x + 6, top + 50, p.w - 12, p.h + p.tall - 56); break;
       case 'minibar': box('#3D3A36', '#5C5852'); break;
       case 'wardrobe': box('#6B4F3A', '#866449'); ctx.fillStyle = '#4E3A2B'; ctx.fillRect(p.x + p.w / 2 - 1, top + 16, 2, p.h + p.tall - 20); break;
       case 'locker': box('#6E7F8E', '#8A9BAA'); ctx.fillStyle = '#4C5A66'; ctx.fillRect(p.x + 8, top + 20, p.w - 16, 3); ctx.fillRect(p.x + 8, top + 30, p.w - 16, 3); break;
@@ -1110,6 +1133,7 @@
     updateNeeds(dt);
     updateMind(dt);
     findNearBox();
+    updateClock(dt);
     if (now - (update.lastHud || 0) > 0.5) { update.lastHud = now; renderMoodles(); updateCard(); }
     if (now - (update.lastAct || 0) > 0.25) { update.lastAct = now; renderActions(false); }
     if (me.exhausted && me.st >= me.maxSt * 0.25) me.exhausted = false;
@@ -1166,6 +1190,58 @@
     drawFloats();
   }
 
+  // ------------------------------------------------------------ time of day
+  // One in-game minute per real second (a day is 24 real minutes). Every room starts at 05:00, just before dawn,
+  // counted from when the room was made, so everyone in it shares the same clock.
+  const TIME_SCALE = 60, START_HOUR = 5;
+  let clockStart = Date.now();
+  { const hq = new URLSearchParams(location.search).get('hour'); if (hq) clockStart = Date.now() - (parseFloat(hq) - START_HOUR) * 3600000 / TIME_SCALE; }
+  function gameHour() { return ((START_HOUR + (Date.now() - clockStart) / 1000 * TIME_SCALE / 3600) % 24 + 24) % 24; }
+  const fmtTime = (h) => String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor((h % 1) * 60)).padStart(2, '0');
+  // how dark it is (0 bright day … 1 deep night), by hour
+  const DARK_KEYS = [[0, 1], [4.5, 1], [5.3, 0.82], [6, 0.6], [6.8, 0.36], [7.6, 0.16], [9, 0.04], [12.5, 0], [16, 0.06], [17.3, 0.22], [18.3, 0.5], [19.3, 0.8], [20.5, 1], [24, 1]];
+  function nightness(h) {
+    for (let i = 1; i < DARK_KEYS.length; i++) if (h <= DARK_KEYS[i][0]) {
+      const [h0, v0] = DARK_KEYS[i - 1], [h1, v1] = DARK_KEYS[i], k = (h - h0) / (h1 - h0); return v0 + (v1 - v0) * k;
+    }
+    return 1;
+  }
+  // a warm glow around dawn and dusk
+  const glowAt = (h) => Math.max(0, 1 - Math.abs(h - 6.4) / 1.4) + Math.max(0, 1 - Math.abs(h - 18.2) / 1.2) * 0.8;
+  // wall clocks: tile of the wall they hang on
+  const WALL_CLOCKS = new Set(['18,19', '9,0', '50,19', '35,19']);
+  const CLOCK_SPOTS = [...WALL_CLOCKS].map((k) => { const [tx, ty] = k.split(',').map(Number); return { x: (tx + 0.5) * T, y: (ty + 1) * T }; });
+  function drawWallClock(cx, cy) {
+    const h = gameHour(), r = 17;
+    ctx.fillStyle = '#2A2119'; ctx.beginPath(); ctx.arc(cx, cy, r + 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#EDE6D6'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#2A2119'; ctx.lineCap = 'round';
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; ctx.lineWidth = i % 3 ? 1 : 2; ctx.beginPath(); ctx.moveTo(cx + Math.sin(a) * r * 0.78, cy - Math.cos(a) * r * 0.78); ctx.lineTo(cx + Math.sin(a) * r * 0.92, cy - Math.cos(a) * r * 0.92); ctx.stroke(); }
+    const ha = (h % 12) / 12 * Math.PI * 2, ma = (h % 1) * Math.PI * 2;
+    ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(ha) * r * 0.5, cy - Math.cos(ha) * r * 0.5); ctx.stroke();
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(ma) * r * 0.78, cy - Math.cos(ma) * r * 0.78); ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+  // what tells you the time: a phone with battery left, or a wall clock you can see
+  const PHONE_DRAIN = 1 / 40;     // % per real second (a full phone lasts about an hour)
+  function myPhone() { return me && me.inv ? me.inv.items.find((s) => s && s.id === 'phone' && (s.b ?? 0) > 0) : null; }
+  function nearClock() { return me && CLOCK_SPOTS.some((c) => Math.hypot(c.x - me.x, c.y - me.y) < 5 * T && me.y > c.y - 10 && canSee(c.x, c.y + 24)); }
+  function updateClock(dt) {
+    const ph = myPhone();
+    if (ph) {
+      const before = Math.ceil(ph.b); ph.b = Math.max(0, ph.b - PHONE_DRAIN * dt);
+      if (Math.ceil(ph.b) !== before) { saveSoon(); renderInventory(); if (ph.b <= 0) floatText(me.x, me.y, 'Phone died', '#A9A396'); }
+    }
+    const now = performance.now();
+    if (now - (updateClock.last || 0) < 250) return; updateClock.last = now;
+    const h = gameHour(), live = myPhone(), wall = nearClock();
+    const c = $('clock');
+    if (!live && !wall) { c.hidden = true; return; }
+    c.hidden = false;
+    c.textContent = (wall ? 'Clock ' : 'Phone ') + fmtTime(h) + (live ? ' · ' + Math.ceil(live.b) + '%' : '');
+    c.classList.toggle('low', !!live && live.b < 15);
+  }
+
   // ------------------------------------------------------------ what you can see
   // Like Project Zomboid: you see ahead in a wide cone, and only a little around you; walls block sight;
   // everywhere else is dark and zombies there are hidden.
@@ -1194,14 +1270,19 @@
     return true;
   }
   function drawVision() {
-    if (!me || me.act === 'dead') return;
+    const n = nightness(gameHour()), glow = glowAt(gameHour());
+    // light everywhere: none at midday, blue-black at night, a warm tint at dawn and dusk
+    const amb = 0.36 * n, warm = Math.min(1, glow) * 0.5;
+    const ar = Math.round(8 + 40 * warm), ag = Math.round(10 + 14 * warm), ab = Math.round(30 - 10 * warm);
+    const ambient = () => { if (amb > 0.01) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(${ar},${ag},${ab},${amb})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); } };
+    if (!me || me.act === 'dead') { ambient(); return; }
     const ox = me.x, oy = me.y - 10, pts = [[ox, oy]];
     for (let i = 0; i <= 72; i++) pts.push(rayTo(ox, oy, me.look - VIEW.half + (2 * VIEW.half) * i / 72, VIEW.r));
     const c = vision.cv, w = cv.width, h = cv.height;
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const g = c.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
-    g.fillStyle = 'rgba(6,6,12,0.88)'; g.fillRect(0, 0, w, h);
+    g.fillStyle = `rgba(6,6,12,${0.45 + 0.27 * n})`; g.fillRect(0, 0, w, h);     // out of sight: dim by day, near-black at night
     g.setTransform(ctx.getTransform());
     g.globalCompositeOperation = 'destination-out';
     const fall = g.createRadialGradient(ox, oy, VIEW.r * 0.55, ox, oy, VIEW.r);   // light fades out toward the edge of sight
@@ -1211,6 +1292,7 @@
     near.addColorStop(0, 'rgba(0,0,0,1)'); near.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = near; g.beginPath(); g.arc(ox, oy - 40, VIEW.near * 1.4, 0, Math.PI * 2); g.fill();
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore();
+    ambient();
   }
 
   // ------------------------------------------------------------ networking (Appwrite presence)
@@ -1424,7 +1506,8 @@
     apple:        { name: 'Apple', food: 12, water: 6, icon: 'apple' },
     bandage:      { name: 'Bandage', hp: 12, med: true, icon: 'bandage' },
     medkit:       { name: 'First aid kit', hp: 35, med: true, icon: 'medkit', stack: 2 },
-    backpack:     { name: 'Backpack', bag: true, icon: 'backpack', stack: 1 }
+    backpack:     { name: 'Backpack', bag: true, icon: 'backpack', stack: 1 },
+    phone:        { name: 'Phone', phone: true, icon: 'phone', stack: 1 }
   };
   const ICONS = {
     bottle: '<path d="M10 2h4v3l2 3v13a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V8l2-3z"/><path d="M8 12h8"/>',
@@ -1437,6 +1520,7 @@
     bandage: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-30 12 12)"/><path d="M11 11l2 2"/>',
     medkit: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M9 6V4h6v2M12 10v6M9 13h6"/>',
     backpack: '<path d="M7 8a5 5 0 0 1 10 0v12H7z"/><path d="M9 4h6M9 14h6"/>',
+    phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
     bat: '<path d="M18.5 3.5a2.1 2.1 0 0 1 3 3L10 18l-3-3z"/><path d="M7 15l-3.5 3.5a1.4 1.4 0 0 0 2 2L9 17"/>'
   };
   // What each kind of container can hold: [min items, max items, [item, weight], ...]
@@ -1505,6 +1589,10 @@
   function useSlot(i) {
     const s = me.inv.items[i]; if (!s || me.act === 'dead') return;
     const it = ITEMS[s.id]; if (!it) return;
+    if (it.phone) {
+      floatText(me.x, me.y, (s.b ?? 0) > 0 ? fmtTime(gameHour()) + ' · battery ' + Math.ceil(s.b) + '%' : 'The battery is dead', '#EDE6D6');
+      return;
+    }
     if (it.bag) {
       if (me.inv.slots >= BAG_SLOTS) { floatText(me.x, me.y + 40, 'Already wearing a backpack', '#A9A396'); return; }
       me.inv.slots = BAG_SLOTS; invRemoveAt(i); floatText(me.x, me.y, 'Backpack on · +6 slots', '#F3D9A0');
@@ -1541,6 +1629,7 @@
         svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.innerHTML = ICONS[ITEMS[s.id].icon] || '';
         btn.append(svg);
         if (s.n > 1) btn.append(el('span', { class: 'count' }, String(s.n)));
+        if (s.id === 'phone') btn.append(el('span', { class: 'count' }, (s.b ?? 0) > 0 ? Math.ceil(s.b) + '%' : '0%'));
         if (s === me.held) btn.classList.add('held');
         btn.addEventListener('click', () => holdSlot(i));
         btn.addEventListener('contextmenu', (e) => { e.preventDefault(); dropSlot(i); });
@@ -1976,6 +2065,7 @@
 
   const DOWN_LEN = 1e6;          // a floored survivor stays down until a teammate helps them up (crawling meanwhile)
   const SANDBOX_MODE = !!window.SANDBOX;
+  if (SANDBOX_MODE) window.__tp = (tx, ty, look) => { me.x = tx * T; me.y = ty * T; if (look != null) me.lookTo = me.look = look; };   // playground: jump somewhere
   let STORY_MODE = false, storyBusy = false;     // story mode room / a story scene is on screen
   function getUp(msg) { me.act = ''; me.actUntil = 0; floatText(me.x, me.y + 40, msg, '#7BC47F'); send(true); }
   // help a floored teammate back to their feet (E / tap the prompt next to them)
@@ -2374,6 +2464,7 @@
     $('emotebtn').classList.toggle('on', !!EMOTES[charId]);
     if (FINISHERS[charId]) $('smashlbl').textContent = FINISHERS[charId].label;
     try { roomRow = await findRoom(code); } catch (e) {}
+    if (roomRow && roomRow.$createdAt && !new URLSearchParams(location.search).get('hour')) clockStart = Date.parse(roomRow.$createdAt) || clockStart;
     applyFriendlyFire(roomRow && roomRow.friendlyFire);
     applyZombies(!(roomRow && roomRow.noZombies));
     $('zbtn').disabled = !(roomRow && roomRow.hostId === user.$id);
@@ -2389,6 +2480,8 @@
     try { me.inv = row.inv ? JSON.parse(row.inv) : null; } catch (e) { me.inv = null; }
     if (!me.inv || !Array.isArray(me.inv.items)) me.inv = { slots: BASE_SLOTS, items: [{ id: 'water_bottle', n: 1 }, { id: 'chocolate', n: 1 }] };
     me.inv.items = me.inv.items.filter((s) => s && ITEMS[s.id]);
+    // everyone starts with their phone, part charged
+    if (!me.inv.phoneGiven) { me.inv.phoneGiven = 1; if (me.inv.items.length < me.inv.slots) me.inv.items.push({ id: 'phone', n: 1, b: 30 + Math.round(Math.random() * 40) }); }
     renderInventory();
     loadClaims().catch(() => {});
     lastSaved = { hp: me.hp, x: me.x, y: me.y, t: performance.now(), food: Math.round(me.food * 10), water: Math.round(me.water * 10), inv: JSON.stringify(me.inv) };
