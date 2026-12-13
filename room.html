@@ -639,7 +639,7 @@
     const down = z.act === 'down';
     const twitch = down ? Math.sin(t * 23 + z.x) * Math.max(0, Math.sin(t * 3.1 + z.y)) * 2 : 0;
     drawSprite({ ...z, x: z.x + twitch, act: z.act === 'attack' ? 'punch' : down ? 'dead' : z.act, motion: z.act === 'dead' || down ? 0 : z.motion }, t, set, frame, z.act === 'dead' ? 0.7 : down ? 1 : null);
-    if (down && me && me.char === 'mina' && WEAPON === WEAPON_ITEMS.bat && Math.hypot(z.x - me.x, z.y - me.y) < 170 && me.act !== 'smash') {
+    if (down && me && me.char === 'mina' && WEAPON === WEAPON_ITEMS.bat && Math.hypot(z.x - me.x, (z.y - me.y) * 1.4) < SMASH_REACH && me.act !== 'smash') {
       ctx.font = '700 12px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(243,217,160,' + (0.6 + Math.sin(t * 6) * 0.3) + ')';
       ctx.fillText('SMASH!', z.x, z.y - 44);
     }
@@ -1645,7 +1645,11 @@
     zombies.forEach((z) => consider(z, true));
     if (friendlyFire) others.forEach((o) => consider(o, false));
     const knock = WEAPON === WEAPON_ITEMS.bat || (WEAPON.kind === 'melee' && Math.random() < 0.15);   // the bat always floors them
-    if (best && best.isZombie && best.o.act === 'down' && WEAPON === WEAPON_ITEMS.bat && me.rig && me.rig.anims['side-smash']) { startSmash(best.o); return; }
+    // with the bat, any zombie lying close by (whichever way she faces) gets the finisher
+    if (WEAPON === WEAPON_ITEMS.bat && me.rig && me.rig.anims['side-smash']) {
+      const downed = smashTarget();
+      if (downed) { startSmash(downed); return; }
+    }
     me.shotLen = best ? Math.abs(best.o.x - me.x) - 60 : WEAPON.range;
     if (best) {
       const id = uid();
@@ -1663,9 +1667,17 @@
 
   // Mia's finisher: three blows with the bat on a zombie that's down; the last one always ends it
   const SMASH = { len: 3.0, hits: [0.92, 1.5, 2.08] };
+  const SMASH_REACH = 160;
+  function smashTarget() {
+    let best = null, bd = SMASH_REACH;
+    zombies.forEach((z) => { if (z.act !== 'down') return; const d = Math.hypot(z.x - me.x, (z.y - me.y) * 1.4); if (d < bd) { best = z; bd = d; } });
+    return best;
+  }
   function startSmash(z) {
     const now = performance.now() / 1000;
     me.face = z.x < me.x ? 'l' : 'r'; me.dir = me.face === 'l' ? 'left' : 'right';
+    const sx = z.x + (me.face === 'l' ? 75 : -75);
+    if (!blocked(sx, z.y)) { me.x = sx; me.y = z.y; }
     me.w = true; me.nextPunch = now + SMASH.len;
     spendStamina(WEAPON.cost * 1.5);
     startAct('smash', SMASH.len);
@@ -1843,7 +1855,7 @@
   // ------------------------------------------------------------ zombies
   // One player (the lowest slot online) runs the zombies and shares them; if they leave, the next one takes over.
   const ZOMBIE_SPAWNS = [[3, 34], [25, 34], [14, 9], [28, 5], [47, 6], [36, 23], [50, 27], [6, 17.5], [40, 17.5]].map(([x, y]) => ({ x: x * T, y: y * T }));
-  const ZOMBIE = { hp: 70, walk: 34, chase: 82, sight: 430, reach: 50, dmg: 9, cd: 1.3, respawn: 15, down: 3.2 };
+  const ZOMBIE = { hp: 70, walk: 34, chase: 82, sight: 430, reach: 50, dmg: 9, cd: 1.3, respawn: 15, down: 4.5 };
   const zombies = new Map();
   let zHits = [], zombieOwner = null;
 
@@ -1866,7 +1878,7 @@
     if (z.hp <= 0) { z.hp = 0; z.act = 'dead'; z.motion = 0; z.respawnAt = performance.now() / 1000 + ZOMBIE.respawn; playDeath(volAt(z.x, z.y)); }
     else if (knock || z.act === 'down') {     // a heavy blow knocks it to the floor; hits while it's down keep it there
       z.act = 'down'; z.motion = 0; z.downUntil = Math.max(z.downUntil || 0, performance.now() / 1000 + ZOMBIE.down);
-      if (dmg > 0) { z.kb = (z.x >= fromX ? 1 : -1) * 260; playPunch(volAt(z.x, z.y) * 0.9); }
+      if (dmg > 0) { z.kb = (z.x >= fromX ? 1 : -1) * 120; playPunch(volAt(z.x, z.y) * 0.9); }
     }
     else { z.act = 'hit'; z.actUntil = performance.now() / 1000 + 0.3; z.kb = (z.x >= fromX ? 1 : -1) * 200; playPunch(volAt(z.x, z.y) * 0.8); }
   }
