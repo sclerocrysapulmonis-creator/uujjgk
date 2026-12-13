@@ -211,6 +211,26 @@ window.Rig = (() => {
       sprint: { label: 'SPRINT', parts: ['sprint-1', 'sprint-2'], pose: (t, C = 0.5) => run(t, C, ['sprint-1', 'sprint-2'], 18, 0.014) }
     };
 
+    // Adrian losing control (TEST, from sketches): grabs a friend, throws him down, and won't stop hitting
+    if (cfg.kind === 'adrian') {
+      const SK = (n) => 'sk-berserk-' + n;
+      const BLOW = [[9, 0.16], [10, 0.07], [11, 0.22]];
+      const steps = [[1, 0.55], [2, 0.32], [3, 0.26], [4, 0.14], [5, 0.12], [6, 0.12], [7, 0.10], [8, 0.45], ...BLOW, ...BLOW, ...BLOW, [9, 0.5]];
+      let at = 0; const timeline = steps.map(([n, d]) => { const r = [n, at, d]; at += d; return r; });
+      const LEN = at;
+      anims['berserk-test'] = {
+        label: 'LOSES CONTROL (TEST)', parts: Array.from({ length: 12 }, (_, i) => SK(i + 1)),
+        pose: (t) => {
+          const e = t % (LEN + 0.6);
+          const [n, t0, d] = timeline.find(([, s0, dd]) => e < s0 + dd) || timeline[timeline.length - 1];
+          const u = Math.min(1, (e - t0) / d);
+          const hit = n === 7 || n === 8 || n === 11 ? Math.max(0, 1 - u * 3) : 0;      // landing and blows jolt the picture
+          const shake = n === 1 || (n === 9 && t0 > LEN - 0.6) ? Math.sin(e * 70) * 3 * (1 - u) : 0;
+          return { layers: [{ p: SK(n), x: Math.sin(e * 90) * 8 * hit + shake, y: 7 * hit }], shadow: 1 };
+        }
+      };
+    }
+
     // ---------------- side view (drawn facing left, mirrored for right)
     const SF = sideFrame(id, GROUND);
     const PARTS = {
@@ -642,7 +662,9 @@ window.Rig = (() => {
     const ready = () => Object.values(imgs).every((i2) => i2.complete && i2.naturalWidth);
     // bat drawings are exported on a wider sheet so the bat isn't cut off (825×1125, 187.5 left and 75 above the normal box)
     const placeFor = (part) => part.startsWith('side-') && SF ? { x: SF.ox, y: SF.oy, w: SF.w, h: SF.h }
-      : part.startsWith('bat-') ? { x: -187.5, y: -75, w: 825, h: 1125 } : { x: 0, y: 0, w: W, h: H };
+      : part.startsWith('bat-') ? { x: -187.5, y: -75, w: 825, h: 1125 }
+      : part.startsWith('sk-') ? { x: -165, y: 380, w: 715, h: 673 }      // two-person test sketches (1192×1121 sheet), shrunk so both fit
+      : { x: 0, y: 0, w: W, h: H };
 
     // Parts are shrunk once to the size they are shown at (and tinted once), instead of every frame.
     const cache = new Map();

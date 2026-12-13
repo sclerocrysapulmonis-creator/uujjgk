@@ -63,6 +63,13 @@
   .row2 { position: relative; display: flex; gap: 6px; align-items: center; margin-top: 8px; z-index: 1; font-size: 11px; font-weight: 600; letter-spacing: 1px; color: #3E3A33; }
   .row2 button { height: 28px; padding: 0 10px; background: transparent; border: 1px solid #6E665A; color: #2A2723; font-size: 11px; font-weight: 600; letter-spacing: 1px; }
   .row2 button[aria-pressed="true"] { background: #2A2723; color: var(--paper); }
+  .pg { border: 1px solid var(--line); padding: 12px 14px; display: grid; gap: 8px; background: #121214; }
+  .pgplay { height: 44px; background: var(--red); color: #fff; border: 0; font-family: var(--bebas); font-size: 22px; letter-spacing: 2px; }
+  .pgplay:hover { filter: brightness(1.1); }
+  .pgopts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+  .pgopt { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .pgopt input { accent-color: var(--red); width: 16px; height: 16px; }
+  .pgnote { font-size: 11px; color: var(--muted); }
 
   /* info */
   .info { padding: 26px 30px 40px; display: flex; flex-direction: column; gap: 22px; border-left: 1px solid var(--line); }
@@ -209,6 +216,7 @@
           mk('div', { class: 'fact' }, mk('span', null, L.age), mk('b', null, String(c.age))),
           mk('div', { class: 'fact' }, mk('span', null, L.job), mk('b', null, c.role)),
           mk('div', { class: 'fact' }, mk('span', null, L.origin), mk('b', null, c.origin)))),
+      playground(id, c, th),
       mk('p', { class: 'bio' }, c.bio),
       mk('div', { class: 'ability' }, mk('b', null, c.ability), mk('span', null, c.abilityText)),
       mk('div', null, mk('div', { class: 'label' }, L.stats),
@@ -222,6 +230,29 @@
       mk('div', null, mk('div', { class: 'label' }, L.faces), faces),
       mk('div', null, mk('div', { class: 'label', id: 'frameslabel' }, L.parts), parts));
     if (a.rig) renderParts();
+  }
+
+  // Playground: the test room, offline on this device, as this survivor
+  const PG_KEY = 'uujjgk_playground';
+  let pg = { friends: true, zombies: true, ff: false };
+  try { pg = { ...pg, ...JSON.parse(localStorage.getItem(PG_KEY) || '{}') }; } catch (e) {}
+  function playground(id, c, th) {
+    const T = th ? { title: 'สนามทดลอง', play: '▶ ลองเล่นเป็น ' + c.name, friends: 'เพื่อนหุ่นยืนนิ่ง', zombies: 'ซอมบี้', ff: 'ตีเพื่อนได้', note: 'เล่นบนเครื่องนี้คนเดียว ไม่บันทึกอะไร' }
+                 : { title: 'PLAYGROUND', play: '▶ PLAY AS ' + c.name.toUpperCase(), friends: 'Teammate dummies', zombies: 'Zombies', ff: 'Friendly fire', note: 'Offline on this device · nothing is saved' };
+    const save = () => { try { localStorage.setItem(PG_KEY, JSON.stringify(pg)); } catch (e) {} };
+    const opt = (k, label) => mk('label', { class: 'pgopt' },
+      mk('input', { type: 'checkbox', ...(pg[k] ? { checked: '' } : {}), onchange: (e) => { pg[k] = e.target.checked; save(); } }), label);
+    const go = () => {
+      const mates = ['oliver', 'jerome', 'mina', 'adrian'].filter((x) => x !== id).slice(0, 2);
+      const q = new URLSearchParams({ sandbox: '1', code: 'SANDBX', char: id, z: pg.zombies ? '1' : '0', ff: pg.ff ? '1' : '0' });
+      if (pg.friends) q.set('friends', mates.join(','));
+      location.href = 'room.html?' + q;
+    };
+    return mk('div', { class: 'pg' },
+      mk('div', { class: 'label' }, T.title),
+      mk('button', { class: 'pgplay', onclick: go }, T.play),
+      mk('div', { class: 'pgopts' }, opt('friends', T.friends), opt('zombies', T.zombies), opt('ff', T.ff)),
+      mk('div', { class: 'pgnote' }, T.note));
   }
 
   // FRONT / SIDE switch (only when side-view drawings exist), then the moves for that view

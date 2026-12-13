@@ -6,7 +6,11 @@
 <title>UUJJGK — Test room</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/600.css">
-<script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
+<script>
+  // ?sandbox=1 (from the Character Archive): play offline with a local stand-in instead of the real server
+  if (new URLSearchParams(location.search).has('sandbox')) document.write('<script src="sandbox.js"><\/script>');
+  else document.write('<script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"><\/script>');
+</script>
 <script src="game.js"></script>
 <script src="rig.js"></script>
 <style>
@@ -2100,6 +2104,10 @@
   (async function boot() {
     if (code.length !== 6) { overlay('NO ROOM CODE', '<a href="lobby.html">Go to the lobby</a> to create or join a room.'); return; }
     $('code').textContent = code;
+    if (window.SANDBOX) {                       // playground from the Archive: offline, nothing saved
+      $('leave').textContent = '← ARCHIVE';
+      $('info').querySelector('b').innerHTML = 'PLAYGROUND · <span style="color:#E6E1D6">OFFLINE TEST</span>';
+    }
     user = await requireUser();
     const profile = getProfile(user);
     let players = [];
@@ -2162,7 +2170,7 @@
     requestAnimationFrame(frame);
   })();
 
-  $('leave').addEventListener('click', () => { location.href = 'lobby.html'; });
+  $('leave').addEventListener('click', () => { location.href = window.SANDBOX ? 'archive.html#' + (me ? me.char : '') : 'lobby.html'; });
 })();
 </script>
 </body>
