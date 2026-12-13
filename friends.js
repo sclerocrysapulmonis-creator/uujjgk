@@ -65,7 +65,7 @@
   if (/lobby\.html/.test(location.pathname)) document.documentElement.classList.add('fr-lobby');
   if (/select\.html/.test(location.pathname)) document.documentElement.classList.add('fr-select');   // under the hint line   // below the name / sign-out corner
   const style2 = document.createElement('style');
-  style2.textContent = '.fr-ingame #fr-btn { right: auto; left: 12px; top: 222px; height: 30px; } .fr-ingame #fr-panel { right: auto; left: 12px; top: 260px; max-height: calc(100vh - 280px); } .fr-ingame #fr-toasts { top: 108px; } .fr-select #fr-btn { top: 44px; } .fr-select #fr-panel { top: 84px; } .fr-lobby #fr-btn { top: 58px; } .fr-lobby #fr-panel { top: 98px; } @media (max-height: 500px) { .fr-ingame #fr-btn { top: 160px; } .fr-ingame #fr-panel { top: 8px; left: 50%; transform: translateX(-50%); max-height: calc(100vh - 16px); } }';
+  style2.textContent = '.fr-ingame #fr-btn { position: static; height: 30px; } .fr-ingame #fr-panel { right: auto; } .fr-ingame #fr-toasts { top: 108px; } .fr-select #fr-btn { top: 44px; } .fr-select #fr-panel { top: 84px; } .fr-lobby #fr-btn { top: 58px; } .fr-lobby #fr-panel { top: 98px; } @media (max-width: 760px), (max-height: 500px) { .fr-ingame #fr-btn { height: 26px; font-size: 10px; padding: 0 10px; letter-spacing: 0; } }';
   document.head.append(style2);
   const el = (tag, attrs, ...kids) => {
     const n = document.createElement(tag);
@@ -77,7 +77,18 @@
   const panel = el('div', { id: 'fr-panel', role: 'dialog', 'aria-label': 'Friends' });
   const toasts = el('div', { id: 'fr-toasts', 'aria-live': 'polite' });
   document.body.append(btn, panel, toasts);
-  btn.addEventListener('click', () => { const open = !panel.classList.contains('open'); panel.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); if (open) refresh(); });
+  // in the game the button joins the column of room buttons (before the status effects)
+  const tl = document.getElementById('tl');
+  if (tl) tl.insertBefore(btn, document.getElementById('moodles'));
+  function placePanel() {
+    if (!tl) return;
+    const r = btn.getBoundingClientRect(), w = panel.offsetWidth || 360;
+    panel.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+    const top = r.bottom + 6;
+    if (innerHeight - top < 260) { panel.style.top = '8px'; panel.style.maxHeight = (innerHeight - 16) + 'px'; }
+    else { panel.style.top = top + 'px'; panel.style.maxHeight = (innerHeight - top - 8) + 'px'; }
+  }
+  btn.addEventListener('click', () => { const open = !panel.classList.contains('open'); panel.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); if (open) { placePanel(); refresh(); } });
   document.addEventListener('pointerdown', (e) => { if (panel.classList.contains('open') && !panel.contains(e.target) && e.target !== btn && !btn.contains(e.target)) { panel.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel.classList.contains('open')) { panel.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); } }, true);
   // keep game keys (WASD, E, space...) from firing while typing a friend code

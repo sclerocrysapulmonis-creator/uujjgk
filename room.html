@@ -49,7 +49,10 @@
   #online .me { color: #fff; font-weight: 600; }
   #hint { left: 50%; top: 12px; transform: translateX(-50%); color: #BDB7AA; width: max-content; max-width: min(560px, calc(100vw - 660px)); text-align: center; line-height: 1.9; }
   #hint kbd { border: 1px solid #5A5852; padding: 0 5px; font-family: inherit; color: #E6E1D6; }
-  #leave { position: fixed; left: 12px; top: 106px; height: 32px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 1px; padding: 0 12px; cursor: pointer; }
+  /* top-left column: room buttons, friends, then status effects; placed under the info panel by layoutHUD() */
+  #tl { position: fixed; left: 12px; top: 106px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; z-index: 3; max-width: calc(100vw - 24px); }
+  #tl > button { flex: none; }
+  #leave { height: 32px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 1px; padding: 0 12px; cursor: pointer; }
   #leave:hover, #leave:focus-visible { color: #fff; border-color: #fff; outline: none; }
   #net { right: 12px; bottom: 12px; color: #A9A396; }
   #net.bad { color: #F0B04A; border-color: #8A6A2A; }
@@ -65,14 +68,12 @@
   #gait button[data-g="3"].on { background: #C8101A; border-color: #FF6B5E; }
   #gait button[data-g="4"].on { background: #2E4A5A; border-color: #7FB6D6; }
   #gait button:disabled { opacity: 0.35; cursor: default; }
-  body.touch #gait { right: 32px; bottom: 150px; }
   body.touch #gait kbd { display: none; }
-  body.touch #pushbtn { right: 268px; bottom: 132px; }
-  #punchbtn { position: fixed; right: 132px; bottom: 34px; width: 104px; height: 104px; border-radius: 50%; background: rgba(200,16,26,0.75); border: 2px solid #C8101A; color: #fff; font-family: inherit; font-weight: 600; letter-spacing: 1px; display: none; }
+  #punchbtn { position: fixed; right: 24px; bottom: 24px; width: 100px; height: 100px; border-radius: 50%; background: rgba(200,16,26,0.75); border: 2px solid #C8101A; color: #fff; font-family: inherit; font-weight: 600; letter-spacing: 1px; display: none; }
   body.touch #stick, body.touch #punchbtn, body.touch #weaponbtn { display: block; }
-  #healbtn { position: fixed; right: 250px; bottom: 40px; width: 80px; height: 80px; border-radius: 50%; background: rgba(60,140,80,0.8); border: 2px solid #5FBF77; color: #fff; font-family: inherit; font-weight: 600; display: none; }
+  #healbtn { position: fixed; right: 136px; bottom: 92px; width: 60px; height: 60px; border-radius: 50%; background: rgba(60,140,80,0.8); border: 2px solid #5FBF77; color: #fff; font-family: inherit; font-weight: 600; display: none; }
   body.touch.medic #healbtn { display: block; }
-  #pushbtn { position: fixed; right: 340px; bottom: 40px; width: 72px; height: 72px; border-radius: 50%; background: rgba(60,70,120,0.85); border: 2px solid #8C9BE0; color: #fff; font-family: inherit; font-weight: 600; display: none; }
+  #pushbtn { position: fixed; right: 136px; bottom: 160px; width: 56px; height: 56px; border-radius: 50%; background: rgba(60,70,120,0.85); border: 2px solid #8C9BE0; color: #fff; font-family: inherit; font-weight: 600; display: none; }
   body.touch.medic #pushbtn { display: block; }
   #pushbtn.cool, #healbtn.cool { opacity: 0.45; }
   /* finisher: shows only while a downed zombie is in reach */
@@ -83,16 +84,19 @@
   #emotebtn { position: fixed; right: 24px; bottom: 166px; height: 40px; padding: 0 16px; border-radius: 20px; background: rgba(20,40,30,0.85); border: 2px solid #7BC47F; color: #CFEFD0; font-family: inherit; font-weight: 700; font-size: 16px; letter-spacing: 1px; display: none; z-index: 4; }
   #emotebtn kbd { margin-left: 10px; padding: 1px 6px; border: 1px solid rgba(207,239,208,0.6); border-radius: 4px; font-size: 11px; }
   #emotebtn.on { display: block; } #emotebtn.active { background: #2E5A3A; }
-  body.touch #emotebtn { right: 40px; bottom: 318px; width: 64px; height: 64px; padding: 0; border-radius: 50%; }
+  body.touch #emotebtn { right: 136px; bottom: 92px; width: 60px; height: 60px; padding: 0; border-radius: 50%; }
   body.touch #emotebtn kbd { display: none; }
-  body.touch #smashbtn { right: 250px; bottom: 38px; width: 96px; height: 96px; padding: 0; border-radius: 50%; font-size: 14px; letter-spacing: 1px; }
+  body.touch #smashbtn { right: 132px; bottom: 88px; width: 68px; height: 68px; padding: 0; border-radius: 50%; font-size: 12px; letter-spacing: 1px; }
+  /* touch screens: attack in the right corner, run speeds stacked above it, the other buttons in a column beside it */
+  body.touch #gait { left: auto; right: 24px; bottom: 134px; flex-direction: column; gap: 5px; }
+  body.touch #gait button { width: 100px; height: 38px; }
   body.touch #smashbtn kbd { display: none; }
   @keyframes smashPulse { 50% { box-shadow: 0 0 18px 4px rgba(243,217,160,0.45); } }
-  #weaponbtn { position: fixed; right: 40px; bottom: 240px; width: 64px; height: 64px; border-radius: 50%; background: rgba(10,10,10,0.5); border: 2px solid rgba(230,225,214,0.5); color: #E6E1D6; font-family: inherit; font-size: 10px; font-weight: 600; display: none; }
+  #weaponbtn { position: fixed; right: 136px; bottom: 24px; width: 60px; height: 60px; border-radius: 50%; background: rgba(10,10,10,0.5); border: 2px solid rgba(230,225,214,0.5); color: #E6E1D6; font-family: inherit; font-size: 10px; font-weight: 600; display: none; }
   #weaponbtn.on { border-color: #E0A93A; color: #F3D9A0; }
-  #ffbtn { position: fixed; left: 12px; top: 146px; height: 30px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: 1px; padding: 0 10px; cursor: pointer; }
+  #ffbtn { height: 30px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: 1px; padding: 0 10px; cursor: pointer; }
   #ffbtn.on { border-color: #C8101A; color: #FF8A80; }
-  #zbtn { position: fixed; left: 12px; top: 182px; height: 30px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: 1px; padding: 0 10px; cursor: pointer; }
+  #zbtn { height: 30px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: 1px; padding: 0 10px; cursor: pointer; }
   #zbtn.on { border-color: #7A9A3A; color: #C5E08A; }
   #zbtn:disabled { cursor: default; opacity: 0.8; }
   #ffbtn:disabled { cursor: default; opacity: 0.8; }
@@ -104,6 +108,10 @@
   #overlay p { margin: 0; color: #BDB7AA; max-width: 520px; line-height: 1.5; }
   #overlay a { color: #F04A50; font-weight: 600; }
   #invwrap { position: fixed; left: 0; right: 0; bottom: 12px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 4; max-width: 56vw; pointer-events: none; }
+  body.touch #invwrap { max-width: calc(100vw - 420px); }
+  body.touch #net:not(.bad) { display: none; }
+  body.touch #net { left: 50%; right: auto; bottom: auto; top: 12px; transform: translateX(-50%); }
+  body.touch .slot { width: 48px; height: 48px; }
   #invwrap > * { pointer-events: auto; }
   #invlabel { font-size: 10px; letter-spacing: 2px; color: #A9A396; font-weight: 600; background: rgba(10,10,10,0.7); padding: 1px 8px; }
   #inv { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 5px; background: rgba(10,10,10,0.85); border: 1px solid #4A4844; }
@@ -129,7 +137,8 @@
   .take:hover, #loot-all:hover { border-color: #E6E1D6; }
   #loot-all { display: block; width: calc(100% - 20px); margin: 4px 10px 10px; background: #C8101A; border-color: #C8101A; }
   .lempty { margin: 6px 0; color: #A9A396; font-size: 12px; }
-  #moodles { position: fixed; left: 12px; top: 222px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; z-index: 3; pointer-events: none; }
+  #moodles { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
+  #moodles:empty { display: none; }
   .moodle { display: flex; align-items: center; gap: 6px; background: rgba(10,10,10,0.85); border: 1px solid; padding: 3px 8px; font-size: 11px; font-weight: 600; }
   .moodle i { width: 7px; height: 7px; border-radius: 50%; }
   .slot.held { border-color: #F3D9A0; box-shadow: inset 0 0 0 2px #F3D9A0; background: #2E2A20; }
@@ -147,63 +156,82 @@
   #online.collapsed .ohead::after { content: ' ▾'; }
   #online.collapsed .row { display: none; }
 
-  /* ---------- phone portrait: stack the HUD so nothing overlaps */
-  @media (max-width: 760px) {
+  /* ---------- phone portrait: card on top (bars in two columns), buttons and status in one row under it,
+     pockets under that (placed by layoutHUD), and the thumb controls in the two bottom corners */
+  @media (max-width: 760px) and (min-height: 501px) {
     #info { display: none; }
-    #card { left: 8px; right: 8px; top: 8px; width: auto; padding: 6px; gap: 8px; }
-    #portrait { width: 54px; height: 64px; }
-    #card .who { gap: 3px; }
+    #card { left: 8px; right: 8px; top: 8px; width: auto; padding: 6px; gap: 8px; align-items: center; }
+    #portrait { width: 58px; height: 68px; }
+    #card .who { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; row-gap: 4px; }
+    #card .top { grid-column: 1 / -1; }
     #card .cname { font-size: 17px; }
-    .bar span { width: 50px; font-size: 8px; }
+    .bar { gap: 4px; }
+    .bar span { width: 42px; font-size: 7.5px; letter-spacing: .5px; }
+    .bar span .ico { width: 9px; height: 9px; }
     .bar .track { height: 6px; }
-    #card .bar.off { display: none; }
-    #leave { left: 8px; top: 100px; height: 28px; font-size: 11px; padding: 0 10px; }
-    #ffbtn { left: 92px; top: 100px; height: 28px; font-size: 10px; letter-spacing: 0; padding: 0 8px; }
-    #net { right: 8px; top: 100px; bottom: auto; padding: 5px 8px; font-size: 10px; }
-    #online { right: 8px; top: 136px; min-width: 0; max-width: 62vw; padding: 5px 8px; font-size: 11px; }
-    #zbtn { left: 8px; top: 136px; height: 28px; font-size: 10px; letter-spacing: 0; padding: 0 8px; }
-    #moodles { left: 8px; top: 172px; }
-    #reconnect { top: 170px; font-size: 11px; padding: 6px 10px; white-space: nowrap; }
-    #invwrap { bottom: 178px; max-width: calc(100vw - 16px); }
-    #inv { max-width: 300px; }
-    .slot { width: 44px; height: 44px; }
-    .slot svg { width: 26px; height: 26px; }
-    #stick { left: 14px; bottom: 18px; width: 132px; height: 132px; }
-    #knob { left: 39px; top: 39px; }
-    #punchbtn { right: 14px; bottom: 22px; width: 88px; height: 88px; font-size: 12px; }
-    body.touch #gait { left: 152px; right: 108px; bottom: 16px; gap: 3px; }
-    body.touch #gait button { flex: 1; width: auto; min-width: 0; height: 42px; font-size: 10px; letter-spacing: 0; padding: 0; }
-    #weaponbtn { right: 18px; bottom: 120px; width: 54px; height: 54px; font-size: 9px; }
-    #healbtn { right: 108px; bottom: 90px; width: 56px; height: 56px; font-size: 11px; }
-    body.touch #smashbtn { right: 14px; bottom: 186px; width: 70px; height: 70px; font-size: 11px; }
-    body.touch #emotebtn { right: 18px; bottom: 262px; width: 54px; height: 54px; font-size: 14px; }
-    body.touch #pushbtn { right: 170px; bottom: 120px; width: 52px; height: 52px; font-size: 10px; }
-    #respawn { bottom: auto; top: 44%; }
-    #youdied { top: 34%; font-size: 34px; }
-    #loot { top: 42%; }
-  }
-  /* phone held sideways: little height, so shrink the card and keep the middle clear */
-  @media (max-height: 500px) and (min-width: 761px) {
-    #info { display: none; }
-    #card { width: 290px; top: 8px; right: 8px; padding: 6px; }
-    #portrait { width: 52px; height: 62px; }
-    #card .bar.off { display: none; }
-    #card .cname { font-size: 17px; }
-    #leave { top: 8px; left: 8px; } #ffbtn { top: 46px; left: 8px; }
-    #zbtn { top: 84px; left: 8px; }
-    #online { top: 122px; left: 8px; right: auto; min-width: 0; }
-    #weaponbtn { bottom: 200px; right: 30px; }
-    body.touch #gait { bottom: 140px; }
-    body.touch #healbtn { right: 250px; bottom: 124px; width: 56px; height: 56px; font-size: 11px; }
-    body.touch #smashbtn { right: 250px; bottom: 116px; width: 72px; height: 72px; font-size: 12px; }
-    body.touch #emotebtn { right: 106px; bottom: 190px; width: 50px; height: 50px; font-size: 13px; }
-    body.touch #pushbtn { right: 314px; bottom: 124px; width: 52px; height: 52px; font-size: 10px; }
-    body.touch #gait button { width: 64px; height: 42px; }
-    #moodles { top: 158px; }
-    #net { top: auto; bottom: 8px; right: auto; left: 50%; transform: translateX(-50%); padding: 3px 8px; font-size: 10px; }
-    #invwrap { bottom: 30px; max-width: 46vw; }
+    #hpnum { font-size: 9px !important; }
+    #tl { left: 8px; right: 112px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px; }
+    #tl > button { height: 26px !important; font-size: 10px !important; letter-spacing: 0 !important; padding: 0 8px !important; }
+    #moodles { flex-direction: row; flex-wrap: wrap; flex-basis: 100%; }
+    .moodle { font-size: 10px; padding: 2px 6px; }
+    #net:not(.bad) { display: none; }
+    #net { left: 50%; right: auto; bottom: auto; top: auto; transform: translateX(-50%); padding: 4px 8px; font-size: 10px; }
+    #online { right: 8px; min-width: 0; max-width: 100px; padding: 4px 8px; font-size: 10px; }
+    #online:not(.collapsed) { max-width: calc(100vw - 16px); }
+    #reconnect { top: 40%; font-size: 11px; padding: 6px 10px; white-space: nowrap; }
+    #invwrap { bottom: auto; max-width: calc(100vw - 16px); }
+    #invlabel { display: none; }
+    #inv { flex-wrap: nowrap; gap: 3px; padding: 4px; }
     .slot { width: 42px; height: 42px; }
-    #stick { width: 120px; height: 120px; left: 16px; bottom: 16px; } #knob { left: 35px; top: 35px; }
+    .slot svg { width: 24px; height: 24px; }
+    #stick { left: 12px; bottom: 16px; width: 124px; height: 124px; }
+    #knob { left: 35px; top: 35px; }
+    /* right thumb: attack in the corner, run speeds stacked above it, the rest beside it */
+    #punchbtn { right: 12px; bottom: 16px; width: 86px; height: 86px; font-size: 12px; }
+    body.touch #gait { left: auto; right: 12px; bottom: 112px; flex-direction: column; gap: 4px; }
+    body.touch #gait button { width: 86px; height: 34px; font-size: 10px; letter-spacing: .5px; padding: 0; }
+    #weaponbtn { right: 108px; bottom: 18px; width: 54px; height: 54px; font-size: 9px; }
+    #healbtn { right: 108px; bottom: 80px; width: 54px; height: 54px; font-size: 10px; }
+    body.touch #pushbtn { right: 168px; bottom: 18px; width: 50px; height: 50px; font-size: 9px; }
+    body.touch #smashbtn { right: 104px; bottom: 140px; width: 64px; height: 64px; font-size: 11px; }
+    body.touch #emotebtn { right: 108px; bottom: 80px; width: 52px; height: 52px; font-size: 13px; }
+    body.touch.medic #emotebtn { right: 168px; }
+    #respawn { bottom: auto; top: 46%; }
+    #youdied { top: 36%; font-size: 34px; }
+    #loot { top: 46%; }
+  }
+  /* ---------- phone held sideways: little height; card top-right with bars in two columns, buttons down the left */
+  @media (max-height: 500px) {
+    #info { display: none; }
+    #card { width: 330px; top: 6px; right: 6px; padding: 5px; gap: 8px; align-items: center; }
+    #portrait { width: 50px; height: 58px; }
+    #card .who { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; row-gap: 3px; }
+    #card .top { grid-column: 1 / -1; }
+    #card .cname { font-size: 16px; }
+    .bar span { width: 42px; font-size: 7.5px; letter-spacing: .5px; }
+    .bar .track { height: 6px; }
+    #tl { left: 6px; top: 6px; gap: 4px; }
+    #tl > button { height: 26px !important; font-size: 10px !important; padding: 0 8px !important; }
+    .moodle { font-size: 10px; padding: 2px 6px; }
+    #online { right: 6px; min-width: 0; padding: 4px 8px; font-size: 10px; }
+    #net:not(.bad) { display: none; }
+    #net { top: auto; bottom: 6px; right: auto; left: 50%; transform: translateX(-50%); padding: 3px 8px; font-size: 10px; }
+    #invwrap { bottom: 6px; max-width: 50vw; }
+    #invlabel { display: none; }
+    #inv { flex-wrap: nowrap; gap: 3px; padding: 4px; }
+    .slot { width: 40px; height: 40px; }
+    .slot svg { width: 24px; height: 24px; }
+    #stick { width: 116px; height: 116px; left: 14px; bottom: 14px; } #knob { left: 33px; top: 33px; }
+    #punchbtn { right: 16px; bottom: 16px; width: 84px; height: 84px; }
+    /* right thumb: attack in the corner, run speeds stacked above it, the rest in a ring to its left */
+    body.touch #gait { left: auto; right: 16px; bottom: 108px; flex-direction: column; gap: 4px; }
+    body.touch #gait button { width: 84px; height: 30px; font-size: 10px; letter-spacing: .5px; padding: 0; }
+    #weaponbtn { right: 108px; bottom: 16px; width: 52px; height: 52px; font-size: 9px; }
+    body.touch #healbtn { right: 108px; bottom: 74px; width: 52px; height: 52px; font-size: 10px; }
+    body.touch #pushbtn { right: 166px; bottom: 16px; width: 50px; height: 50px; font-size: 9px; }
+    body.touch #emotebtn { right: 108px; bottom: 74px; width: 50px; height: 50px; font-size: 12px; }
+    body.touch.medic #emotebtn { right: 166px; bottom: 74px; }
+    body.touch #smashbtn { right: 104px; bottom: 132px; width: 60px; height: 60px; font-size: 11px; }
   }
   [hidden] { display: none !important; }
 </style>
@@ -213,9 +241,12 @@
 <div id="panicfx" aria-hidden="true"></div>
 
 <div class="panel" id="info"><b>TEST ROOM · <span id="code" style="color:#E6E1D6"></span></b><span>Hotel floor · 5 rooms · 8 zombies</span><span id="speed"></span><span id="weapon"></span></div>
+<div id="tl">
+<button id="leave">← LOBBY</button>
 <button id="ffbtn" aria-pressed="false">Friendly fire: OFF</button>
 <button id="zbtn" aria-pressed="true" class="on">Zombies: ON</button>
-<button id="leave">← LOBBY</button>
+<div id="moodles" aria-live="polite"></div>
+</div>
 <section class="panel" id="card" aria-label="Your survivor">
   <div id="portrait" role="img" aria-label="Portrait"></div>
   <div class="who">
@@ -244,7 +275,6 @@
 <button id="emotebtn" aria-label="Emote: 67">67<kbd>M</kbd></button>
 <button id="smashbtn" aria-label="Finish the zombie on the floor"><span id="smashlbl">SMASH</span><kbd>B</kbd></button>
 <button id="weaponbtn" aria-label="Draw or put away weapon">WEAPON</button>
-<div id="moodles" aria-live="polite"></div>
 <div id="invwrap"><button id="prompt" hidden><kbd>E</kbd> <span id="prompt-text">Search</span></button><div id="act" hidden role="group" aria-label="Held item"></div><span id="invlabel">POCKETS</span><div id="inv" role="toolbar" aria-label="Inventory"></div></div>
 <section id="loot" class="panel" hidden aria-label="Container">
   <div class="lhead"><b id="loot-title">Container</b><button id="loot-close" aria-label="Close">✕</button></div>
@@ -1031,7 +1061,8 @@
   function resize() {
     dpr = Math.min(devicePixelRatio || 1, 2);
     cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
-    zoom = Math.max(0.6, Math.min(1.25, Math.min(innerWidth / 1100, innerHeight / 700)));
+    // a close camera: about 500 world pixels across the screen's shorter side (rooms, not the whole floor)
+    zoom = Math.max(0.6, Math.min(1.6, Math.min(innerWidth, innerHeight) / 500));
   }
   addEventListener('resize', resize); resize();
 
@@ -2163,12 +2194,19 @@
       }
       return `assets/portraits/${me.char}/${mood}.png`;
     }
+    // no face drawings yet (Mia): use the head of her colour model, which already shows how she is doing
+    if (me.char === 'mina') {
+      const f = me.hp / me.maxHp;
+      const part = me.act === 'dead' || me.sleeping ? 'body-closed' : me.mind >= 1 ? 'panic-body' : f <= 0.33 ? 'hurt-body' : (me.exhausted ? 'body-half' : 'body');
+      return `assets/archive/mina/${part}.png`;
+    }
     return `assets/sprites/${me.char}/front.png`;
   }
   function setupCard(playerName) {
     $('cname').textContent = me.charName;
     $('pname').textContent = playerName;
-    if (!PORTRAITS[me.char]) { const st = $('portrait').style; st.backgroundSize = '230%'; st.backgroundPosition = '50% 2%'; st.backgroundColor = '#EDE6D8'; }
+    if (me.char === 'mina') { const st = $('portrait').style; st.backgroundSize = '190%'; st.backgroundPosition = '50% 3%'; st.backgroundColor = '#B3123A'; }
+    else if (!PORTRAITS[me.char]) { const st = $('portrait').style; st.backgroundSize = '230%'; st.backgroundPosition = '50% 2%'; st.backgroundColor = '#EDE6D8'; }
     updateCard();
   }
   let lastPortrait = '';
@@ -2178,7 +2216,7 @@
     $('portrait').classList.toggle('dead', me.act === 'dead');
     $('portrait').setAttribute('aria-label', me.charName + (me.act === 'dead' ? ', dead' : ', ' + me.hp + ' of ' + me.maxHp + ' health'));
     $('hpfill').style.width = (100 * me.hp / me.maxHp) + '%';
-    $('hpnum').textContent = me.hp + '/' + me.maxHp;
+    $('hpnum').textContent = Math.ceil(me.hp) + '/' + me.maxHp;
     if (me.food != null) { $('foodfill').style.width = me.food.toFixed(1) + '%'; $('waterfill').style.width = me.water.toFixed(1) + '%'; }
     if (me.energy != null) { $('energyfill').style.width = me.energy.toFixed(1) + '%'; $('sanfill').style.width = me.sanity.toFixed(1) + '%'; }
   }
@@ -2273,6 +2311,23 @@
       }
     }
   })();
+
+  function layoutHUD() {
+    const W = innerWidth, H = innerHeight, short = H <= 500, portrait = W <= 760 && !short;
+    const card = $('card').getBoundingClientRect(), tl = $('tl'), on = $('online'), iw = $('invwrap');
+    if (portrait) {
+      tl.style.top = (card.bottom + 6) + 'px'; on.style.top = (card.bottom + 6) + 'px';
+      const below = Math.max(tl.getBoundingClientRect().bottom, on.classList.contains('collapsed') ? 0 : on.getBoundingClientRect().bottom);
+      iw.style.top = (below + 6) + 'px';
+    } else {
+      tl.style.top = short ? '' : ($('info').getBoundingClientRect().bottom + 8) + 'px';
+      on.style.top = (card.bottom + 6) + 'px';
+      iw.style.top = '';
+    }
+  }
+  addEventListener('resize', layoutHUD);
+  setInterval(layoutHUD, 400);
+  setTimeout(layoutHUD, 50);
 
   $('leave').addEventListener('click', () => { location.href = window.SANDBOX ? 'archive.html#' + (me ? me.char : '') : 'lobby.html'; });
 })();
