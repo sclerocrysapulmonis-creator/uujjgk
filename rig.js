@@ -124,8 +124,9 @@ window.Rig = (() => {
           return { layers: [leg('l', ll, true), leg('r', lr, true), ...arms], shadow: 1 - Math.max(ll, lr) * 0.05 };
         }
       },
-      sprint: { label: 'SPRINT', parts: ['sprint-1', 'sprint-2'], pose: (t, C = 0.56) => run(t, C, ['sprint-1', 'sprint-2'], 16, 0.012) },
-      hard:   { label: 'SPRINT HARDER', parts: ['sprint-hard-1', 'sprint-hard-2'], pose: (t, C = 0.78) => run(t, C, ['sprint-hard-1', 'sprint-hard-2'], 11, 0.018) }
+      // Adrian: everyday run is the hand-on-face jog, sprint is the fists-pumping one
+      hard:   { label: 'RUN', parts: ['sprint-hard-1', 'sprint-hard-2'], pose: (t, C = 0.72) => run(t, C, ['sprint-hard-1', 'sprint-hard-2'], 11, 0.018) },
+      sprint: { label: 'SPRINT', parts: ['sprint-1', 'sprint-2'], pose: (t, C = 0.5) => run(t, C, ['sprint-1', 'sprint-2'], 16, 0.012) }
     };
     else if (cfg.kind === 'mina') {
       // front fighting test: whole drawings, each lifted so the standing foot stays on the floor line

@@ -555,9 +555,9 @@
       else if (a.mind && has('panic-idle') && a.motion !== 2 && a.motion !== 3) key = a.motion ? 'panic-walk' : 'panic-idle';   // panicking / sick
       else if (a.motion === 4) key = has('creep') ? 'creep' : 'walk';
       else if (a.motion === 1) { key = 'walk'; C = (has('hard') ? 1.05 : 1.15) * 150 / sp.walk; }
-      else if ((a.motion === 2 || a.motion === 3) && !has('run')) { key = 'walk'; C = 0.62 * 150 / sp.walk; }   // no front run drawn yet
-      else if (a.motion === 2) key = has('hard') ? 'sprint' : 'run';          // Adrian's 'sprint' drawing is his everyday run
-      else if (a.motion === 3) key = has('hard') ? 'hard' : (has('sprint') ? 'sprint' : 'run');
+      else if ((a.motion === 2 || a.motion === 3) && !has('run') && !has('hard')) { key = 'walk'; C = 0.62 * 150 / sp.walk; }   // no front run drawn yet
+      else if (a.motion === 2) key = has('hard') ? 'hard' : 'run';            // Adrian's run is his 'hard' (hand-on-face) drawing
+      else if (a.motion === 3) key = has('sprint') ? 'sprint' : 'run';
       else if (a.w && has('guard')) key = armed && has('bat-ready') ? 'bat-ready' : 'guard';
       else if (hold && has(hold)) key = hold;
     } else clock = 0;
