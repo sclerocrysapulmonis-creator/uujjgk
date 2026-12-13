@@ -545,9 +545,14 @@ window.Rig = (() => {
             return { layers: [bl(ll), br(lr), body('back-body', t, { x: (lr - ll) * 6, y: -air * 16, breath: 0 })], shadow: 1 - air * 0.12 };
           } }
       });
-      if (cfg.kind === 'mina') {
-        // knocked down: on hands and knees; crawling moves one hand (and a knee) at a time
-        const Y = { f: 276, s: 315, b: 208 };
+      // knocked down: on the floor, crawling one hand (and a knee) at a time. Each survivor's drawings sit on
+      // 1192×1121 sheets at the usual scale; Y lifts each view so its lowest point rests on the floor line.
+      const CRAWL = {
+        mina:   { Y: { f: 276, s: 315, b: 208 }, f: ['crawl-f1', 'crawl-f2'], s: ['crawl-s1', 'crawl-s2', 'crawl-s1', 'crawl-s3'], sDown: 'crawl-s1', b: ['crawl-b1', 'crawl-b2'] },
+        adrian: { Y: { f: 359, s: 396, b: 208 }, f: ['crawl-f1', 'crawl-f2'], s: ['crawl-s1', 'crawl-s2'], sDown: 'crawl-s1', b: ['crawl-b1', 'crawl-b1'] }
+      }[cfg.kind];
+      if (CRAWL) {
+        const Y = CRAWL.Y;
         const lay = (p, v, extra = {}) => ({ p, y: Y[v] + (extra.y || 0), x: extra.x || 0 });
         const shiver = (t) => Math.sin(t * 31) * 1.2 + Math.sin(t * 17.3) * 0.8;
         const still = (p, v) => (t) => ({ layers: [lay(p, v, { y: -Math.sin(t * 2.4) * 3, x: shiver(t) })], shadow: 1 });
@@ -555,15 +560,16 @@ window.Rig = (() => {
           const p = (t / CC) % 1, i = Math.floor(p * frames.length), u = p * frames.length - i;
           return { layers: [lay(frames[i], v, { y: -Math.sin(Math.PI * u) * 4, x: shiver(t) * 0.6 })], shadow: 1 };
         };
+        const uniq = (a) => [...new Set(a)];
         Object.assign(anims, {
-          'down-front': { view: 'front', label: 'DOWN', parts: ['crawl-f1'], pose: still('crawl-f1', 'f') },
-          'crawl-front': { view: 'front', label: 'CRAWL', parts: ['crawl-f1', 'crawl-f2'], pose: cycle(['crawl-f1', 'crawl-f2'], 'f', 1.1) },
-          'down-side': { view: 'side', label: 'DOWN', parts: ['crawl-s1'], pose: still('crawl-s1', 's') },
-          'crawl-side': { view: 'side', label: 'CRAWL', parts: ['crawl-s1', 'crawl-s2', 'crawl-s3'], pose: cycle(['crawl-s1', 'crawl-s2', 'crawl-s1', 'crawl-s3'], 's', 1.4) },
-          'down-back': { view: 'back', label: 'DOWN', parts: ['crawl-b1'], pose: still('crawl-b1', 'b') },
-          'crawl-back': { view: 'back', label: 'CRAWL', parts: ['crawl-b1', 'crawl-b2'], pose: (t, C = 1.1) => {
+          'down-front': { view: 'front', label: 'DOWN', parts: [CRAWL.f[0]], pose: still(CRAWL.f[0], 'f') },
+          'crawl-front': { view: 'front', label: 'CRAWL', parts: uniq(CRAWL.f), pose: cycle(CRAWL.f, 'f', 1.1) },
+          'down-side': { view: 'side', label: 'DOWN', parts: [CRAWL.sDown], pose: still(CRAWL.sDown, 's') },
+          'crawl-side': { view: 'side', label: 'CRAWL', parts: uniq(CRAWL.s), pose: cycle(CRAWL.s, 's', 1.4) },
+          'down-back': { view: 'back', label: 'DOWN', parts: [CRAWL.b[0]], pose: still(CRAWL.b[0], 'b') },
+          'crawl-back': { view: 'back', label: 'CRAWL', parts: uniq(CRAWL.b), pose: (t, C = 1.1) => {
             const p = (t / C) % 1, k = p < 0.5 ? 0 : 1, u = (p * 2) % 1;
-            return { layers: [lay(k ? 'crawl-b2' : 'crawl-b1', 'b', { y: -Math.sin(Math.PI * u) * 4, x: (k ? 1 : -1) * Math.sin(Math.PI * u) * 5 })], shadow: 1 };
+            return { layers: [lay(CRAWL.b[k], 'b', { y: -Math.sin(Math.PI * u) * 4, x: (k ? 1 : -1) * Math.sin(Math.PI * u) * 5 })], shadow: 1 };
           } }
         });
       }

@@ -661,7 +661,7 @@
     const label = a.name + (a.charName ? ' · ' + a.charName : '') + (a.act === 'dead' ? ' · DEAD' : '');
     ctx.font = '600 12px Inter, system-ui, sans-serif';
     const tw = Math.max(64, ctx.measureText(label).width + 14);
-    const ty = a.act === 'dead' ? a.y - 60 : a.act === 'down' ? a.y - 112 : a.y - SPR_H * SPR_SCALE * FEET - 18;
+    const ty = a.act === 'dead' ? a.y - 60 : a.act === 'down' ? a.y - (a.dir === 'up' ? 136 : 112) : a.y - SPR_H * SPR_SCALE * FEET - 18;
     ctx.fillStyle = isMe ? 'rgba(200,16,26,0.92)' : 'rgba(10,10,10,0.78)';
     ctx.fillRect(a.x - tw / 2, ty - 10, tw, 20);
     ctx.fillStyle = '#fff';
