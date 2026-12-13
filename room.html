@@ -51,6 +51,9 @@
   body.touch #stick, body.touch #runbtn, body.touch #punchbtn, body.touch #weaponbtn { display: block; }
   #healbtn { position: fixed; right: 250px; bottom: 40px; width: 80px; height: 80px; border-radius: 50%; background: rgba(60,140,80,0.8); border: 2px solid #5FBF77; color: #fff; font-family: inherit; font-weight: 600; display: none; }
   body.touch.medic #healbtn { display: block; }
+  #pushbtn { position: fixed; right: 340px; bottom: 40px; width: 72px; height: 72px; border-radius: 50%; background: rgba(60,70,120,0.85); border: 2px solid #8C9BE0; color: #fff; font-family: inherit; font-weight: 600; display: none; }
+  body.touch.medic #pushbtn { display: block; }
+  #pushbtn.cool { opacity: 0.45; }
   #weaponbtn { position: fixed; right: 40px; bottom: 240px; width: 64px; height: 64px; border-radius: 50%; background: rgba(10,10,10,0.5); border: 2px solid rgba(230,225,214,0.5); color: #E6E1D6; font-family: inherit; font-size: 10px; font-weight: 600; display: none; }
   #weaponbtn.on { border-color: #E0A93A; color: #F3D9A0; }
   #ffbtn { position: fixed; left: 12px; top: 146px; height: 30px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: 1px; padding: 0 10px; cursor: pointer; }
@@ -137,6 +140,7 @@
     #runbtn { right: 112px; bottom: 14px; width: 62px; height: 62px; font-size: 11px; }
     #weaponbtn { right: 18px; bottom: 120px; width: 54px; height: 54px; font-size: 9px; }
     #healbtn { right: 108px; bottom: 90px; width: 56px; height: 56px; font-size: 11px; }
+    #pushbtn { right: 170px; bottom: 120px; width: 52px; height: 52px; font-size: 10px; }
     #respawn { bottom: auto; top: 44%; }
     #youdied { top: 34%; font-size: 34px; }
     #loot { top: 42%; }
@@ -180,13 +184,14 @@
   </div>
 </section>
 <div class="panel" id="online" aria-live="polite"></div>
-<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal (Jerome)</div>
+<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal · <kbd>V</kbd> push (Jerome)</div>
 <div class="panel" id="net">Connecting…</div>
 <div id="reconnect" role="status" hidden>RECONNECTING… your survivor is safe</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
 <button id="runbtn" aria-pressed="false">RUN</button>
 <button id="punchbtn">PUNCH</button>
 <button id="healbtn">HEAL</button>
+<button id="pushbtn" aria-label="Push">PUSH</button>
 <button id="weaponbtn" aria-label="Draw or put away weapon">WEAPON</button>
 <div id="moodles" aria-live="polite"></div>
 <div id="invwrap"><button id="prompt" hidden><kbd>E</kbd> <span id="prompt-text">Search</span></button><div id="act" hidden role="group" aria-label="Held item"></div><span id="invlabel">POCKETS</span><div id="inv" role="toolbar" aria-label="Inventory"></div></div>
@@ -408,7 +413,7 @@
   function drawSprite(a, t, set, frame, alpha) {
     const { img, flip } = frame;
     const lyingFallback = a.act === 'dead' && !set.dead;
-    const shake = a.act === 'hit' ? Math.sin(t * 90) * 3 : 0;
+    const shake = a.act === 'hit' || a.act === 'pushed' ? Math.sin(t * 90) * 3 : 0;
     const lunge = a.act === 'punch' && !(set.punch_r && !frame.weapon) ? (a.face === 'l' ? -12 : 12) : 0;
     const usesBob = a.motion && frame.still;
     const speed = a.motion === 2 ? 14 : 9;
@@ -435,55 +440,73 @@
     if (!a.rig || a.rig.id !== a.char) a.rig = Rig.create(a.char);   // one per actor so everyone blinks on their own
     return a.rig.ready() ? a.rig : null;
   }
-  function drawColored(a, t, rig, isMe) {
+  // which move to show this frame
+  function colorPose(a, t, rig, isMe) {
     const tt = t + (a.phase || 0) * 7;
     const tired = isMe ? me.exhausted : a.tired;
-    // remember when the current action started, so one-shot moves (punch, hurt) play from their first frame
-    if (a.act !== a._act) { a._act = a.act; a._actT0 = t; }
+    if (a.act !== a._act) { a._act = a.act; a._actT0 = t; }      // one-shot moves play from their first frame
     const since = t - (a._actT0 || 0);
-    // side view when walking left/right (and up, until back-view drawings exist), front view facing down
+    const sp = speedsFor(a.char);
     const side = !!rig.anims['side-idle'] && a.act !== 'dead' && a.dir !== 'down';
-    let key = 'idle', arg;
+    const has = (k) => !!rig.anims[k];
+    let key = 'idle', clock = tt, C;
     if (side) {
-      if (a.act === 'punch') { key = 'side-punch'; arg = false; }
-      else if (a.act === 'hit') key = 'side-hurt';
-      else if (a.motion === 1) key = 'side-walk';
-      else if (a.motion === 2) key = 'side-run';
-      else key = a.w ? 'side-guard' : 'side-idle';
-    } else {
-      if (a.motion === 1) key = 'walk';
-      else if (a.motion === 2) key = rig.anims.hard ? (tired ? 'hard' : 'sprint') : (tired ? 'sprint' : 'run');
-    }
-    const clock = key === 'side-punch' ? since : key === 'side-hurt' ? since : a.act === 'dead' ? 0 : tt;
-    const pose = rig.pose(key, clock, arg);
+      if (a.act === 'punch') key = has('side-punch') ? 'side-punch' : has('side-attack') ? 'side-attack' : 'side-idle';
+      else if (a.act === 'push') key = has('side-push') ? 'side-push' : 'side-idle';
+      else if (a.act === 'pushed') key = has('side-pushed') ? 'side-pushed' : 'side-idle';
+      else if (a.act === 'hit') key = has('side-hurt') ? 'side-hurt' : 'side-idle';
+      else if (a.motion === 1) { key = 'side-walk'; C = 0.95 * 150 / sp.walk; }
+      else if (a.motion === 2) { key = 'side-run'; C = 0.5 * 262 / sp.run; }
+      else key = a.w && has('side-guard') ? 'side-guard' : 'side-idle';
+      if (rig.anims[key].oneShot) clock = since;
+    } else if (a.act !== 'dead') {
+      if (a.motion === 1) { key = 'walk'; C = (has('hard') ? 1.05 : 1.15) * 150 / sp.walk; }
+      else if (a.motion === 2) key = has('hard') ? (tired ? 'hard' : 'sprint') : (tired ? 'sprint' : 'run');
+    } else clock = 0;
+    const pose = rig.pose(key, clock, C);
     let layers = pose.layers;
     if (a.act === 'dead') layers = layers.map((L) => (L.p.startsWith('body') ? { ...L, p: 'body-closed', y: 0, sy: 1 } : L));
-    // shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    ctx.beginPath(); ctx.ellipse(a.x, a.y, a.act === 'dead' ? 60 : 28 * pose.shadow, 9, 0, 0, Math.PI * 2); ctx.fill();
+    return { key, side, flip: side && a.face === 'r', layers, shadow: pose.shadow, since };
+  }
+  // draw one pose; side drawings face left, so they are mirrored when facing right
+  function paintPose(a, t, rig, P, alpha) {
     const dirX = a.face === 'l' ? -1 : 1;
-    const shake = a.act === 'hit' ? Math.sin(t * 90) * 3 : 0;
-    const lunge = a.act === 'punch' ? dirX * 14 : 0;
-    const lean = side || a.act === 'dead' ? 0 : a.act === 'punch' ? dirX * 0.08 : 0;
-    const shakeX = side && a.act === 'hit' ? 0 : shake;
+    const front = !P.side;
+    const shake = a.act === 'hit' && front ? Math.sin(t * 90) * 3 : 0;
+    const lunge = front && (a.act === 'punch' || a.act === 'push') ? dirX * 14 * Math.max(0, 1 - P.since * 3) : 0;
+    const shove = a.act === 'pushed' && !rig.anims['side-pushed'] ? 0.12 * Math.max(0, 1 - P.since * 2) : 0;   // rock back when pushed
+    const lean = a.act === 'dead' ? 0 : front ? (a.act === 'punch' ? dirX * 0.08 : 0) - dirX * shove : shove;
     ctx.save();
+    ctx.globalAlpha = alpha;
     if (a.act === 'dead') {
-      // lying on the floor, eyes closed
       ctx.translate(a.x, a.y - 16);
       ctx.rotate((a.face === 'l' ? -1 : 1) * Math.PI / 2);
       ctx.scale(RIG_SCALE, RIG_SCALE);
       ctx.translate(-Rig.W / 2, -(rig.ground + 10) / 2);
-      ctx.filter = 'brightness(0.75) saturate(0.6)';
+      rig.drawLayers(ctx, P.layers, { tint: 'dim' });
     } else {
-      ctx.translate(a.x + shakeX + (side ? 0 : lunge), a.y);
+      ctx.translate(a.x + shake + lunge, a.y);
       ctx.rotate(lean);
-      // side drawings face left: mirror them when facing right
-      ctx.scale(RIG_SCALE * (side && a.face === 'r' ? -1 : 1), RIG_SCALE);
+      ctx.scale(RIG_SCALE * (P.flip ? -1 : 1), RIG_SCALE);
       ctx.translate(-Rig.W / 2, -rig.ground);
-      if (a.act === 'hit' && !side) ctx.filter = 'sepia(1) saturate(5) hue-rotate(-45deg) brightness(1.05)';
+      rig.drawLayers(ctx, P.layers, { tint: a.act === 'hit' && front ? 'red' : null });
     }
-    rig.drawLayers(ctx, layers);
     ctx.restore();
+  }
+  function drawColored(a, t, rig, isMe) {
+    const P = colorPose(a, t, rig, isMe);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath(); ctx.ellipse(a.x, a.y, a.act === 'dead' ? 60 : 28 * P.shadow, 9, 0, 0, Math.PI * 2); ctx.fill();
+    // changing move or turning around: the last pose dissolves into the new one instead of cutting
+    const sig = P.key + (P.flip ? '<' : '>') + (a.act === 'dead' ? 'x' : '');
+    if (a._sig && sig !== a._sig && a._last) { a._from = a._last; a._fromT = t; }
+    a._sig = sig;
+    const k = a._from ? (t - a._fromT) / 0.14 : 1;
+    if (k < 1) {
+      paintPose(a, t, rig, a._from, k < 0.5 ? 1 : 2 - 2 * k);
+      paintPose(a, t, rig, P, k < 0.5 ? 2 * k : 1);
+    } else { a._from = null; paintPose(a, t, rig, P, 1); }
+    a._last = P;
   }
 
   function drawActor(a, t, isMe) {
@@ -626,6 +649,7 @@
     if (k === 'q') toggleWeapon();
     if (k === 'e') interact();
     if (k === 'h') heal();
+    if (k === 'v') push();
     if (k === 'escape') { if (openBox) closeLoot(); else holdSlot(-1); }
     if (/^[0-9]$/.test(k)) holdSlot(k === '0' ? 9 : +k - 1);
     if (k === 'u') useHeld();
@@ -655,6 +679,7 @@
   }
   $('punchbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) attack(); });
   $('healbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) heal(); });
+  $('pushbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) push(); });
   $('weaponbtn').addEventListener('click', () => toggleWeapon());
   $('prompt').addEventListener('click', () => interact());
   $('loot-close').addEventListener('click', () => closeLoot());
@@ -681,13 +706,18 @@
 
   function update(dt) {
     const now = performance.now() / 1000;
-    if ((me.act === 'punch' || me.act === 'hit') && now > me.actUntil) { me.act = ''; send(true); }
+    if (['punch', 'hit', 'push', 'pushed'].includes(me.act) && now > me.actUntil) { me.act = ''; send(true); }
     if (me.kb) { // knockback slide after being hit
       const sx = me.x + me.kb * dt;
       if (!blocked(sx, me.y)) me.x = sx;
       me.kb *= Math.pow(0.002, dt); if (Math.abs(me.kb) < 5) me.kb = 0;
     }
-    others.forEach((o) => { if ((o.act === 'punch' || o.act === 'hit') && now > o.actUntil) o.act = ''; });
+    if (me.kby) { // pushed up or down
+      const sy = me.y + me.kby * dt;
+      if (!blocked(me.x, sy)) me.y = sy;
+      me.kby *= Math.pow(0.002, dt); if (Math.abs(me.kby) < 5) me.kby = 0;
+    }
+    others.forEach((o) => { if (['punch', 'hit', 'push', 'pushed'].includes(o.act) && now > o.actUntil) o.act = ''; });
     let ix = 0, iy = 0;
     const frozen = me.act !== '';
     if (keys.has('a') || keys.has('arrowleft')) ix -= 1;
@@ -772,6 +802,7 @@
              sl: me.slot, w: me.w ? 1 : 0, ex: me.exhausted ? 1 : 0, hi: me.held ? me.held.id : null,
              gv: me.gifts.length ? me.gifts.map(({ t, id, item }) => ({ t, id, item })) : null, ga: me.acks.length ? me.acks.map(({ id, ok }) => ({ id, ok })) : null,
              hl: me.heal && now < me.healUntil ? me.heal : null,
+             pu: me.push && now < me.pushUntil ? me.push : null,
              z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx }) => ({ t, id, d, fx })) : null };
   }
   async function send(force) {
@@ -821,6 +852,11 @@
     if (meta.h && typeof meta.h.t === 'string' && meta.h.t[0] === 'z' && amHost()) { const z = zombies.get(meta.h.t); if (z) damageZombie(z, meta.h.d, o.tx, meta.h.id); }
     // Jerome treated me
     if (meta.hl && meta.hl.t === user.$id && !seenHits.has(meta.hl.id)) { seenHits.add(meta.hl.id); receiveHeal(meta.hl); }
+    // Jerome pushed me, or pushed a zombie that my game is running
+    if (meta.pu && !seenHits.has(meta.pu.id)) {
+      if (meta.pu.t === user.$id) { seenHits.add(meta.pu.id); receivePush(meta.pu, o.name); }
+      else if (meta.pu.z && amHost()) { const z = zombies.get(meta.pu.t); if (z) { seenHits.add(meta.pu.id); pushZombie(z, meta.pu.kx, meta.pu.ky); } }
+    }
     // a friend handed me something / answered something I handed them
     (meta.gv || []).forEach((g) => { if (g.t === user.$id && !seenHits.has(g.id)) { seenHits.add(g.id); receiveGift(g, o.name); } });
     (meta.ga || []).forEach((a) => onGiftAnswer(a));
@@ -1380,6 +1416,66 @@
     send(true);
   }
 
+  // Jerome: shove whoever is in front of him (friend or zombie) away. Never hurts, works with friendly fire off.
+  const PUSH = { range: 115, force: 720, cost: 12, cd: 4 };
+  function push() {
+    if (!me.canHeal || me.act === 'dead' || me.act === 'hit' || me.act === 'pushed') return;
+    const now = performance.now() / 1000;
+    if (now < (me.nextPush || 0)) { floatText(me.x, me.y + 40, 'Push in ' + Math.ceil(me.nextPush - now) + 's', '#A9A396'); return; }
+    if (me.exhausted || me.st < PUSH.cost) { tooTired(); return; }
+    let best = null, bestD = Infinity;
+    const consider = (o, z) => {
+      if (o.act === 'dead') return;
+      const dx = o.x - me.x, dy = o.y - me.y, d = Math.hypot(dx, dy);
+      if (d > PUSH.range || !(inFront(dx, dy, PUSH.range) || d < 55)) return;
+      if (d < bestD) { best = { o, z }; bestD = d; }
+    };
+    zombies.forEach((z) => consider(z, true));
+    others.forEach((o) => consider(o, false));
+    spendStamina(PUSH.cost);
+    me.nextPush = now + PUSH.cd;
+    startAct('push', 0.45);
+    if (best) {
+      const dx = best.o.x - me.x, dy = best.o.y - me.y, d = Math.hypot(dx, dy) || 1;
+      // push along facing when the target is right in front, otherwise straight away from Jerome
+      const kx = me.dir === 'left' ? -1 : me.dir === 'right' ? 1 : me.dir === 'up' || me.dir === 'down' ? 0 : dx / d;
+      const ky = me.dir === 'up' ? -1 : me.dir === 'down' ? 1 : me.dir === 'left' || me.dir === 'right' ? 0 : dy / d;
+      const id = uid();
+      if (best.z) { if (amHost()) pushZombie(best.o, kx, ky); else { best.o.act = 'hit'; best.o.actUntil = now + 0.35; } }
+      me.push = { t: best.z ? best.o.id : best.o.userId, id, kx: +kx.toFixed(2), ky: +ky.toFixed(2), z: best.z ? 1 : 0 };
+      me.pushUntil = now + 1.5;
+      floatText(best.o.x, best.o.y, 'PUSH!', '#8C9BE0');
+      play('thud', 0.6);
+    } else floatText(me.x, me.y + 40, 'No one to push', '#A9A396');
+    updatePushBtn();
+    send(true);
+  }
+  function receivePush(p, from) {
+    if (me.act === 'dead') return;
+    me.kb = p.kx * PUSH.force; me.kby = p.ky * PUSH.force;
+    if (p.kx) me.face = p.kx > 0 ? 'l' : 'r';               // stumble away from the pusher
+    startAct('pushed', 0.55);
+    floatText(me.x, me.y, 'Pushed by ' + from, '#8C9BE0');
+    play('thud', 0.7);
+    send(true);
+  }
+  function pushZombie(z, kx, ky) {
+    if (!z || z.act === 'dead') return;
+    const now = performance.now() / 1000;
+    z.kb = kx * PUSH.force * 0.9; z.kby = ky * PUSH.force * 0.9;
+    z.stunUntil = now + 1.3;                                  // knocked off balance: no biting for a moment
+    z.act = 'hit'; z.actUntil = now + 0.35;
+    z.nextAtk = Math.max(z.nextAtk, now + 1.3);
+    playPunch(volAt(z.x, z.y) * 0.6);
+  }
+  function updatePushBtn() {
+    const b = $('pushbtn'); if (!b || !me) return;
+    const left = (me.nextPush || 0) - performance.now() / 1000;
+    b.classList.toggle('cool', left > 0);
+    b.textContent = left > 0 ? Math.ceil(left) + 's' : 'PUSH';
+  }
+  setInterval(updatePushBtn, 250);
+
   function receiveHeal(h) {
     if (me.act === 'dead' && !h.rev) return;
     if (me.act === 'dead') { me.act = ''; me.actId++; me.hp = Math.min(me.maxHp, h.amt); $('youdied').hidden = true; $('respawn').hidden = true; }
@@ -1479,6 +1575,8 @@
         return;
       }
       if (z.kb) { const sx = z.x + z.kb * dt; if (!blocked(sx, z.y)) z.x = sx; z.kb *= Math.pow(0.002, dt); if (Math.abs(z.kb) < 5) z.kb = 0; }
+      if (z.kby) { const sy = z.y + z.kby * dt; if (!blocked(z.x, sy)) z.y = sy; z.kby *= Math.pow(0.002, dt); if (Math.abs(z.kby) < 5) z.kby = 0; }
+      if (now < (z.stunUntil || 0)) { z.motion = 0; z.tx = z.x; z.ty = z.y; return; }   // pushed: staggering
       // nearest living player in sight
       let target = null, td = Infinity;
       livingPlayers().forEach((p) => { const d = Math.hypot(p.x - z.x, p.y - z.y); if (d < td && (d < 90 || lineOfSight(z.x, z.y, p.x, p.y))) { td = d; target = p; } });

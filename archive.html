@@ -243,7 +243,9 @@
   addEventListener('resize', sizeCanvas);
 
   function draw(t) {
-    const pose = anim === 'side-punch' ? ANIMS[anim].pose(reduce ? 0 : t, true) : ANIMS[anim].pose(reduce ? 0 : t);
+    const A = ANIMS[anim];
+    // one-shot moves (punch, push, hurt...) loop in the archive with a short pause between
+    const pose = A.oneShot ? A.pose(reduce ? 0.2 : (t % (A.oneShot + 0.8)) - 0.4) : A.pose(reduce ? 0 : t);
     const s = canvas.height / H, ox = (canvas.width - W * s) / 2;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
