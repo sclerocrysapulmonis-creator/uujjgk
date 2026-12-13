@@ -447,7 +447,7 @@
     if (a.act !== a._act) { a._act = a.act; a._actT0 = t; }      // one-shot moves play from their first frame
     const since = t - (a._actT0 || 0);
     const sp = speedsFor(a.char);
-    const side = !!rig.anims['side-idle'] && a.act !== 'dead' && a.dir !== 'down';
+    const side = !!rig.anims['side-idle'] && a.act !== 'dead' && (a.dir !== 'down' || a.act === 'push' || a.act === 'pushed');
     const has = (k) => !!rig.anims[k];
     let key = 'idle', clock = tt, C;
     if (side) {
@@ -499,9 +499,12 @@
     ctx.beginPath(); ctx.ellipse(a.x, a.y, a.act === 'dead' ? 60 : 28 * P.shadow, 9, 0, 0, Math.PI * 2); ctx.fill();
     // changing move or turning around: the last pose dissolves into the new one instead of cutting
     const sig = P.key + (P.flip ? '<' : '>') + (a.act === 'dead' ? 'x' : '');
-    if (a._sig && sig !== a._sig && a._last) { a._from = a._last; a._fromT = t; }
+    if (a._sig && sig !== a._sig && a._last) {
+      const sameView = a._last.side === P.side && a._last.flip === P.flip && a.act !== 'dead';
+      a._from = sameView ? a._last : null; a._fromT = t;
+    }
     a._sig = sig;
-    const k = a._from ? (t - a._fromT) / 0.14 : 1;
+    const k = a._from ? (t - a._fromT) / 0.1 : 1;
     if (k < 1) {
       paintPose(a, t, rig, a._from, k < 0.5 ? 1 : 2 - 2 * k);
       paintPose(a, t, rig, P, k < 0.5 ? 2 * k : 1);
@@ -803,7 +806,7 @@
              gv: me.gifts.length ? me.gifts.map(({ t, id, item }) => ({ t, id, item })) : null, ga: me.acks.length ? me.acks.map(({ id, ok }) => ({ id, ok })) : null,
              hl: me.heal && now < me.healUntil ? me.heal : null,
              pu: me.push && now < me.pushUntil ? me.push : null,
-             z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx }) => ({ t, id, d, fx })) : null };
+             z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx, s }) => ({ t, id, d, fx, s })) : null };
   }
   async function send(force) {
     if (!presenceApi) return;
@@ -862,7 +865,7 @@
     (meta.ga || []).forEach((a) => onGiftAnswer(a));
     // Zombie state and zombie bites come from whoever runs the zombies
     if (meta.z && !amHost() && senderIsHost(pr.userId)) unpackZombies(meta.z);
-    (meta.zh || []).forEach((zh) => { if (zh.t === user.$id && !seenHits.has(zh.id)) { seenHits.add(zh.id); takeHit(zh.d, zh.fx); } });
+    (meta.zh || []).forEach((zh) => { if (zh.t === user.$id && !seenHits.has(zh.id)) { seenHits.add(zh.id); takeHit(zh.d, zh.fx, !!zh.s); } });
     renderOnline();
   }
 
@@ -1377,7 +1380,7 @@
     send(true);
   }
 
-  function takeHit(dmg, fromX) {
+  function takeHit(dmg, fromX, shove) {
     if (me.act === 'dead') return;
     me.hp = Math.max(0, me.hp - dmg);
     me.face = fromX > me.x ? 'r' : 'l';           // turn toward the attacker
@@ -1387,8 +1390,8 @@
       playDeath(1);
       $('youdied').hidden = false; $('respawn').hidden = false;
     } else {
-      startAct('hit', 0.35);
-      me.kb = (me.x >= fromX ? 1 : -1) * 260;
+      if (shove) { startAct('pushed', 0.55); me.kb = (me.x >= fromX ? 1 : -1) * 520; floatText(me.x, me.y + 40, 'Shoved!', '#8C9BE0'); }
+      else { startAct('hit', 0.35); me.kb = (me.x >= fromX ? 1 : -1) * 260; }
       playPunch(1);
     }
     saveSoon();
@@ -1437,9 +1440,8 @@
     startAct('push', 0.45);
     if (best) {
       const dx = best.o.x - me.x, dy = best.o.y - me.y, d = Math.hypot(dx, dy) || 1;
-      // push along facing when the target is right in front, otherwise straight away from Jerome
-      const kx = me.dir === 'left' ? -1 : me.dir === 'right' ? 1 : me.dir === 'up' || me.dir === 'down' ? 0 : dx / d;
-      const ky = me.dir === 'up' ? -1 : me.dir === 'down' ? 1 : me.dir === 'left' || me.dir === 'right' ? 0 : dy / d;
+      if (Math.abs(dx) > 4) me.face = dx > 0 ? 'r' : 'l';
+      const kx = dx / d, ky = dy / d;      // straight away from Jerome
       const id = uid();
       if (best.z) { if (amHost()) pushZombie(best.o, kx, ky); else { best.o.act = 'hit'; best.o.actUntil = now + 0.35; } }
       me.push = { t: best.z ? best.o.id : best.o.userId, id, kx: +kx.toFixed(2), ky: +ky.toFixed(2), z: best.z ? 1 : 0 };
@@ -1591,8 +1593,11 @@
         z.motion = 0;
         if (now > z.nextAtk && z.act !== 'hit') {
           z.nextAtk = now + ZOMBIE.cd; z.act = 'attack'; z.actUntil = now + 0.4; z.face = target.x < z.x ? 'l' : 'r'; z.dir = z.face === 'l' ? 'left' : 'right';
-          if (target.self) takeHit(ZOMBIE.dmg, z.x);
-          else zHits.push({ t: target.id, id: z.id + '-' + Math.round(now * 1000), d: ZOMBIE.dmg, fx: Math.round(z.x), until: now + 1.5 });
+          // about one attack in three is a shove: less damage, but the survivor is knocked back and stumbles
+          const shove = Math.random() < 0.35;
+          const dmg = shove ? Math.round(ZOMBIE.dmg * 0.5) : ZOMBIE.dmg;
+          if (target.self) takeHit(dmg, z.x, shove);
+          else zHits.push({ t: target.id, id: z.id + '-' + Math.round(now * 1000), d: dmg, fx: Math.round(z.x), s: shove ? 1 : 0, until: now + 1.5 });
         }
       } else if (d > 6 && z.act !== 'attack') {
         const sx = z.x + dx / d * speed * dt, sy = z.y + dy / d * speed * dt;

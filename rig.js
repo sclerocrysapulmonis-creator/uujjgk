@@ -77,7 +77,7 @@ window.Rig = (() => {
       const rise = wave(((p - 0.5 / n) * n / 2 + 10) % 1);
       const base = { x: Math.sin(TAU * p) * 3, y: -rise * bounce, sy: 1 + rise * 0.004, ay: GROUND };
       const L = (i) => ({ ...base, p: frames[(i + n) % n] });
-      const win = 0.12;
+      const win = 0.06;
       if (u < win) return { layers: swap(L(k - 1), L(k), 0.5 + u / (2 * win)), shadow: 1 - rise * 0.05 };
       if (u > 1 - win) return { layers: swap(L(k), L(k + 1), (u - (1 - win)) / (2 * win)), shadow: 1 - rise * 0.05 };
       return { layers: [L(k)], shadow: 1 - rise * 0.05 };
@@ -109,7 +109,7 @@ window.Rig = (() => {
           const rise = -Math.max(ll, lr) * 10, lean = (ll - lr) * 4;
           // arms: swing-1 goes with the right foot up, swing-2 with the left; they cross over while both feet are down
           const A = body('body-swing-1', t, { x: lean, y: rise, breath: 0.4 }), B = body('body-swing-2', t, { x: lean, y: rise, breath: 0.4 });
-          const win = 0.09, d0 = Math.min(p, 1 - p), d1 = Math.abs(p - 0.5);
+          const win = 0.045, d0 = Math.min(p, 1 - p), d1 = Math.abs(p - 0.5);
           let arms;
           if (d1 < win) arms = swap(A, B, (p - 0.5 + win) / (2 * win));
           else if (d0 < win) arms = swap(B, A, ((p + win) % 1) / (2 * win));
@@ -197,12 +197,12 @@ window.Rig = (() => {
           view: 'side', label: 'GUARD', parts: ['side-guard-1', 'side-guard-2'],
           pose: (t) => {
             const p = (t / 0.9) % 1, bounce = wave(p * 2 % 1);
-            return { layers: swapCycle(['side-guard-1', 'side-guard-2'], p, 0.12, { y: -bounce * 5, sy: 1 - bounce * 0.006, ay: GROUND }), shadow: 1 };
+            return { layers: swapCycle(['side-guard-1', 'side-guard-2'], p, 0.07, { y: -bounce * 5, sy: 1 - bounce * 0.006, ay: GROUND }), shadow: 1 };
           }
         },
         'side-punch': {
           view: 'side', label: 'PUNCH', parts: ['side-guard-2', 'side-punch-1', 'side-punch-2'], oneShot: 0.45,
-          pose: (e) => ({ layers: oneShot([['side-guard-2', 0], ['side-punch-1', 0.03, -10], ['side-punch-2', 0.13, -6], ['side-guard-2', 0.34]], e, 0.06), shadow: 1 })
+          pose: (e) => ({ layers: oneShot([['side-guard-2', 0], ['side-punch-1', 0.03, -10], ['side-punch-2', 0.13, -6], ['side-guard-2', 0.34]], e, 0.04), shadow: 1 })
         },
         'side-hurt': {
           view: 'side', label: 'HURT', parts: ['side-hurt'], oneShot: 0.5,
@@ -216,11 +216,11 @@ window.Rig = (() => {
         },
         'side-attack': {
           view: 'side', label: 'ATTACK', parts: ['side-attack-2', 'side-attack-1'], oneShot: 0.6,
-          pose: (e) => ({ layers: oneShot([['side-attack-2', 0], ['side-attack-1', 0.16, -8], ['side-attack-2', 0.42]], e, 0.06), shadow: 1 })
+          pose: (e) => ({ layers: oneShot([['side-attack-2', 0], ['side-attack-1', 0.16, -8], ['side-attack-2', 0.42]], e, 0.04), shadow: 1 })
         },
         'side-push': {
           view: 'side', label: 'PUSH', parts: ['side-push-2', 'side-push-1'], oneShot: 0.6,
-          pose: (e) => ({ layers: oneShot([['side-push-2', 0], ['side-push-1', 0.1, -14], ['side-push-2', 0.4]], e, 0.07), shadow: 1 })
+          pose: (e) => ({ layers: oneShot([['side-push-2', 0], ['side-push-1', 0.08, -14], ['side-push-2', 0.38]], e, 0.04), shadow: 1 })
         },
         'side-pushed': {
           view: 'side', label: 'GOT PUSHED', parts: ['side-pushed'], oneShot: 0.6,
