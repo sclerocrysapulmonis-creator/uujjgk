@@ -223,6 +223,17 @@
   const ownerOf = (cid) => players.find((p) => p.character === cid) || null;
   const playerLabel = (p) => (p.userId === user.$id ? 'YOU' : 'P' + p.slot + ' ' + (p.name || '').toUpperCase());
 
+  let shownId = null;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function slideOut(img) {
+    if (reduceMotion || !img.getAttribute('src')) return;
+    const cs = getComputedStyle(img), ghost = img.cloneNode();
+    ghost.removeAttribute('id'); ghost.alt = ''; ghost.setAttribute('aria-hidden', 'true');
+    Object.assign(ghost.style, { position: 'absolute', inset: '0', pointerEvents: 'none', objectFit: cs.objectFit, objectPosition: cs.objectPosition, transform: cs.transform, transformOrigin: cs.transformOrigin, filter: cs.filter });
+    const frame = img.closest('.frame');
+    frame.insertBefore(ghost, img.nextSibling);
+    ghost.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '-70px 0' }], { duration: 380, easing: 'cubic-bezier(.4,0,.7,.4)', fill: 'forwards' }).finished.then(() => ghost.remove(), () => ghost.remove());
+  }
   function render() {
     const c = CHARACTERS[idx];
     const owner = ownerOf(c.id);
@@ -244,8 +255,11 @@
     $('radar').setAttribute('aria-label', c.name + ' stats: ' + ['Health', 'Strength', 'Speed', 'Stealth', 'Stamina', 'Survival'].map((n, i) => n + ' ' + c.vals[i]).join(', '));
     $('statgrid').replaceChildren(...['HP', 'STR', 'SPD', 'STL', 'STA', 'SRV'].map((s, i) => el('div', { class: 'stat' }, el('span', null, s), el('span', null, c.vals[i]))));
 
-    // Portrait
+    // Portrait: when the survivor changes, the old seated picture fades out sliding left and the new one fades in
+    if (shownId && shownId !== c.id) slideOut($('c-full'));
+    const changed = shownId !== c.id; shownId = c.id;
     $('c-full').src = c.seat || c.full;
+    if (changed && !reduceMotion) $('c-full').animate([{ opacity: 0, translate: '36px 0' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: 120, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
     $('c-full').closest('.frame').classList.toggle('dark', !!c.seat); $('c-full').alt = c.name + ' seated portrait';
     $('c-chibi').src = c.chibiColor || c.chibi;
     $('c-chibi').classList.toggle('color', !!c.chibiColor);

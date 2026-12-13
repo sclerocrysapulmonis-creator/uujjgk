@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/600.css">
 <script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
 <script src="game.js"></script>
+<script src="rig.js"></script>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: Inter, system-ui, sans-serif; color: #E6E1D6; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -427,10 +428,57 @@
     ctx.restore();
   }
 
+  // ---- colored models (front view, layered): Adrian and Jerome so far. Everyone else keeps the sketch sprites.
+  const RIG_SCALE = 0.148;      // colored model height (≈1000 rig units) to the same size as the sketch sprites
+  function rigFor(a) {
+    if (!window.Rig || !Rig.has(a.char)) return null;
+    if (!a.rig || a.rig.id !== a.char) a.rig = Rig.create(a.char);   // one per actor so everyone blinks on their own
+    return a.rig.ready() ? a.rig : null;
+  }
+  function drawColored(a, t, rig, isMe) {
+    const tt = t + (a.phase || 0) * 7;
+    const tired = isMe ? me.exhausted : a.tired;
+    let key = 'idle', C;
+    if (a.motion === 1) key = 'walk';
+    else if (a.motion === 2) key = rig.anims.hard ? (tired ? 'hard' : 'sprint') : (tired ? 'sprint' : 'run');
+    if (a.act === 'dead') key = 'idle';
+    const pose = rig.pose(key, a.act === 'dead' ? 0 : tt, C);
+    let layers = pose.layers;
+    if (a.act === 'dead') layers = layers.map((L) => (L.p.startsWith('body') ? { ...L, p: 'body-closed', y: 0, sy: 1 } : L));
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath(); ctx.ellipse(a.x, a.y, a.act === 'dead' ? 60 : 28 * pose.shadow, 9, 0, 0, Math.PI * 2); ctx.fill();
+    const dirX = a.face === 'l' ? -1 : 1;
+    const shake = a.act === 'hit' ? Math.sin(t * 90) * 3 : 0;
+    const lunge = a.act === 'punch' ? dirX * 14 : 0;
+    const lean = a.act === 'dead' ? 0 : a.motion && (a.dir === 'left' || a.dir === 'right') ? dirX * (a.motion === 2 ? 0.09 : 0.05) : a.act === 'punch' ? dirX * 0.08 : 0;
+    ctx.save();
+    if (a.act === 'dead') {
+      // lying on the floor, eyes closed
+      ctx.translate(a.x, a.y - 16);
+      ctx.rotate((a.face === 'l' ? -1 : 1) * Math.PI / 2);
+      ctx.scale(RIG_SCALE, RIG_SCALE);
+      ctx.translate(-Rig.W / 2, -(rig.ground + 10) / 2);
+      ctx.filter = 'brightness(0.75) saturate(0.6)';
+    } else {
+      ctx.translate(a.x + shake + lunge, a.y);
+      ctx.rotate(lean);
+      ctx.scale(RIG_SCALE, RIG_SCALE);
+      ctx.translate(-Rig.W / 2, -rig.ground);
+      if (a.act === 'hit') ctx.filter = 'sepia(1) saturate(5) hue-rotate(-45deg) brightness(1.05)';
+    }
+    rig.drawLayers(ctx, layers);
+    ctx.restore();
+  }
+
   function drawActor(a, t, isMe) {
-    const set = loadChar(a.char);
-    const frame = pickFrame(set, a, t + a.phase);
-    drawSprite(a, t, set, frame);
+    const rig = rigFor(a);
+    if (rig) drawColored(a, t, rig, isMe);
+    else {
+      const set = loadChar(a.char);
+      const frame = pickFrame(set, a, t + a.phase);
+      drawSprite(a, t, set, frame);
+    }
     // gunshot: muzzle flash and tracer for a moment after firing
     if (a.act === 'punch' && WEAPONS[a.char] && WEAPONS[a.char].kind === 'gun') {
       const dirX = a.face === 'l' ? -1 : 1, mx = a.x + dirX * 78, my = a.y - 104;
@@ -706,7 +754,7 @@
     const now = performance.now() / 1000;
     return { room: code, x: Math.round(me.x), y: Math.round(me.y), d: me.dir, m: me.motion, c: me.char, n: me.name,
              hp: me.hp, mh: me.maxHp, a: me.act, ai: me.actId, f: me.face, h: me.hit && now < me.hitUntil ? me.hit : null,
-             sl: me.slot, w: me.w ? 1 : 0, hi: me.held ? me.held.id : null,
+             sl: me.slot, w: me.w ? 1 : 0, ex: me.exhausted ? 1 : 0, hi: me.held ? me.held.id : null,
              gv: me.gifts.length ? me.gifts.map(({ t, id, item }) => ({ t, id, item })) : null, ga: me.acks.length ? me.acks.map(({ id, ok }) => ({ id, ok })) : null,
              hl: me.heal && now < me.healUntil ? me.heal : null,
              z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx }) => ({ t, id, d, fx })) : null };
@@ -744,7 +792,7 @@
     }
     const prevAi = o.actId;
     Object.assign(o, { userId: pr.userId, tx: meta.x, ty: meta.y, dir: meta.d || 'down', motion: meta.m || 0, char: meta.c || 'adrian', name: meta.n || 'Survivor', charName: charInfo ? charInfo.name : '', seen: Date.now(),
-                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null });
+                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null, tired: !!meta.ex });
     const now = performance.now() / 1000;
     if (meta.a === 'dead') { if (o.act !== 'dead') playDeath(volAt(o.x, o.y)); o.act = 'dead'; }
     else if (meta.ai && meta.ai !== prevAi && (meta.a === 'punch' || meta.a === 'hit')) {
