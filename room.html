@@ -844,8 +844,8 @@
                        hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null, tired: !!meta.ex });
     const now = performance.now() / 1000;
     if (meta.a === 'dead') { if (o.act !== 'dead') playDeath(volAt(o.x, o.y)); o.act = 'dead'; }
-    else if (meta.ai && meta.ai !== prevAi && (meta.a === 'punch' || meta.a === 'hit')) {
-      o.act = meta.a; o.actUntil = now + (meta.a === 'punch' ? 0.3 : 0.35);
+    else if (meta.ai && meta.ai !== prevAi && ['punch', 'hit', 'push', 'pushed'].includes(meta.a)) {
+      o.act = meta.a; o.actUntil = now + ({ punch: 0.3, hit: 0.35, push: 0.45, pushed: 0.55 })[meta.a];
       const iJustHitThem = landedOn.get(pr.userId) && now - landedOn.get(pr.userId) < 1;
       if (meta.a === 'hit' && prevAi !== undefined && !iJustHitThem) playPunch(volAt(o.x, o.y));
     } else if (!meta.a && o.act === 'dead') o.act = '';
