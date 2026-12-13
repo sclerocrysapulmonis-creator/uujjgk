@@ -61,6 +61,8 @@
   .portrait { position: relative; width: 400px; flex-shrink: 0; }
   .frame { position: absolute; inset: 0; background: #fff; overflow: hidden; }
   .frame img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+  .frame.dark { background: #000; }
+  .frame.dark img { object-fit: contain; object-position: center bottom; transform: scale(1.32); transform-origin: 50% 96%; }
   .taken-overlay { position: absolute; inset: 0; background: rgba(10,10,11,.55); display: flex; align-items: center; justify-content: center; }
   .stamp { transform: rotate(-10deg); background: var(--red); color: #fff; padding: 10px 22px 6px; font-family: var(--bebas); font-size: 34px; letter-spacing: 3px; line-height: 1; text-align: center; max-width: 340px; }
   .stamp small { display: block; font-size: 20px; letter-spacing: 2px; margin-top: 4px; }
@@ -243,7 +245,8 @@
     $('statgrid').replaceChildren(...['HP', 'STR', 'SPD', 'STL', 'STA', 'SRV'].map((s, i) => el('div', { class: 'stat' }, el('span', null, s), el('span', null, c.vals[i]))));
 
     // Portrait
-    $('c-full').src = c.full; $('c-full').alt = c.name + ' seated portrait';
+    $('c-full').src = c.seat || c.full;
+    $('c-full').closest('.frame').classList.toggle('dark', !!c.seat); $('c-full').alt = c.name + ' seated portrait';
     $('c-chibi').src = c.chibiColor || c.chibi;
     $('c-chibi').classList.toggle('color', !!c.chibiColor);
     $('c-full').classList.toggle('gray', !!takenBy);
