@@ -303,17 +303,18 @@ window.Rig = (() => {
           const p = (t / C) % 1, f = p * 4, k2 = Math.floor(f), u = f - k2;
           const air = Math.abs(Math.sin(TAU * p * 2 + Math.PI / 2));
           const y = -(1 - air) * sh.bounce;
-          const torso = { p: 'side-body', y };                       // the torso always sits exactly on the hips
+          const torso = { p: 'side-body', y: y + (sh.ty || 0), r: sh.lean || 0, ...HIP };   // pivots on the hips, so it stays attached to the legs
           const arm = (part, extra = {}) => ({ p: part, x: sh.ax, y: y + sh.ay, ...extra });   // arm drawings in their drawn place
           const beat = (i) => {
-            if (i % 2 === 1) return [legL(-0.15, { f: 'dim', x: 6, y }), legL(0.18, { y }), torso, { p: 'side-arm', y, r: 0.12, ...SHOULDER }];
+            if (i % 2 === 1) return [legL(-0.15, { f: 'dim', x: 6, y }), legL(0.18, { y }), torso,
+              sh.lean ? { p: 'side-arm', y: torso.y, r: sh.lean + 0.1, ...HIP } : { p: 'side-arm', y, r: 0.12, ...SHOULDER }];   // leaning: the arm turns with the body
             const nearFwd = i === 0;
             return [
-              arm(nearFwd ? armFwd : armBack, { f: 'dim' }),
+              arm(nearFwd ? armBack : armFwd, { f: 'dim' }),
               { p: nearFwd ? 'side-leg-back' : 'side-leg-fwd', f: 'dim', y, x: 8 },
               { p: nearFwd ? 'side-leg-fwd' : 'side-leg-back', y },
               torso,
-              arm(nearFwd ? armBack : armFwd)
+              arm(nearFwd ? armFwd : armBack)          // as drawn: the near arm swings forward with the near leg
             ];
           };
           const win = 0.06;
@@ -325,7 +326,7 @@ window.Rig = (() => {
           'side-run': { view: 'side', label: 'RUN', parts: [...runParts, 'side-run-arm-fwd', 'side-run-arm-back'],
             pose: (t, C = 0.54) => run4('side-run-arm-fwd', 'side-run-arm-back', { bounce: 12, ax: 0, ay: 0 })(t, C) },
           'side-sprint': { view: 'side', label: 'SPRINT', parts: [...runParts, 'side-sprint-arm-fwd', 'side-sprint-arm-back'],
-            pose: (t, C = 0.44) => run4('side-sprint-arm-fwd', 'side-sprint-arm-back', { bounce: 16, ax: 70, ay: 28 })(t, C) },
+            pose: (t, C = 0.44) => run4('side-sprint-arm-fwd', 'side-sprint-arm-back', { bounce: 16, ax: 0, ay: 0, lean: -0.3, ty: -8 })(t, C) },
           'side-bat': { view: 'side', label: 'HOLD BAT', parts: ['side-bat'],
             pose: (t) => ({ layers: [sbody('side-bat', t)], shadow: 1 }) },
           // finishing a fallen zombie: raise, bat overhead, slam down three times, then she breaks down
