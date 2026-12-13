@@ -502,6 +502,7 @@
       if (rig.anims[key].oneShot) clock = since;
     } else if (!lying) {
       if (crit && has('hurt-walk')) key = a.motion ? 'hurt-walk' : 'hurt-idle';
+      else if (a.mind && has('panic-idle') && a.motion !== 2 && a.motion !== 3) key = a.motion ? 'panic-walk' : 'panic-idle';   // panicking / sick
       else if (a.motion === 4) key = has('creep') ? 'creep' : 'walk';
       else if (a.motion === 1) { key = 'walk'; C = (has('hard') ? 1.05 : 1.15) * 150 / sp.walk; }
       else if (a.motion === 2) key = has('hard') ? 'sprint' : 'run';          // Adrian's 'sprint' drawing is his everyday run

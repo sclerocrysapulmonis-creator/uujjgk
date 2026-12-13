@@ -195,7 +195,22 @@ window.Rig = (() => {
       jerome: ['back-body', 'hurt-body', 'side-hurt-body'],
       oliver: ['back-body', 'hurt-body', 'side-hurt-body']
     };
-    const NO_RAISED = id === 'oliver';          // his back and hurt legs have no raised drawings: they lift by shortening
+    const NO_RAISED = id === 'oliver';
+    const HAS_PANIC = id === 'oliver' || id === 'jerome';
+    // panic: arms pulled in, shaking all over, quick short nervous steps
+    function panicMoves(legsAt, torsoAt, legParts) {
+      const pb = (t, extra = {}) => { const j = tremble(t * 1.3, 1.2); const b = torsoAt(t * 1.8, { breath: 1.3, ...extra }); return { ...b, x: b.x + j.x, y: b.y + j.y }; };
+      return {
+        'panic-idle': { view: 'front', label: 'PANIC', parts: ['panic-body', ...legParts],
+          pose: (t) => ({ layers: [...legsAt(0, 0), pb(t)], shadow: 1 }) },
+        'panic-walk': { view: 'front', label: 'PANIC WALK', parts: ['panic-body', ...legParts],
+          pose: (t, C = 0.8) => {
+            const p = (t / C) % 1;
+            const lr = p < 0.5 ? wave(p * 2) * 0.7 : 0, ll = p >= 0.5 ? wave(p * 2 - 1) * 0.7 : 0;
+            return { layers: [...legsAt(ll, lr), pb(t, { x: (ll - lr) * 3, y: -Math.max(ll, lr) * 6 })], shadow: 1 };
+          } }
+      };
+    }          // his back and hurt legs have no raised drawings: they lift by shortening
     const imgsWanted = (p) => (PARTS[id] || []).includes(p);
     if (SF) {
       const HIP = SF.P(...SF.hip), SHOULDER = SF.P(...SF.shoulder), WAIST_S = SF.oy + SF.waist * SF.k;
@@ -426,6 +441,7 @@ window.Rig = (() => {
       Object.assign(anims, {
         'hurt-idle': { view: 'front', label: 'BADLY HURT', parts: hurtParts,
           pose: (t) => ({ layers: [hl(0), hr(0), hb(t)], shadow: 1 }) },
+        ...(HAS_PANIC ? panicMoves((ll, lr) => [hl(ll), hr(lr)], (t, extra) => body('panic-body', t, extra), hurtParts.filter((p) => p !== 'hurt-body')) : {}),
         // limping: the bad leg (left) lifts slowly and low, the good one steps quickly; the body dips onto the bad side
         'hurt-walk': { view: 'front', label: 'HURT WALK', parts: hurtParts,
           pose: (t, C = 1.6) => {
@@ -472,6 +488,7 @@ window.Rig = (() => {
         const using = e > 0.25 && e < 1.65, sip = using ? Math.sin((e - 0.25) / 1.4 * Math.PI * 3) : 0;
         return { layers: [...legsHurt(), torso(using ? use : hold, e, { breath: 0.3, y: using ? -Math.abs(sip) * 3 : 0 })], shadow: 1 };
       };
+      Object.assign(anims, panicMoves(legsHurt, (t, extra) => torso('panic-body', t, extra), HP));
       Object.assign(anims, {
         hit: {
           label: 'HIT', parts: ['hit-flinch', 'body', 'leg-l', 'leg-r'], oneShot: 0.5,
