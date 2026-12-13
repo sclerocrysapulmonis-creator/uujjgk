@@ -14,7 +14,8 @@ window.Rig = (() => {
   const SIDE = {
     adrian: { cw: 560, ch: 836, k: 1000 / 763, cx: 280, feet: 828, hip: [265, 445], shoulder: [305, 300], waist: 540 },
     jerome: { cw: 1167, ch: 1507, k: 0.75, x0: -290 * 0.75, y0: -100 * 0.75, hip: [577, 825], shoulder: [607, 565], waist: 925 },
-    oliver: { cw: 1167, ch: 1507, k: 0.75, x0: -290 * 0.75, y0: -63, hip: [565, 800], shoulder: [600, 565], waist: 880 }
+    oliver: { cw: 1167, ch: 1507, k: 0.75, x0: -290 * 0.75, y0: -63, hip: [565, 800], shoulder: [600, 565], waist: 880 },
+    mina:   { cw: 1167, ch: 1507, k: 0.75, x0: -290 * 0.75, y0: -97, hip: [585, 815], shoulder: [606, 630], waist: 885 }
   };
   function sideFrame(id, ground) {
     const sd = SIDE[id]; if (!sd) return null;
@@ -295,6 +296,40 @@ window.Rig = (() => {
       const groupSwap = (A, B, k) => {
         return clamp01(k) < 0.5 ? A : B;      // clean cut, never a blend (see swap)
       };
+      if (cfg.kind === 'mina') {
+        // running from whole drawings: legs apart (front leg reaching, back leg pushing), legs passing, then the
+        // same with near and far swapped; the arms swing the other way. Sprint leans the torso and arms forward.
+        const run4 = (armFwd, armBack, sh) => (t, C) => {
+          const p = (t / C) % 1, f = p * 4, k2 = Math.floor(f), u = f - k2;
+          const air = Math.abs(Math.sin(TAU * p * 2 + Math.PI / 2));
+          const y = -(1 - air) * sh.bounce;
+          const up = { x: 0, y };                                   // arms are drawn in place for this pose
+          const torso = { p: 'side-body', x: sh.dx, y: y + sh.dy, r: sh.lean, ...HIP };
+          const beat = (i) => {
+            if (i % 2 === 1) return [{ p: armBack, f: 'dim', x: up.x + 30, y: up.y }, legL(-0.15, { f: 'dim', x: 6, y }), legL(0.18, { y }), torso, { p: 'side-arm', x: up.x, y: up.y, r: 0.15, ...SHOULDER }];
+            const nearFwd = i === 0;
+            return [
+              { p: nearFwd ? armFwd : armBack, f: 'dim', x: up.x + (nearFwd ? 26 : 34), y: up.y - 4 },
+              { p: nearFwd ? 'side-leg-back' : 'side-leg-fwd', f: 'dim', y, x: 8 },
+              { p: nearFwd ? 'side-leg-fwd' : 'side-leg-back', y },
+              torso,
+              { p: nearFwd ? armBack : armFwd, ...up }
+            ];
+          };
+          const win = 0.06;
+          const layers = u > 1 - win ? groupSwap(beat(k2), beat((k2 + 1) % 4), (u - (1 - win)) / win) : beat(k2);
+          return { layers, shadow: 1 - (1 - air) * 0.1 };
+        };
+        const runParts = ['side-body', 'side-arm', 'side-leg', 'side-leg-fwd', 'side-leg-back'];
+        Object.assign(anims, {
+          'side-run': { view: 'side', label: 'RUN', parts: [...runParts, 'side-run-arm-fwd', 'side-run-arm-back'],
+            pose: (t, C = 0.54) => run4('side-run-arm-fwd', 'side-run-arm-back', { bounce: 12, dx: 0, dy: 0, lean: -0.02 })(t, C) },
+          'side-sprint': { view: 'side', label: 'SPRINT', parts: [...runParts, 'side-sprint-arm-fwd', 'side-sprint-arm-back'],
+            pose: (t, C = 0.44) => run4('side-sprint-arm-fwd', 'side-sprint-arm-back', { bounce: 16, dx: -82, dy: -30, lean: 0 })(t, C) },
+          'side-bat': { view: 'side', label: 'HOLD BAT', parts: ['side-bat'],
+            pose: (t) => ({ layers: [sbody('side-bat', t)], shadow: 1 }) }
+        });
+      }
       if (cfg.kind === 'oliver') {
         const S = (x, y) => ({ x: x * SF.k, y: y * SF.k });          // canvas pixels -> rig units
         const guard = (t, extra = {}) => {
