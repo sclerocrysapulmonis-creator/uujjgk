@@ -25,7 +25,8 @@ window.Rig = (() => {
   const CONFIG = {
     adrian: { ground: 1007, waist: 630, kind: 'adrian' },
     jerome: { ground: 1027, waist: 658, kind: 'jerome' },
-    oliver: { ground: 998, waist: 600, kind: 'oliver' }
+    oliver: { ground: 998, waist: 600, kind: 'oliver' },
+    mina:   { ground: 990, waist: 540, kind: 'mina', archiveOnly: true }     // Mia: in the Archive only for now, not in the game
   };
 
   // swap between two drawings without a hard cut: the new one fades in on top,
@@ -127,6 +128,40 @@ window.Rig = (() => {
       sprint: { label: 'SPRINT', parts: ['sprint-1', 'sprint-2'], pose: (t, C = 0.56) => run(t, C, ['sprint-1', 'sprint-2'], 16, 0.012) },
       hard:   { label: 'SPRINT HARDER', parts: ['sprint-hard-1', 'sprint-hard-2'], pose: (t, C = 0.78) => run(t, C, ['sprint-hard-1', 'sprint-hard-2'], 11, 0.018) }
     };
+    else if (cfg.kind === 'mina') {
+      // front fighting test: whole drawings, each lifted so the standing foot stays on the floor line
+      const LIFT = { guard: -24, punch: -29, 'kick-1': -5, 'kick-2': -50 };
+      const F = (p, x = 0) => ({ p, x, y: LIFT[p] || 0 });
+      const seq = (list, e, fade = 0.05) => {
+        let k2 = 0; while (k2 + 1 < list.length && e >= list[k2 + 1][1]) k2++;
+        const cur = F(list[k2][0], list[k2][2]);
+        if (k2 === 0 || e - list[k2][1] > fade) return [cur];
+        return swap(F(list[k2 - 1][0], list[k2 - 1][2]), cur, (e - list[k2][1]) / fade);
+      };
+      anims = {
+        ...standing,
+        walk: {
+          label: 'WALK', parts: ['body', 'leg-l', 'leg-r'],
+          pose: (t, C = 1.0) => {
+            const p = (t / C) % 1;
+            const lr = p < 0.5 ? wave(p * 2) : 0, ll = p >= 0.5 ? wave(p * 2 - 1) : 0;
+            return { layers: [legShort('leg-l', ll), legShort('leg-r', lr), body(eyes(t), t, { x: (ll - lr) * 4, y: -Math.max(ll, lr) * 9, breath: 0.4 })], shadow: 1 - Math.max(ll, lr) * 0.05 };
+          }
+        },
+        guard: {
+          label: 'GUARD', parts: ['guard'],
+          pose: (t) => { const b = wave((t / 0.8) % 1); const g = F('guard'); return { layers: [{ ...g, y: g.y - b * 6, sy: 1 - b * 0.008, ay: GROUND }], shadow: 1 }; }
+        },
+        punch: {
+          label: 'PUNCH', parts: ['guard', 'punch'], oneShot: 0.45,
+          pose: (e) => ({ layers: seq([['guard', 0], ['punch', 0.04, 6], ['guard', 0.3]], e, 0.04), shadow: 1 })
+        },
+        kick: {
+          label: 'KICK', parts: ['guard', 'kick-1', 'kick-2'], oneShot: 0.75,
+          pose: (e) => ({ layers: seq([['guard', 0], ['kick-1', 0.06], ['kick-2', 0.2], ['kick-1', 0.48], ['guard', 0.58]], e, 0.05), shadow: 1 - (e > 0.2 && e < 0.48 ? 0.1 : 0) })
+        }
+      };
+    }
     else if (cfg.kind === 'oliver') anims = {
       ...standing,
       walk: {
@@ -482,5 +517,5 @@ window.Rig = (() => {
     return { id, W, H, ground: GROUND, waist: WAIST, anims, imgs, ready, drawLayers, pose: (k, t, C) => anims[k].pose(t, C) };
   }
 
-  return { W, H, has: (id) => !!CONFIG[id], create };
+  return { W, H, has: (id) => !!CONFIG[id] && !CONFIG[id].archiveOnly, create };
 })();

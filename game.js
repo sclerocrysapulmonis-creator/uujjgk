@@ -47,9 +47,9 @@ const CHARACTERS = [
 ];
 CHARACTERS.forEach((c) => { c.full = `assets/full-${c.id}.png`; c.chibi = `assets/chibi-${c.id}.png`; });
 // colored chibi drawn so far (shown beside the portrait on the select screen)
-['adrian', 'jerome'].forEach((id) => { CHARACTERS.find((c) => c.id === id).chibiColor = `assets/chibi-${id}-color.png`; });
+['adrian', 'jerome', 'oliver', 'mina'].forEach((id) => { CHARACTERS.find((c) => c.id === id).chibiColor = `assets/chibi-${id}-color.png`; });
 // finished select-screen art: drawn on black with the first letter of the name in white behind
-['adrian', 'jerome'].forEach((id) => { CHARACTERS.find((c) => c.id === id).seat = `assets/seat-${id}.png`; });
+['adrian', 'jerome', 'oliver', 'mina'].forEach((id) => { CHARACTERS.find((c) => c.id === id).seat = `assets/seat-${id}.png`; });
 
 // Rows may arrive flat or with their columns under `data`, depending on the source.
 function flat(row) { return row && row.data ? { ...row, ...row.data } : row; }
