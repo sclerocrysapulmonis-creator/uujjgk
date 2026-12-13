@@ -14,42 +14,44 @@ const tables = new TablesDB(client);
 const realtime = new Realtime(client);
 
 const CHARACTERS = [
-  { id: 'adrian', no: '01', name: 'Adrian', role: 'SOLDIER', age: 45, origin: 'UNITED STATES',
+  { id: 'adrian', no: '01', name: 'Adrian', role: 'FORMER SOLDIER', age: 51, origin: 'UNITED STATES',
     vals: [10, 9, 5, 5, 10, 8],
     ability: 'FIREARMS EXPERT', abilityText: 'Uses rifles and shotguns with better aim and faster reloads.',
-    bio: 'Retired U.S. Army sergeant, staying at the hotel after a veterans’ reunion. He has led people through worse, or so he keeps telling himself.',
+    bio: 'A retired soldier who checked in alone, for one night only. He has stayed at the Grand Meridian once before, years ago, with someone he no longer talks about. He asked for a room facing the old bridge, and he keeps his one bag closer than anyone needs to.',
     strength: 'Toughest in a fight: 180 HP, takes less damage, 23-damage punch.',
     weakness: 'Old knee injury: his stamina comes back slowly.' },
   { id: 'sofia', no: '02', name: 'Sofia', role: 'TRACK ATHLETE', age: 29, origin: 'BRAZILIAN',
     vals: [6, 5, 10, 7, 9, 6],
     ability: 'ADRENALINE DASH', abilityText: 'A burst of speed to lure zombies away or reach supplies first.',
-    bio: 'Sprinter in town for a race that was cancelled the night the outbreak hit. She is used to running toward a finish line, not away from one.',
+    bio: 'She came for a holiday with her boyfriend, a trip they had planned for months. He was the first guest to fall ill. She has not stopped running since.',
     strength: 'Fastest survivor; best at scouting floors.',
     weakness: 'Light build: carries the fewest items.' },
   { id: 'oliver', no: '03', name: 'Oliver', role: 'CHEF', age: 18, origin: 'BRITISH',
     vals: [5, 5, 7, 6, 6, 7],
     ability: 'HOTEL KITCHEN', abilityText: 'Cooks meals that restore more health and buff the whole team.',
-    bio: 'Junior chef from London, three weeks into his first job in the hotel kitchen. He knows every back corridor and service lift in the building.',
+    bio: 'A teenage cooking-contest champion on a trip with four friends. He grew up around fresh ingredients and has been cooking since he was eight. He is far more easily frightened than he lets anyone see.',
     strength: 'Good with knives; makes food last longer.',
     weakness: 'Youngest of the group: panics when cornered.' },
   { id: 'jerome', no: '04', name: 'Jerome', role: 'DOCTOR', age: 32, origin: 'UNITED STATES',
     vals: [6, 4, 6, 6, 6, 8],
     ability: 'TRIAGE', abilityText: 'Heals teammates faster and spots early signs of infection.',
-    bio: 'Emergency doctor at a medical conference on the second floor. He was the first to realise the fever spreading through the lobby was something else.',
+    bio: 'A surgeon who came with two fellow doctors for a long-overdue weekend off. Thirty-two and firmly single, he planned to do nothing more demanding than sleep in. Now his steady hands are the best chance anyone here has.',
     strength: 'Medkits heal twice as much in his hands.',
     weakness: 'Weak in close combat; avoids fights.' },
   { id: 'mina', no: '05', name: 'Mia', role: 'FARMER', age: 26, origin: 'CHINESE AMERICAN',
     vals: [7, 7, 6, 7, 8, 9],
     ability: 'ROOFTOP GARDEN', abilityText: 'Grows food on the hotel roof and crafts remedies from plants.',
-    bio: 'Farmer visiting the city for a trade fair. Practical and calm, she treats survival like a bad season: plan, ration, endure.',
+    bio: 'Her grandfather treated her to a night in a grand city hotel, her first ever. She still cannot work the key card or the lift, but when everything went wrong, she was the one who stepped forward.',
     strength: 'Hardy; turns scraps into supplies.',
     weakness: 'New to the city: slow with locks and tech.' }
 ];
 CHARACTERS.forEach((c) => { c.full = `assets/full-${c.id}.png`; c.chibi = `assets/chibi-${c.id}.png`; });
 // colored chibi drawn so far (shown beside the portrait on the select screen)
 ['adrian', 'jerome', 'oliver', 'mina'].forEach((id) => { CHARACTERS.find((c) => c.id === id).chibiColor = `assets/chibi-${id}-color.png`; });
-// finished select-screen art: drawn on black with the first letter of the name in white behind
-['adrian', 'jerome', 'oliver', 'mina'].forEach((id) => { CHARACTERS.find((c) => c.id === id).seat = `assets/seat-${id}.png`; });
+// select screen: the big picture on the torn paper. `seated` = a separate seated drawing, shown with the chibi beside it;
+// without one, the standing model is shown on its own. h = height on the 720-tall screen.
+const SELECT_ART = { adrian: { seated: true, h: 470 }, jerome: { seated: true, h: 560 }, sofia: { seated: true, h: 540 }, oliver: { h: 520 }, mina: { h: 510 } };
+CHARACTERS.forEach((c) => { c.select = { src: `assets/select/${c.id}.png`, ...SELECT_ART[c.id] }; });
 
 // Rows may arrive flat or with their columns under `data`, depending on the source.
 function flat(row) { return row && row.data ? { ...row, ...row.data } : row; }

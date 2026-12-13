@@ -5,175 +5,158 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UUJJGK — Choose your survivor</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue/index.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/herr-von-muellerhoff/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/marcellus/index.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/600.css">
 <script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
 <script src="game.js"></script>
 <style>
-  :root { --red: #C8101A; --red-text: #F04A50; --paper: #F2EFE8; --muted: #9C9890; --bebas: "Bebas Neue", Impact, sans-serif; }
+  :root { --red: #C8101A; --red-text: #F04A50; --paper: #F2EFE8; --muted: #9C9890; --bebas: "Bebas Neue", Impact, sans-serif; --serif: "Marcellus", "Cormorant Garamond", Georgia, serif; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #0A0A0B; color: var(--paper); overflow: hidden; font-family: Inter, system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; background: #000; color: var(--paper); overflow: hidden; font-family: Inter, system-ui, sans-serif; }
   button { font-family: inherit; cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   button:focus-visible { outline: 2px dashed var(--paper); outline-offset: 2px; }
 
   /* Fixed 1280x720 stage, scaled to fit the window like a game screen */
-  .viewport { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
-  .stage {
-    width: 1280px; height: 720px; flex-shrink: 0; transform-origin: center center;
-    padding: 22px 48px 28px; display: flex; flex-direction: column; gap: 18px; position: relative;
-  }
+  .viewport { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #000; }
+  .stage { width: 1280px; height: 720px; flex-shrink: 0; transform-origin: center center; position: relative; background: #000; overflow: hidden; }
 
-  .topbar { display: flex; align-items: center; justify-content: space-between; height: 44px; border-bottom: 1px solid #26262A; padding-bottom: 10px; }
-  .topbar .left { display: flex; align-items: center; gap: 14px; }
-  .sq { width: 10px; height: 10px; background: var(--red); }
-  .hotel { font-family: var(--bebas); font-size: 22px; letter-spacing: 3px; }
-  .sub { font-size: 12px; letter-spacing: 2px; color: var(--muted); }
-  .topbar .right { display: flex; align-items: center; gap: 12px; }
-  .label { font-size: 11px; letter-spacing: 2px; color: var(--muted); font-weight: 600; }
-  .codebtn { display: flex; align-items: center; gap: 10px; height: 34px; background: #141416; border: 1px solid #3A3A3F; color: var(--paper); padding: 2px 10px 0 12px; }
-  .codebtn .code { font-family: var(--bebas); font-size: 24px; letter-spacing: 4px; }
-  .codebtn .hint { font-size: 11px; font-weight: 600; letter-spacing: 1px; color: var(--muted); }
-  .chip { font-family: var(--bebas); font-size: 20px; letter-spacing: 2px; border: 1px solid #3A3A3F; padding: 4px 12px 1px; }
-  .startbtn { height: 34px; border: none; background: #7BC47F; color: #0A0A0B; font-family: var(--bebas); font-size: 20px; letter-spacing: 2px; padding: 3px 14px 0; }
-  .leavebtn { height: 34px; background: transparent; border: 1px solid #3A3A3F; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 1px; padding: 0 12px; }
-  .leavebtn:hover { color: var(--paper); border-color: var(--paper); }
-
-  .main { display: flex; gap: 40px; flex: 1; min-height: 0; }
-
-  .info { width: 500px; flex-shrink: 0; display: flex; flex-direction: column; }
-  .kicker { font-size: 12px; letter-spacing: 3px; color: var(--muted); font-weight: 600; }
-  .bigname { margin: -6px 0 -14px -6px; font-family: "Herr Von Muellerhoff", cursive; font-weight: 400; font-size: 132px; line-height: 1.05; color: #fff; }
-  .meta { display: flex; align-items: center; gap: 14px; font-family: var(--bebas); font-size: 28px; letter-spacing: 2px; line-height: 1; }
-  .meta .dot { width: 6px; height: 6px; background: var(--red); }
-  .band { margin-top: 18px; align-self: flex-start; background: var(--red); color: #fff; padding: 8px 16px 5px; transform: rotate(-1.5deg); font-family: var(--bebas); font-size: 24px; letter-spacing: 2px; line-height: 1; }
-  .info p { margin: 10px 0 0; font-size: 14px; line-height: 1.45; color: #D9D5CC; }
-  .radar-row { margin-top: auto; display: flex; gap: 20px; }
-  .radar-card { width: 184px; height: 184px; flex-shrink: 0; background: var(--paper); display: flex; align-items: center; justify-content: center; }
-  .stats { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-  .statgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; }
-  .stat { display: flex; justify-content: space-between; border-bottom: 1px solid #2A2A2E; padding-bottom: 2px; font-family: var(--bebas); font-size: 18px; letter-spacing: 1px; }
+  /* ---- left: who they are */
+  .info { position: absolute; left: 64px; top: 30px; width: 540px; bottom: 132px; display: flex; flex-direction: column; }
+  .age { font-family: var(--serif); font-size: 30px; line-height: 1; margin-left: 14px; }
+  .bigname { margin: 4px 0 0 -4px; font-family: var(--serif); font-weight: 400; font-size: 116px; line-height: 1; letter-spacing: 6px; text-transform: uppercase; color: #fff; white-space: nowrap; }
+  .role { font-family: var(--serif); font-size: 32px; letter-spacing: 3px; line-height: 1.1; margin: 4px 0 0 50px; }
+  .origin { font-size: 11px; letter-spacing: 3px; color: var(--muted); font-weight: 600; margin: 8px 0 0 52px; }
+  .ability { margin-top: 22px; font-size: 11px; letter-spacing: 3px; font-weight: 600; color: var(--red-text); }
+  .ability b { color: #fff; font-weight: 600; }
+  .info p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.5; color: #CFCAC0; max-width: 500px; }
+  .info p.bio { margin-top: 14px; color: #E6E1D6; }
+  .radar-row { margin-top: auto; display: flex; gap: 18px; align-items: center; }
+  .radar-row svg { flex-shrink: 0; }
+  .stats { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+  .statgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 14px; }
+  .stat { display: flex; justify-content: space-between; border-bottom: 1px solid #262629; padding-bottom: 2px; font-family: var(--bebas); font-size: 17px; letter-spacing: 1px; }
   .stat span:first-child { color: var(--muted); }
-  .pro, .con { display: flex; gap: 8px; font-size: 13px; line-height: 1.4; color: #D9D5CC; }
+  .pro, .con { display: flex; gap: 8px; font-size: 12.5px; line-height: 1.4; color: #CFCAC0; }
   .pro b { color: #7BC47F; width: 12px; } .con b { color: var(--red-text); width: 12px; }
 
-  .portrait { position: relative; width: 400px; flex-shrink: 0; }
-  .frame { position: absolute; inset: 0; background: #fff; overflow: hidden; }
-  .frame img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
-  .frame.dark { background: #000; }
-  .frame.dark img { object-fit: contain; object-position: center bottom; transform: scale(1.32); transform-origin: 50% 96%; }
-  .taken-overlay { position: absolute; inset: 0; background: rgba(10,10,11,.55); display: flex; align-items: center; justify-content: center; }
-  .stamp { transform: rotate(-10deg); background: var(--red); color: #fff; padding: 10px 22px 6px; font-family: var(--bebas); font-size: 34px; letter-spacing: 3px; line-height: 1; text-align: center; max-width: 340px; }
-  .stamp small { display: block; font-size: 20px; letter-spacing: 2px; margin-top: 4px; }
-  .mine-band { position: absolute; top: 0; left: 0; right: 0; background: #0A0A0B; color: #fff; text-align: center; padding: 9px 0 6px; font-family: var(--bebas); font-size: 22px; letter-spacing: 4px; line-height: 1; }
-  .chibi { position: absolute; right: -34px; bottom: -14px; height: 290px; pointer-events: none; }
-  .arrow { position: absolute; top: 50%; margin-top: -24px; width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--paper); background: #0A0A0B; color: var(--paper); display: flex; align-items: center; justify-content: center; padding: 0; }
-  .arrow.prev { left: -24px; } .arrow.next { right: -24px; }
-  .gray { filter: grayscale(1); }
-  .chibi.color { filter: drop-shadow(0 0 1px #EDE6D8) drop-shadow(0 0 1px #EDE6D8); }
-  .chibi.color.gray { filter: grayscale(1) drop-shadow(0 0 1px #EDE6D8); }
+  /* ---- right: torn paper, the picture and the chibi, glowing */
+  .art { position: absolute; left: 640px; top: 0; width: 640px; height: 600px; }
+  .art .paper { position: absolute; left: 44px; top: 28px; width: 470px; height: 560px; }
+  .art .seat { position: absolute; left: 279px; bottom: -4px; transform: translateX(-50%); filter: drop-shadow(0 0 3px rgba(255,255,255,.9)) drop-shadow(0 0 14px rgba(255,255,255,.35)); }
+  .art .chibi { position: absolute; right: 30px; bottom: 6px; height: 300px; filter: drop-shadow(0 0 3px rgba(255,255,255,.9)) drop-shadow(0 0 12px rgba(255,255,255,.35)); }
+  .art .paper, .art .seat, .art .chibi { transition: filter .35s, opacity .35s; }
+  .art.taken .paper { filter: brightness(.3); }
+  .art.taken .seat, .art.taken .chibi { filter: brightness(.28) drop-shadow(0 0 3px rgba(255,255,255,.9)) drop-shadow(0 0 14px rgba(255,255,255,.35)); }
+  .taken-text { position: absolute; left: 44px; width: 470px; top: 250px; text-align: center; font-size: 40px; font-weight: 600; line-height: 1.15; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.6); pointer-events: none; }
+  .taken-text span { display: block; font-size: 40px; font-weight: 400; max-width: 470px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mine-tag { position: absolute; left: 44px; top: 28px; background: var(--red); color: #fff; font-family: var(--bebas); font-size: 20px; letter-spacing: 3px; padding: 6px 14px 3px; }
+  .arrow { position: absolute; top: 190px; width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--paper); background: rgba(0,0,0,.7); color: var(--paper); display: flex; align-items: center; justify-content: center; padding: 0; z-index: 2; }
+  .arrow.prev { left: 18px; } .arrow.next { right: 14px; }
+  .hint { position: absolute; right: 24px; top: 14px; font-size: 10px; letter-spacing: 2px; color: #6E6B65; font-weight: 600; }
 
-  .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-  .roster-btn { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 10px 0 6px; border: none; background: #141416; color: var(--paper); text-align: left; }
-  .roster-btn.sel { background: var(--red); }
-  .roster-btn.dim { opacity: .5; }
-  .roster-btn .head { width: 44px; height: 46px; overflow: hidden; flex-shrink: 0; }
-  .roster-btn .head img { width: 44px; display: block; }
-  .roster-btn .rname { font-family: var(--bebas); font-size: 24px; letter-spacing: 2px; line-height: 1; display: block; }
-  .roster-btn .rstatus { font-size: 11px; font-weight: 600; letter-spacing: 1px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
-  .lobby-head { margin-top: 14px; display: flex; justify-content: space-between; align-items: baseline; }
-  .pl { display: flex; align-items: center; gap: 9px; height: 30px; }
-  .av { position: relative; width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #fff; background: #5865F2; }
+  /* ---- bottom bar: survivors, players, lock in */
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 122px; background: #232323; display: flex; align-items: center; gap: 22px; padding: 0 22px; }
+  .bar .label { font-size: 10px; letter-spacing: 2px; color: var(--muted); font-weight: 600; }
+  .roster { display: flex; gap: 6px; }
+  .roster-btn { position: relative; width: 96px; height: 96px; border: 2px solid transparent; background: #161616; color: var(--paper); padding: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; text-align: left; }
+  .roster-btn img { position: absolute; left: 50%; top: 4px; width: 78px; transform: translateX(-50%); }
+  .roster-btn .txt { position: relative; background: linear-gradient(transparent, #0d0d0d 45%); padding: 14px 6px 4px; }
+  .roster-btn .rname { font-family: var(--bebas); font-size: 19px; letter-spacing: 1px; white-space: nowrap; line-height: 1; display: block; }
+  .roster-btn .rstatus { font-size: 9px; font-weight: 600; letter-spacing: 1px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .roster-btn.sel { border-color: #fff; }
+  .roster-btn.dim img { filter: grayscale(1) brightness(.6); }
+  .lobbywrap { display: flex; flex-direction: column; gap: 6px; width: 250px; }
+  .lobby { display: flex; gap: 8px; }
+  .pl { width: 44px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .av { position: relative; width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #fff; background: #5865F2; }
   .av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-  .av .dot { position: absolute; right: -3px; bottom: -3px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #0A0A0B; }
-  .av.empty { background: transparent; border: 1px dashed #4A4A50; color: #6E6B65; }
-  .pl .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
-  .pl .n { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pl .s { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pl .id { font-size: 10px; letter-spacing: 1px; color: var(--muted); font-weight: 600; }
-  .lockbtn { margin-top: auto; height: 56px; border: none; background: var(--red); color: #fff; font-family: var(--bebas); font-size: 22px; letter-spacing: 2px; padding-top: 4px; }
+  .av .dot { position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #232323; }
+  .av.empty { background: transparent; border: 1px dashed #55555A; color: #6E6B65; }
+  .pl .n { font-size: 9.5px; font-weight: 600; max-width: 48px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #D9D5CC; }
+  .controls { margin-left: auto; display: flex; flex-direction: column; gap: 8px; width: 300px; }
+  .controls .row { display: flex; gap: 6px; align-items: center; }
+  .codebtn { display: flex; align-items: center; gap: 8px; height: 30px; background: #141414; border: 1px solid #3A3A3F; color: var(--paper); padding: 2px 8px 0 10px; }
+  .codebtn .code { font-family: var(--bebas); font-size: 21px; letter-spacing: 3px; }
+  .codebtn .hint2 { font-size: 10px; font-weight: 600; letter-spacing: 1px; color: var(--muted); }
+  .chip { font-family: var(--bebas); font-size: 18px; letter-spacing: 2px; border: 1px solid #3A3A3F; padding: 4px 10px 1px; }
+  .startbtn { height: 30px; border: none; background: #7BC47F; color: #0A0A0B; font-family: var(--bebas); font-size: 18px; letter-spacing: 2px; padding: 3px 10px 0; }
+  .leavebtn { margin-left: auto; height: 30px; background: transparent; border: 1px solid #3A3A3F; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 1px; padding: 0 10px; }
+  .leavebtn:hover { color: var(--paper); border-color: var(--paper); }
+  .lockbtn { height: 48px; border: none; background: var(--red); color: #fff; font-family: var(--bebas); font-size: 22px; letter-spacing: 2px; padding-top: 4px; }
   .lockbtn.cancel { background: transparent; border: 2px solid var(--paper); }
-  .lockbtn:disabled { background: #1E1E21; color: #6E6B65; }
+  .lockbtn:disabled { background: #161616; color: #6E6B65; }
 
-  .toast { position: absolute; left: 50%; bottom: 40px; transform: translate(-50%, 20px); background: var(--red); color: #fff; font-family: var(--bebas); font-size: 24px; letter-spacing: 2px; padding: 10px 24px 6px; opacity: 0; transition: .25s; pointer-events: none; z-index: 20; }
+  .toast { position: absolute; left: 50%; bottom: 140px; transform: translate(-50%, 20px); background: var(--red); color: #fff; font-family: var(--bebas); font-size: 24px; letter-spacing: 2px; padding: 10px 24px 6px; opacity: 0; transition: .25s; pointer-events: none; z-index: 20; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
-
-  .overlay { position: absolute; inset: 0; z-index: 30; background: rgba(10,10,11,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 40px; }
+  .overlay { position: absolute; inset: 0; z-index: 30; background: rgba(0,0,0,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 40px; }
   .overlay h2 { margin: 0; font-family: var(--bebas); font-size: 56px; letter-spacing: 4px; }
   .overlay p { margin: 0; font-size: 16px; color: #D9D5CC; max-width: 560px; line-height: 1.5; }
   .overlay a { color: var(--red-text); font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .art .paper, .art .seat, .art .chibi { transition: none; } }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <div class="viewport">
 <div class="stage" id="stage">
+  <div class="hint">GRAND MERIDIAN HOTEL · CHOOSE YOUR SURVIVOR · FIRST TO LOCK IN GETS THEM</div>
 
-  <div class="topbar">
-    <div class="left">
-      <span class="sq"></span><span class="hotel">GRAND MERIDIAN HOTEL</span>
-      <span class="sub">CHOOSE YOUR SURVIVOR · FIRST TO LOCK IN GETS THEM</span>
-    </div>
-    <div class="right">
-      <span class="label">PRIVATE ROOM · CODE</span>
-      <button class="codebtn" id="copy" aria-label="Copy invite link"><span class="code" id="room-code">······</span><span class="hint" id="copy-hint">COPY LINK</span></button>
-      <span class="chip" id="count">PLAYERS 0/5</span>
-      <button class="startbtn" id="start" hidden>START GAME</button>
-      <button class="leavebtn" id="leave">LEAVE</button>
+  <div class="info">
+    <div class="age" id="c-age"></div>
+    <h1 class="bigname" id="c-name">Adrian</h1>
+    <div class="role" id="c-role"></div>
+    <div class="origin" id="c-origin"></div>
+    <div class="ability">SPECIAL ABILITY · <b id="c-ability"></b></div>
+    <p id="c-ability-text"></p>
+    <p class="bio" id="c-bio"></p>
+    <div class="radar-row">
+      <svg width="132" height="132" viewBox="0 0 200 200" role="img" id="radar">
+        <polygon id="ring3" fill="none" stroke="#5A5852" stroke-width="2" stroke-linejoin="round"></polygon>
+        <polygon id="ring2" fill="none" stroke="#2E2D2A" stroke-width="1"></polygon>
+        <polygon id="ring1" fill="none" stroke="#2E2D2A" stroke-width="1"></polygon>
+        <polygon id="data" fill="rgba(200,16,26,0.4)" stroke="#F04A50" stroke-width="2.5" stroke-linejoin="round"></polygon>
+        <g font-family="Bebas Neue, sans-serif" font-size="17" fill="#9C9890">
+          <text x="100" y="20" text-anchor="middle">HP</text>
+          <text x="164" y="58">STR</text>
+          <text x="164" y="150">SPD</text>
+          <text x="100" y="194" text-anchor="middle">STL</text>
+          <text x="36" y="150" text-anchor="end">STA</text>
+          <text x="36" y="58" text-anchor="end">SRV</text>
+        </g>
+      </svg>
+      <div class="stats">
+        <div class="statgrid" id="statgrid"></div>
+        <div class="pro"><b>+</b><span id="c-pro"></span></div>
+        <div class="con"><b>–</b><span id="c-con"></span></div>
+      </div>
     </div>
   </div>
 
-  <div class="main">
-    <div class="info">
-      <div class="kicker" id="c-no">SURVIVOR 01 / 05</div>
-      <h1 class="bigname" id="c-name">Adrian</h1>
-      <div class="meta"><span id="c-role"></span><span class="dot"></span><span id="c-age"></span><span class="dot"></span><span id="c-origin" style="color:var(--muted)"></span></div>
-      <div class="band" id="c-ability"></div>
-      <p id="c-ability-text"></p>
-      <div class="kicker" style="margin-top:16px">CHARACTER INFORMATION</div>
-      <p id="c-bio" style="margin-top:6px"></p>
-      <div class="radar-row">
-        <div class="radar-card">
-          <svg width="176" height="176" viewBox="0 0 200 200" role="img" id="radar">
-            <polygon id="ring3" fill="none" stroke="#1A1A1C" stroke-width="2.5" stroke-linejoin="round"></polygon>
-            <polygon id="ring2" fill="none" stroke="#B9B4AA" stroke-width="1"></polygon>
-            <polygon id="ring1" fill="none" stroke="#B9B4AA" stroke-width="1"></polygon>
-            <polygon id="data" fill="rgba(200,16,26,0.35)" stroke="#C8101A" stroke-width="2.5" stroke-linejoin="round"></polygon>
-            <g font-family="Bebas Neue, sans-serif" font-size="15" fill="#1A1A1C">
-              <text x="100" y="20" text-anchor="middle">HP</text>
-              <text x="164" y="58">STR</text>
-              <text x="164" y="150">SPD</text>
-              <text x="100" y="194" text-anchor="middle">STL</text>
-              <text x="36" y="150" text-anchor="end">STA</text>
-              <text x="36" y="58" text-anchor="end">SRV</text>
-            </g>
-          </svg>
-        </div>
-        <div class="stats">
-          <div class="statgrid" id="statgrid"></div>
-          <div class="pro"><b>+</b><span id="c-pro"></span></div>
-          <div class="con"><b>–</b><span id="c-con"></span></div>
-        </div>
-      </div>
-    </div>
+  <div class="art" id="art">
+    <img class="paper" src="assets/select/paper.png" alt="">
+    <img class="seat" id="c-full" alt="">
+    <img class="chibi" id="c-chibi" alt="">
+    <div class="mine-tag" id="mine" hidden>YOUR SURVIVOR</div>
+    <div class="taken-text" id="taken" hidden></div>
+    <button class="arrow prev" id="prev" aria-label="Previous survivor"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button class="arrow next" id="next" aria-label="Next survivor"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+  </div>
 
-    <div class="portrait">
-      <div class="frame">
-        <img id="c-full" alt="">
-        <div class="taken-overlay" id="taken" hidden><div class="stamp" id="taken-text">TAKEN</div></div>
-        <div class="mine-band" id="mine" hidden>YOUR SURVIVOR</div>
-      </div>
-      <img class="chibi" id="c-chibi" alt="">
-      <button class="arrow prev" id="prev" aria-label="Previous survivor"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-      <button class="arrow next" id="next" aria-label="Next survivor"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+  <div class="bar">
+    <div class="roster" id="roster" role="group" aria-label="Survivors"></div>
+    <div class="lobbywrap">
+      <span class="label">IN THIS ROOM</span>
+      <div class="lobby" id="lobby"></div>
     </div>
-
-    <div class="side">
-      <div class="label" style="font-size:12px;letter-spacing:3px;padding-bottom:4px">SURVIVORS</div>
-      <div id="roster" style="display:flex;flex-direction:column;gap:6px"></div>
-      <div class="lobby-head"><span class="label" style="font-size:12px;letter-spacing:3px">LOBBY</span><span style="font-size:11px;color:var(--muted)">Discord accounts</span></div>
-      <div id="lobby" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div class="controls">
+      <div class="row">
+        <button class="codebtn" id="copy" aria-label="Copy invite link"><span class="code" id="room-code">······</span><span class="hint2" id="copy-hint">COPY LINK</span></button>
+        <span class="chip" id="count">0/5</span>
+        <button class="startbtn" id="start" hidden>START</button>
+        <button class="leavebtn" id="leave">LEAVE</button>
+      </div>
       <button class="lockbtn" id="lock">LOCK IN</button>
     </div>
   </div>
@@ -227,11 +210,9 @@
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function slideOut(img) {
     if (reduceMotion || !img.getAttribute('src')) return;
-    const cs = getComputedStyle(img), ghost = img.cloneNode();
-    ghost.removeAttribute('id'); ghost.alt = ''; ghost.setAttribute('aria-hidden', 'true');
-    Object.assign(ghost.style, { position: 'absolute', inset: '0', pointerEvents: 'none', objectFit: cs.objectFit, objectPosition: cs.objectPosition, transform: cs.transform, transformOrigin: cs.transformOrigin, filter: cs.filter });
-    const frame = img.closest('.frame');
-    frame.insertBefore(ghost, img.nextSibling);
+    const ghost = img.cloneNode();
+    ghost.removeAttribute('id'); ghost.alt = ''; ghost.setAttribute('aria-hidden', 'true'); ghost.style.pointerEvents = 'none';
+    img.parentNode.insertBefore(ghost, img.nextSibling);
     ghost.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '-70px 0' }], { duration: 380, easing: 'cubic-bezier(.4,0,.7,.4)', fill: 'forwards' }).finished.then(() => ghost.remove(), () => ghost.remove());
   }
   function render() {
@@ -241,12 +222,11 @@
     const takenBy = owner && !isMine ? owner : null;
 
     // Character info
-    $('c-no').textContent = `SURVIVOR ${c.no} / 05`;
     $('c-name').textContent = c.name;
     $('c-role').textContent = c.role;
-    $('c-age').textContent = 'AGE ' + c.age;
+    $('c-age').textContent = c.age;
     $('c-origin').textContent = c.origin;
-    $('c-ability').textContent = 'SPECIAL ABILITY · ' + c.ability;
+    $('c-ability').textContent = c.ability;
     $('c-ability-text').textContent = c.abilityText;
     $('c-bio').textContent = c.bio;
     $('c-pro').textContent = c.strength;
@@ -255,54 +235,49 @@
     $('radar').setAttribute('aria-label', c.name + ' stats: ' + ['Health', 'Strength', 'Speed', 'Stealth', 'Stamina', 'Survival'].map((n, i) => n + ' ' + c.vals[i]).join(', '));
     $('statgrid').replaceChildren(...['HP', 'STR', 'SPD', 'STL', 'STA', 'SRV'].map((s, i) => el('div', { class: 'stat' }, el('span', null, s), el('span', null, c.vals[i]))));
 
-    // Portrait: when the survivor changes, the old seated picture fades out sliding left and the new one fades in
+    // Picture: when the survivor changes, the old one fades out sliding left and the new one fades in
+    const art = c.select;
     if (shownId && shownId !== c.id) slideOut($('c-full'));
     const changed = shownId !== c.id; shownId = c.id;
-    $('c-full').src = c.seat || c.full;
+    $('c-full').src = art.src; $('c-full').style.height = art.h + 'px';
+    $('c-full').style.left = art.seated ? '279px' : '320px';
+    $('c-full').alt = c.name + (art.seated ? ' seated portrait' : ' portrait');
     if (changed && !reduceMotion) $('c-full').animate([{ opacity: 0, translate: '36px 0' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: 120, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
-    $('c-full').closest('.frame').classList.toggle('dark', !!c.seat); $('c-full').alt = c.name + ' seated portrait';
+    $('c-chibi').hidden = !art.seated;                 // without a seated drawing the model itself is the big picture
     $('c-chibi').src = c.chibiColor || c.chibi;
-    $('c-chibi').classList.toggle('color', !!c.chibiColor);
-    $('c-full').classList.toggle('gray', !!takenBy);
-    $('c-chibi').classList.toggle('gray', !!takenBy);
+    $('art').classList.toggle('taken', !!takenBy);
     $('taken').hidden = !takenBy;
-    if (takenBy) $('taken-text').replaceChildren('TAKEN', el('small', null, playerLabel(takenBy)));
+    if (takenBy) $('taken').replaceChildren('TAKEN BY', el('span', null, takenBy.name || ('Player ' + takenBy.slot)));
     $('mine').hidden = !isMine;
 
     // Roster
     $('roster').replaceChildren(...CHARACTERS.map((ch, i) => {
       const o = ownerOf(ch.id), sel = i === idx, mineRow = o && o.userId === user.$id;
-      const status = mineRow ? 'YOUR PICK' : o ? 'TAKEN · ' + playerLabel(o) : 'AVAILABLE';
-      const color = sel ? '#fff' : mineRow ? '#F2EFE8' : o ? '#F04A50' : '#7BC47F';
+      const status = mineRow ? 'YOUR PICK' : o ? 'TAKEN' : 'AVAILABLE';
+      const color = mineRow ? '#F2EFE8' : o ? '#F04A50' : '#7BC47F';
       return el('button', {
-        class: 'roster-btn' + (sel ? ' sel' : '') + (o && !mineRow && !sel ? ' dim' : ''),
-        'aria-label': 'View ' + ch.name, onclick: () => { idx = i; render(); }
+        class: 'roster-btn' + (sel ? ' sel' : '') + (o && !mineRow ? ' dim' : ''),
+        'aria-label': 'View ' + ch.name + ', ' + status.toLowerCase(), 'aria-pressed': String(sel), onclick: () => { idx = i; render(); }
       },
-        el('div', { class: 'head' }, el('img', { src: ch.chibi, alt: '' })),
-        el('div', null, el('span', { class: 'rname' }, ch.name.toUpperCase()), el('span', { class: 'rstatus', style: 'color:' + color }, status)));
+        el('img', { src: ch.chibiColor || ch.chibi, alt: '' }),
+        el('div', { class: 'txt' }, el('span', { class: 'rname' }, ch.name.toUpperCase()), el('span', { class: 'rstatus', style: 'color:' + color }, status)));
     }));
 
     // Lobby
     const slots = [1, 2, 3, 4, 5].map((s) => players.find((p) => p.slot === s));
     $('lobby').replaceChildren(...slots.map((p, i) => {
-      if (!p) return el('div', { class: 'pl' },
-        el('div', { class: 'av empty' }, '+'),
-        el('div', { class: 'txt' }, el('span', { class: 'n', style: 'color:#6E6B65' }, 'Open slot'), el('span', { class: 's', style: 'color:#6E6B65' }, 'Join with code ' + code)),
-        el('span', { class: 'id' }, 'P' + (i + 1)));
+      if (!p) return el('div', { class: 'pl', title: 'Open slot · join with code ' + code }, el('div', { class: 'av empty' }, '+'), el('span', { class: 'n', style: 'color:#6E6B65' }, 'P' + (i + 1)));
       const ch = CHARACTERS.find((x) => x.id === p.character);
       const av = el('div', { class: 'av' });
       if (p.avatar) av.append(el('img', { src: p.avatar, alt: '' })); else av.append((p.name || '?').charAt(0).toUpperCase());
       av.append(el('span', { class: 'dot', style: 'background:' + (ch ? '#7BC47F' : '#E0A93A') }));
       const isHost = room && p.userId === room.hostId;
-      return el('div', { class: 'pl' }, av,
-        el('div', { class: 'txt' },
-          el('span', { class: 'n' }, (p.name || 'Survivor') + (isHost ? ' · Host' : '')),
-          el('span', { class: 's', style: 'color:' + (ch ? '#D9D5CC' : '#9C9890') }, ch ? 'Locked · ' + ch.name.toUpperCase() : 'Choosing…')),
-        el('span', { class: 'id' }, p.userId === user.$id ? 'YOU' : 'P' + p.slot));
+      const who = p.userId === user.$id ? 'YOU' : (p.name || 'Survivor');
+      return el('div', { class: 'pl', title: (p.name || 'Survivor') + (isHost ? ' · Host' : '') + ' · ' + (ch ? 'Locked · ' + ch.name : 'Choosing…') }, av, el('span', { class: 'n' }, who));
     }));
 
     // Top bar
-    $('count').textContent = `PLAYERS ${players.length}/5`;
+    $('count').textContent = `${players.length}/5`;
     const allLocked = players.length > 0 && players.every((p) => p.character);
     $('start').hidden = !(room && room.hostId === user.$id && allLocked);
 
@@ -310,7 +285,7 @@
     const lock = $('lock');
     lock.classList.remove('cancel');
     lock.disabled = !!takenBy || busy;
-    if (takenBy) lock.textContent = 'TAKEN BY ' + playerLabel(takenBy);
+    if (takenBy) lock.textContent = 'TAKEN BY ' + (takenBy.name || 'P' + takenBy.slot).toUpperCase();
     else if (isMine) { lock.textContent = 'CANCEL PICK'; lock.classList.add('cancel'); }
     else if (me && me.character) lock.textContent = 'SWITCH TO ' + c.name.toUpperCase();
     else lock.textContent = 'LOCK IN ' + c.name.toUpperCase();
