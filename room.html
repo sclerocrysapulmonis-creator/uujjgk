@@ -68,7 +68,7 @@
   body.touch.medic #healbtn { display: block; }
   #pushbtn { position: fixed; right: 340px; bottom: 40px; width: 72px; height: 72px; border-radius: 50%; background: rgba(60,70,120,0.85); border: 2px solid #8C9BE0; color: #fff; font-family: inherit; font-weight: 600; display: none; }
   body.touch.medic #pushbtn { display: block; }
-  #pushbtn.cool { opacity: 0.45; }
+  #pushbtn.cool, #healbtn.cool { opacity: 0.45; }
   #weaponbtn { position: fixed; right: 40px; bottom: 240px; width: 64px; height: 64px; border-radius: 50%; background: rgba(10,10,10,0.5); border: 2px solid rgba(230,225,214,0.5); color: #E6E1D6; font-family: inherit; font-size: 10px; font-weight: 600; display: none; }
   #weaponbtn.on { border-color: #E0A93A; color: #F3D9A0; }
   #ffbtn { position: fixed; left: 12px; top: 146px; height: 30px; background: rgba(10,10,10,0.82); border: 1px solid #4A4844; color: #BDB7AA; font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: 1px; padding: 0 10px; cursor: pointer; }
@@ -816,7 +816,19 @@
   $('zbtn').addEventListener('click', () => setZombies(!zombiesOn));
   function toggleWeapon() { if (!me || me.act === 'dead') return; me.w = !me.w; $('weaponbtn').classList.toggle('on', me.w); send(true); }
   $('respawn').addEventListener('click', () => respawn());
-  document.querySelectorAll('#gait button').forEach((b) => b.addEventListener('click', (e) => { setGait(+b.dataset.g); b.blur(); }));
+  document.querySelectorAll('#gait button').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); setGait(+b.dataset.g); b.blur(); }));
+  // iPad/iPhone Safari ignores "no zoom" in the viewport tag: stop double-tap and pinch zoom here instead
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', (e) => {
+    const now = Date.now();
+    if (now - lastTouchEnd < 350) {
+      e.preventDefault();                                   // this would be a double-tap zoom
+      const btn = e.target.closest && e.target.closest('button, .slot, [role="button"]');
+      if (btn && !btn.closest('#gait')) btn.click();       // still count the second tap on a button
+    }
+    lastTouchEnd = now;
+  }, { passive: false });
+  ['gesturestart', 'gesturechange', 'dblclick'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
 
   function updateGaitButtons(crit) {
     const noRun = crit || me.exhausted;
@@ -1617,10 +1629,18 @@
     if (!me.canHeal || me.act === 'dead') return;
     if (me.sleeping) { wake('Woke up'); return; }
     const now = performance.now() / 1000;
-    if (now < me.nextHeal) { floatText(me.x, me.y + 40, 'Not ready', '#A9A396'); return; }
+    if (now < me.nextHeal) { floatText(me.x, me.y + 40, 'Heal ready in ' + Math.ceil(me.nextHeal - now) + 's', '#A9A396'); return; }
     let best = null, bestD = 120;
     others.forEach((o) => { const d = Math.hypot(o.x - me.x, o.y - me.y); if (d < bestD && (o.act === 'dead' || o.hp < o.maxHp)) { best = o; bestD = d; } });
-    if (!best) { floatText(me.x, me.y + 40, 'No one to treat', '#A9A396'); return; }
+    if (!best) {
+      if (me.hp >= me.maxHp) { floatText(me.x, me.y + 40, 'No one to treat', '#A9A396'); return; }
+      if (me.exhausted || me.st < SELF_HEAL.cost) { tooTired(); return; }
+      spendStamina(SELF_HEAL.cost);
+      me.nextHeal = now + SELF_HEAL.cd;
+      const amt = Math.min(SELF_HEAL.amt, me.maxHp - me.hp);
+      me.hp += amt; floatText(me.x, me.y, '+' + amt, '#7BC47F'); updateCard(); send(true);
+      return;
+    }
     const revive = best.act === 'dead';
     const cost = revive ? 40 : 25;
     if (me.exhausted || me.st < cost) { tooTired(); return; }
@@ -1633,6 +1653,14 @@
     send(true);
   }
 
+  const SELF_HEAL = { amt: 20, cost: 20, cd: 15 };   // treating himself is slower than treating a friend (3 s)
+  function updateHealBtn() {
+    const b = $('healbtn'); if (!b || !me) return;
+    const left = (me.nextHeal || 0) - performance.now() / 1000;
+    b.classList.toggle('cool', left > 0);
+    b.textContent = left > 0 ? Math.ceil(left) + 's' : 'HEAL';
+  }
+  setInterval(updateHealBtn, 250);
   // Jerome: shove whoever is in front of him (friend or zombie) away. Never hurts, works with friendly fire off.
   const PUSH = { range: 115, force: 720, cost: 12, cd: 4 };
   function push() {
