@@ -27,7 +27,7 @@ window.Rig = (() => {
     adrian: { ground: 1007, waist: 630, kind: 'adrian' },
     jerome: { ground: 1027, waist: 658, kind: 'jerome' },
     oliver: { ground: 998, waist: 600, kind: 'oliver' },
-    mina:   { ground: 990, waist: 540, kind: 'mina', archiveOnly: true }     // Mia: in the Archive only for now, not in the game
+    mina:   { ground: 990, waist: 540, kind: 'mina' }     // Mia: in the Archive only for now, not in the game
   };
 
   // change from one drawing to the next with a clean cut halfway through the change window.

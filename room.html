@@ -498,6 +498,8 @@
     const since = t - (a._actT0 || 0);
     const sp = speedsFor(a.char);
     const has = (k) => !!rig.anims[k];
+    const armed = isMe ? WEAPON === WEAPON_ITEMS.bat : !!a.bat;          // carrying the baseball bat
+    if (a.act === 'punch' && a._atkId !== a.actId) { a._atkId = a.actId; a._atkT = t; }   // an attack plays to the end even after the hit is over
     const crit = isCritical(a);
     const lying = a.act === 'dead' || a.sleeping;
     const back = has('back-idle') && a.dir === 'up' && !lying && !['punch', 'push', 'pushed'].includes(a.act);
@@ -509,27 +511,38 @@
       else if (a.motion === 2 || a.motion === 3) { key = 'back-run'; C = 0.52 * 262 / sp.run * (a.motion === 3 ? 0.8 : 1); }
       else key = 'back-idle';
     } else if (side) {
-      if (a.act === 'punch') key = has('side-punch') ? 'side-punch' : has('side-attack') ? 'side-attack' : 'side-idle';
+      if (a.act === 'punch') key = has('side-punch') ? 'side-punch' : has('side-attack') ? 'side-attack' : armed && has('side-bat') ? 'side-bat' : 'side-idle';
       else if (a.act === 'push') key = has('side-push') ? 'side-push' : 'side-idle';
       else if (a.act === 'pushed') key = has('side-pushed') ? 'side-pushed' : 'side-idle';
       else if (a.act === 'hit') key = has('side-hurt') ? 'side-hurt' : 'side-idle';
       else if (crit && has('side-hurt-walk')) key = a.motion ? 'side-hurt-walk' : 'side-hurt-idle';
       else if (a.motion === 1 || a.motion === 4) { key = 'side-walk'; C = 0.95 * 150 / sp.walk * (a.motion === 4 ? 1.9 : 1); }
+      else if (a.motion === 3 && has('side-sprint')) key = 'side-sprint';
       else if (a.motion === 2 || a.motion === 3) { key = 'side-run'; C = 0.5 * 262 / sp.run * (a.motion === 3 ? 0.8 : 1); }
-      else key = a.w && has('side-guard') ? 'side-guard' : 'side-idle';
+      else key = armed && has('side-bat') ? 'side-bat' : a.w && has('side-guard') ? 'side-guard' : 'side-idle';
       if (rig.anims[key].oneShot) clock = since;
     } else if (!lying) {
-      if (crit && has('hurt-walk')) key = a.motion ? 'hurt-walk' : 'hurt-idle';
+      const atk = armed ? 'bat-swing' : (a.actId || 0) % 2 ? 'kick' : 'punch';
+      const atkLen = has(atk) ? rig.anims[atk].oneShot * (armed ? 0.85 : 1) : 0;
+      const heldId = isMe ? (me.held && me.held.id) : a.held;
+      const hold = !heldId ? null : ITEMS[heldId] && ITEMS[heldId].med ? 'hold-medkit' : ITEMS[heldId] && ITEMS[heldId].water && !ITEMS[heldId].food ? 'hold-water' : ITEMS[heldId] && ITEMS[heldId].food ? 'hold-choc' : null;
+      if (atkLen && a._atkT != null && t - a._atkT < atkLen && !a.motion) { key = atk; clock = t - a._atkT; }        // front attack
+      else if ((a.act === 'eat' || a.act === 'drink') && has(a.act) && !a.motion) { key = a.act; clock = since; }
+      else if (a.act === 'hit' && has('hit')) { key = 'hit'; clock = since; }
+      else if (crit && has('hurt-walk')) key = a.motion ? 'hurt-walk' : 'hurt-idle';
       else if (a.mind && has('panic-idle') && a.motion !== 2 && a.motion !== 3) key = a.motion ? 'panic-walk' : 'panic-idle';   // panicking / sick
       else if (a.motion === 4) key = has('creep') ? 'creep' : 'walk';
       else if (a.motion === 1) { key = 'walk'; C = (has('hard') ? 1.05 : 1.15) * 150 / sp.walk; }
+      else if ((a.motion === 2 || a.motion === 3) && !has('run')) { key = 'walk'; C = 0.62 * 150 / sp.walk; }   // no front run drawn yet
       else if (a.motion === 2) key = has('hard') ? 'sprint' : 'run';          // Adrian's 'sprint' drawing is his everyday run
       else if (a.motion === 3) key = has('hard') ? 'hard' : (has('sprint') ? 'sprint' : 'run');
+      else if (a.w && has('guard')) key = armed && has('bat-ready') ? 'bat-ready' : 'guard';
+      else if (hold && has(hold)) key = hold;
     } else clock = 0;
     const pose = rig.pose(key, clock, C);
     let layers = pose.layers;
     if (a.act === 'dead' || a.sleeping) layers = layers.map((L) => (L.p.startsWith('body') ? { ...L, p: 'body-closed', y: 0, sy: 1 } : L));
-    return { key, side, crit, flip: side && a.face === 'r', layers, shadow: pose.shadow, since };
+    return { key, side, crit, flip: side && a.face === 'r', layers, shadow: pose.shadow, since, drawnHeld: key.startsWith('hold-') };
   }
   // draw one pose; side drawings face left, so they are mirrored when facing right
   function paintPose(a, t, rig, P, alpha) {
@@ -594,7 +607,7 @@
       ctx.fillStyle = 'rgba(255,190,80,0.95)'; ctx.beginPath(); ctx.arc(mx, my, 9, 0, Math.PI * 2); ctx.fill();
     }
     const heldId = isMe ? (me.held && me.held.id) : a.held;
-    if (heldId && a.act !== 'dead') drawHeld(a, heldId);
+    if (heldId && a.act !== 'dead' && !(a._last && a._last.drawnHeld && rig)) drawHeld(a, heldId);
     // name tag
     const label = a.name + (a.charName ? ' · ' + a.charName : '') + (a.act === 'dead' ? ' · DEAD' : '');
     ctx.font = '600 12px Inter, system-ui, sans-serif';
@@ -865,7 +878,8 @@
 
   function update(dt) {
     const now = performance.now() / 1000;
-    if (['punch', 'hit', 'push', 'pushed'].includes(me.act) && now > me.actUntil) { me.act = ''; send(true); }
+    if (['punch', 'hit', 'push', 'pushed', 'eat', 'drink'].includes(me.act) && now > me.actUntil) { me.act = ''; send(true); }
+    if ((me.act === 'eat' || me.act === 'drink') && me.motion) { me.act = ''; send(true); }   // walking off ends the snack
     if (me.kb) { // knockback slide after being hit
       const sx = me.x + me.kb * dt;
       if (!blocked(sx, me.y)) me.x = sx;
@@ -876,9 +890,9 @@
       if (!blocked(me.x, sy)) me.y = sy;
       me.kby *= Math.pow(0.002, dt); if (Math.abs(me.kby) < 5) me.kby = 0;
     }
-    others.forEach((o) => { if (['punch', 'hit', 'push', 'pushed'].includes(o.act) && now > o.actUntil) o.act = ''; });
+    others.forEach((o) => { if (['punch', 'hit', 'push', 'pushed', 'eat', 'drink'].includes(o.act) && now > o.actUntil) o.act = ''; });
     let ix = 0, iy = 0;
-    const frozen = me.act !== '' || me.sleeping;
+    const frozen = (me.act !== '' && me.act !== 'eat' && me.act !== 'drink') || me.sleeping;   // eating doesn't stop you walking
     if (keys.has('a') || keys.has('arrowleft')) ix -= 1;
     if (keys.has('d') || keys.has('arrowright')) ix += 1;
     if (keys.has('w') || keys.has('arrowup')) iy -= 1;
@@ -975,7 +989,7 @@
              sl: me.slot, w: me.w ? 1 : 0, ex: me.exhausted ? 1 : 0, hi: me.held ? me.held.id : null,
              gv: me.gifts.length ? me.gifts.map(({ t, id, item }) => ({ t, id, item })) : null, ga: me.acks.length ? me.acks.map(({ id, ok }) => ({ id, ok })) : null,
              hl: me.heal && now < me.healUntil ? me.heal : null,
-             pu: me.push && now < me.pushUntil ? me.push : null, sp: me.sleeping ? 1 : 0, sn: me.mind || 0,
+             pu: me.push && now < me.pushUntil ? me.push : null, sp: me.sleeping ? 1 : 0, sn: me.mind || 0, wb: WEAPON === WEAPON_ITEMS.bat ? 1 : 0,
              z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx, s }) => ({ t, id, d, fx, s })) : null };
   }
   async function send(force) {
@@ -1011,11 +1025,11 @@
     }
     const prevAi = o.actId;
     Object.assign(o, { userId: pr.userId, tx: meta.x, ty: meta.y, dir: meta.d || 'down', motion: meta.m || 0, char: meta.c || 'adrian', name: meta.n || 'Survivor', charName: charInfo ? charInfo.name : '', seen: Date.now(),
-                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null, tired: !!meta.ex, sleeping: !!meta.sp, mind: meta.sn || 0 });
+                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null, tired: !!meta.ex, sleeping: !!meta.sp, mind: meta.sn || 0, bat: !!meta.wb });
     const now = performance.now() / 1000;
     if (meta.a === 'dead') { if (o.act !== 'dead') playDeath(volAt(o.x, o.y)); o.act = 'dead'; }
     else if (meta.ai && meta.ai !== prevAi && ['punch', 'hit', 'push', 'pushed'].includes(meta.a)) {
-      o.act = meta.a; o.actUntil = now + ({ punch: 0.3, hit: 0.35, push: 0.45, pushed: 0.55 })[meta.a];
+      o.act = meta.a; o.actUntil = now + ({ punch: 0.3, hit: 0.35, push: 0.45, pushed: 0.55, eat: 1.9, drink: 1.9 })[meta.a];
       const iJustHitThem = landedOn.get(pr.userId) && now - landedOn.get(pr.userId) < 1;
       if (meta.a === 'hit' && prevAi !== undefined && !iJustHitThem) playPunch(volAt(o.x, o.y));
     } else if (!meta.a && o.act === 'dead') o.act = '';
@@ -1263,6 +1277,8 @@
       if (it.mind) me.sanity = clamp(me.sanity + it.mind);
       if (it.hp) { const amt = it.hp * (me.canHeal ? 2 : 1); me.hp = Math.min(me.maxHp, me.hp + amt); floatText(me.x, me.y, '+' + amt, '#7BC47F'); }
       else floatText(me.x, me.y, it.water && !it.food ? 'Drank ' + it.name : 'Ate ' + it.name, '#F3D9A0');
+      // survivors drawn with eating / drinking moves show them
+      if (!it.hp && me.rig && me.rig.anims.eat && !me.act) startAct(it.water && !it.food ? 'drink' : 'eat', 1.9);
       invRemoveAt(i);
       play('punch3', 0); // keeps audio unlocked on iOS; silent
     }
