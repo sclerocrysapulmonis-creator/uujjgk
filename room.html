@@ -704,7 +704,20 @@
         r: 1.6 + Math.random() * 2.6, c: BLOOD[i % 4] });
     }
     if (pool) addStain(x + dir * 10, y + 4, 22 + Math.random() * 10, 0.85);
-    if (blood.drops.length > 400) blood.drops.splice(0, blood.drops.length - 400);
+    if (blood.drops.length > 700) blood.drops.splice(0, blood.drops.length - 700);
+  }
+  // finishing blow: blood bursts from the floor in every direction, with a fan of spray and a pool that spreads
+  function goreBurst(x, y, dir, power = 1) {
+    const n = Math.round(46 * power);
+    for (let i = 0; i < n; i++) {
+      const fwd = Math.random() < 0.7 ? dir : -dir;            // most of it flies away from the blow
+      blood.drops.push({ x: x + (Math.random() - 0.5) * 20, y: y + (Math.random() - 0.5) * 10, h: 6 + Math.random() * 14,
+        vx: fwd * (40 + Math.random() * 330) * power, vy: (Math.random() - 0.5) * 220, vh: 160 + Math.random() * 340,
+        r: 1.8 + Math.random() * 3.6, c: BLOOD[i % 4] });
+    }
+    for (let i = 0; i < 4; i++) addStain(x + (Math.random() - 0.5) * 50, y + (Math.random() - 0.5) * 14, 10 + Math.random() * 18, 0.9);
+    addStain(x, y + 2, (26 + Math.random() * 12) * power, 0.92);                                   // the pool under the head
+    if (blood.drops.length > 700) blood.drops.splice(0, blood.drops.length - 700);
   }
   function addStain(x, y, r, a) {
     blood.stains.push({ x, y, r, a, rot: Math.random() * Math.PI, sq: 0.45 + Math.random() * 0.2, t0: performance.now() / 1000, c: BLOOD[(Math.random() * 4) | 0] });
@@ -713,6 +726,16 @@
   // watch each actor's state; a fresh hit or death starts a splash
   function bleedCheck(a, isOther) {
     const act = a.act || '';
+    // a finisher in progress (anyone's, seen on every screen): burst at the head on each blow
+    if (act === 'smash' && typeof finisherFor === 'function' && finisherFor(a.char)) {
+      const F = finisherFor(a.char), t = performance.now() / 1000;
+      if (a._bAct !== 'smash') { a._smT0 = t; a._smN = 0; }
+      while (a._smN < F.hits.length && t - a._smT0 >= F.hits[a._smN]) {
+        const dir = a.face === 'l' ? -1 : 1, last = a._smN === F.hits.length - 1;
+        goreBurst(a.x + dir * F.gap, a.y + 4, dir, last ? 1.5 : 1);
+        a._smN++;
+      }
+    }
     if (a._bAct === undefined) { a._bAct = act; return; }      // just appeared: no splash for an old state
     if (act === a._bAct) return;
     const dir = a.face === 'r' ? -1 : 1;                          // hits turn you toward the attacker, so blood flies the other way
@@ -1788,7 +1811,6 @@
     sm.n++;
     const last = sm.n === H.length;
     const id = uid();
-    splatter(z.x, z.y, me.face === 'l' ? -1 : 1, 14);
     playPunch(1);
     if (sm.friend) {                                  // a teammate: ordinary damage per blow, and they stay on the floor
       landedOn.set(sm.z, now);

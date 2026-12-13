@@ -142,10 +142,14 @@ window.Rig = (() => {
         ...standing,
         walk: {
           label: 'WALK', parts: ['body', 'leg-l', 'leg-r'],
+          // smooth gait: each foot rises and settles on a sine (no flat stops), the body sways over the planted
+          // foot, bobs twice a step and rocks a little at the hips
           pose: (t, C = 1.0) => {
-            const p = (t / C) % 1;
-            const lr = p < 0.5 ? wave(p * 2) : 0, ll = p >= 0.5 ? wave(p * 2 - 1) : 0;
-            return { layers: [legShort('leg-l', ll), legShort('leg-r', lr), body(eyes(t), t, { x: (ll - lr) * 4, y: -Math.max(ll, lr) * 9, breath: 0.4 })], shadow: 1 - Math.max(ll, lr) * 0.05 };
+            const p = (t / C) % 1, s1 = Math.sin(TAU * p);
+            const lr = Math.pow(Math.max(0, s1), 1.3), ll = Math.pow(Math.max(0, -s1), 1.3);
+            const bob = Math.abs(s1);
+            const b = body(eyes(t), t, { x: -s1 * 5, y: -bob * 8 + 2, breath: 0.3 });
+            return { layers: [legShort('leg-l', ll), legShort('leg-r', lr), { ...b, r: s1 * 0.022, rx: W / 2, ry: WAIST + 40 }], shadow: 1 - bob * 0.05 };
           }
         },
         guard: {
@@ -360,20 +364,29 @@ window.Rig = (() => {
           const y = -(1 - air) * sh.bounce;
           const torso = { p: 'side-body', y: y + (sh.ty || 0), r: sh.lean || 0, ...HIP };   // pivots on the hips, so it stays attached to the legs
           const arm = (part, extra = {}) => ({ p: part, x: sh.ax, y: y + sh.ay, ...extra });   // arm drawings in their drawn place
-          const beat = (i) => {
-            if (i % 2 === 1) return [legL(-0.15, { f: 'dim', x: 6, y }), legL(0.18, { y }), torso,
-              sh.lean ? { p: 'side-arm', y: torso.y, r: sh.lean + 0.1, ...HIP } : { p: 'side-arm', y, r: 0.12, ...SHOULDER }];   // leaning: the arm turns with the body
+          // inside each beat the legs keep sweeping back under the body and the arms keep swinging,
+          // so the four drawings read as one continuous stride rather than four held poses
+          const ease = (x) => x * x * (3 - 2 * x);
+          const beat = (i, uu) => {
+            const e2 = ease(uu), sweep = (e2 - 0.5);             // -0.5 .. 0.5 through the beat
+            torso.r = (sh.lean || 0) + Math.sin(TAU * p * 2) * 0.025;
+            if (i % 2 === 1) {
+              const dir = i === 1 ? 1 : -1;                        // which leg is coming through
+              return [legL((-0.15 + 0.4 * sweep) * dir, { f: 'dim', x: 6, y }), legL((0.18 - 0.42 * sweep) * dir, { y }), torso,
+                sh.lean ? { p: 'side-arm', y: torso.y, r: torso.r + 0.1 - 0.2 * sweep * dir, ...HIP } : { p: 'side-arm', y, r: 0.12 - 0.25 * sweep * dir, ...SHOULDER }];
+            }
             const nearFwd = i === 0;
+            const legR = (fwd) => fwd ? 0.05 + 0.16 * e2 : -0.06 + 0.1 * e2;   // the reaching leg plants and travels back; the pushing leg pushes off
+            const armR = (fwd) => (fwd ? -1 : 1) * 0.1 * (1 - e2);
             return [
-              arm(nearFwd ? armBack : armFwd, { f: 'dim' }),
-              { p: nearFwd ? 'side-leg-back' : 'side-leg-fwd', f: 'dim', y, x: 8 },
-              { p: nearFwd ? 'side-leg-fwd' : 'side-leg-back', y },
+              arm(nearFwd ? armBack : armFwd, { f: 'dim', r: armR(!nearFwd), ...SHOULDER, x: sh.ax }),
+              { p: nearFwd ? 'side-leg-back' : 'side-leg-fwd', f: 'dim', y, x: 8, r: legR(!nearFwd), ...HIP },
+              { p: nearFwd ? 'side-leg-fwd' : 'side-leg-back', y, r: legR(nearFwd), ...HIP },
               torso,
-              arm(nearFwd ? armFwd : armBack)          // as drawn: the near arm swings forward with the near leg
+              arm(nearFwd ? armFwd : armBack, { r: armR(nearFwd), ...SHOULDER, x: sh.ax })          // as drawn: the near arm swings forward with the near leg
             ];
           };
-          const win = 0.06;
-          const layers = u > 1 - win ? groupSwap(beat(k2), beat((k2 + 1) % 4), (u - (1 - win)) / win) : beat(k2);
+          const layers = beat(k2, u);
           return { layers, shadow: 1 - (1 - air) * 0.1 };
         };
         const runParts = ['side-body', 'side-arm', 'side-leg', 'side-leg-fwd', 'side-leg-back'];
