@@ -62,9 +62,10 @@
   const style = document.createElement('style'); style.textContent = css; document.head.append(style);
   // in the game the corners are taken (profile card, room buttons): sit at the top middle there
   if (/room\.html/.test(location.pathname)) document.documentElement.classList.add('fr-ingame');
-  if (/lobby\.html/.test(location.pathname)) document.documentElement.classList.add('fr-lobby');   // below the name / sign-out corner
+  if (/lobby\.html/.test(location.pathname)) document.documentElement.classList.add('fr-lobby');
+  if (/select\.html/.test(location.pathname)) document.documentElement.classList.add('fr-select');   // under the hint line   // below the name / sign-out corner
   const style2 = document.createElement('style');
-  style2.textContent = '.fr-ingame #fr-btn { right: auto; left: 12px; top: 222px; height: 30px; } .fr-ingame #fr-panel { right: auto; left: 12px; top: 260px; max-height: calc(100vh - 280px); } .fr-ingame #fr-toasts { top: 108px; } .fr-lobby #fr-btn { top: 58px; } .fr-lobby #fr-panel { top: 98px; } @media (max-height: 500px) { .fr-ingame #fr-btn { top: 160px; } .fr-ingame #fr-panel { top: 8px; left: 50%; transform: translateX(-50%); max-height: calc(100vh - 16px); } }';
+  style2.textContent = '.fr-ingame #fr-btn { right: auto; left: 12px; top: 222px; height: 30px; } .fr-ingame #fr-panel { right: auto; left: 12px; top: 260px; max-height: calc(100vh - 280px); } .fr-ingame #fr-toasts { top: 108px; } .fr-select #fr-btn { top: 44px; } .fr-select #fr-panel { top: 84px; } .fr-lobby #fr-btn { top: 58px; } .fr-lobby #fr-panel { top: 98px; } @media (max-height: 500px) { .fr-ingame #fr-btn { top: 160px; } .fr-ingame #fr-panel { top: 8px; left: 50%; transform: translateX(-50%); max-height: calc(100vh - 16px); } }';
   document.head.append(style2);
   const el = (tag, attrs, ...kids) => {
     const n = document.createElement(tag);

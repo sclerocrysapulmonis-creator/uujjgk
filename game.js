@@ -50,7 +50,7 @@ CHARACTERS.forEach((c) => { c.full = `assets/full-${c.id}.png`; c.chibi = `asset
 ['adrian', 'jerome', 'oliver', 'mina'].forEach((id) => { CHARACTERS.find((c) => c.id === id).chibiColor = `assets/chibi-${id}-color.png`; });
 // select screen: the big picture on the torn paper. `seated` = a separate seated drawing, shown with the chibi beside it;
 // without one, the standing model is shown on its own. h = height on the 720-tall screen.
-const SELECT_ART = { adrian: { seated: true, h: 470 }, jerome: { seated: true, h: 560 }, sofia: { seated: true, h: 540 }, oliver: { seated: true, h: 560 }, mina: { seated: true, h: 560 } };
+const SELECT_ART = { adrian: { seated: true, h: 560 }, jerome: { seated: true, h: 560 }, sofia: { seated: true, h: 540 }, oliver: { seated: true, h: 560 }, mina: { seated: true, h: 560 } };
 CHARACTERS.forEach((c) => { c.select = { src: `assets/select/${c.id}.png`, ...SELECT_ART[c.id] }; });
 
 // ---- language: English or Thai, remembered on this device
