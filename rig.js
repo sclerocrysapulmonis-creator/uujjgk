@@ -158,6 +158,19 @@ window.Rig = (() => {
         kick: {
           label: 'KICK', parts: ['guard', 'kick-1', 'kick-2'], oneShot: 0.75,
           pose: (e) => ({ layers: seq([['guard', 0], ['kick-1', 0.06], ['kick-2', 0.2], ['kick-1', 0.48], ['guard', 0.58]], e, 0.05), shadow: 1 - (e > 0.2 && e < 0.48 ? 0.1 : 0) })
+        },
+        // baseball bat, front view: ready stance, then the normal swing
+        'bat-ready': {
+          label: 'BAT READY', parts: ['bat-ready-2'],
+          pose: (t) => { const b = wave((t / 1.1) % 1); return { layers: [{ p: 'bat-ready-2', y: -b * 5, sy: 1 - b * 0.006, ay: GROUND }], shadow: 1 }; }
+        },
+        'bat-swing': {
+          label: 'BAT SWING', parts: ['bat-ready-1', 'bat-ready-2', 'bat-swing', 'bat-follow', 'bat-end'], oneShot: 1.05,
+          pose: (e) => {
+            const L = seq([['bat-ready-2', 0], ['bat-ready-1', 0.02], ['bat-ready-2', 0.24, -3], ['bat-swing', 0.32, 8], ['bat-follow', 0.39, 10], ['bat-end', 0.48, 4], ['bat-ready-2', 0.9]], e, 0.03);
+            const jolt = e > 0.32 && e < 0.44 ? Math.sin((e - 0.32) / 0.12 * Math.PI) * 4 : 0;   // the bat connects
+            return { layers: L.map((l) => ({ ...l, y: (l.y || 0) + jolt })), shadow: 1 };
+          }
         }
       };
     }
@@ -593,7 +606,9 @@ window.Rig = (() => {
       const i2 = new Image(); i2.src = `assets/archive/${id}/${p}.png`; imgs[p] = i2;
     });
     const ready = () => Object.values(imgs).every((i2) => i2.complete && i2.naturalWidth);
-    const placeFor = (part) => part.startsWith('side-') && SF ? { x: SF.ox, y: SF.oy, w: SF.w, h: SF.h } : { x: 0, y: 0, w: W, h: H };
+    // bat drawings are exported on a wider sheet so the bat isn't cut off (825×1125, 187.5 left and 75 above the normal box)
+    const placeFor = (part) => part.startsWith('side-') && SF ? { x: SF.ox, y: SF.oy, w: SF.w, h: SF.h }
+      : part.startsWith('bat-') ? { x: -187.5, y: -75, w: 825, h: 1125 } : { x: 0, y: 0, w: W, h: H };
 
     // Parts are shrunk once to the size they are shown at (and tinted once), instead of every frame.
     const cache = new Map();

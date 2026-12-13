@@ -270,6 +270,8 @@
     // lobby (offset 19 rows down)
     P('pillar', 4, 22, 0.8, 0.8, 150), P('pillar', 23.2, 22, 0.8, 0.8, 150), P('pillar', 4, 30, 0.8, 0.8, 150), P('pillar', 23.2, 30, 0.8, 0.8, 150),
     P('sofa', 8, 25, 3, 1, 36), P('table', 12.5, 25.2, 3, 1.2, 24), P('sofa', 17, 25, 3, 1, 36), P('sofa', 12.5, 28, 3, 1, 36),
+    // a baseball bat lying next to the red sofa; only Mia can take it for now
+    P('batspot', 20.15, 25.2, 1.1, 0.6, 0, { box: 'batspot', cname: 'Baseball bat', cid: 'lobby-bat', only: 'mina', noSolid: true }),
     P('plant', 1.3, 20.3, 0.7, 0.7, 70), P('plant', 26, 20.3, 0.7, 0.7, 70), P('plant', 1.3, 35.6, 0.7, 0.7, 70), P('plant', 26, 35.6, 0.7, 0.7, 70),
     P('desk', 9, 34.2, 10, 1.1, 40, { label: 'RECEPTION', box: 'desk', cname: 'Reception desk', cid: 'lobby-desk' }),
     P('luggage', 21, 33, 1.4, 0.8, 44, { box: 'luggage', cname: 'Luggage', cid: 'lobby-luggage' }),
@@ -301,7 +303,7 @@
     P('rtable', 47, 25, 3, 2, 26)
   ];
   const CONTAINERS = PROPS.filter((p) => p.box);
-  const SOLIDS = PROPS.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h }));
+  const SOLIDS = PROPS.filter((p) => !p.noSolid).map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h }));
   MAP.forEach((row, ty) => [...row].forEach((ch, tx) => { if (ch === '#') SOLIDS.push({ x: tx * T, y: ty * T, w: T, h: T }); }));
 
   // clear line between two points (walls only), used by zombies
@@ -331,6 +333,21 @@
     sofia:  { name: 'Pistol',        verb: 'SHOOT', kind: 'gun',   dmg: 24,   range: 560, cd: 0.50, cost: 5 }
   };
   let WEAPON = WEAPONS.adrian;
+  // weapons that can be picked up; carrying one replaces the survivor's own
+  const WEAPON_ITEMS = {
+    bat: { name: 'Baseball bat', verb: 'SWING', kind: 'melee', bonus: 14, range: 125, cd: 0.7, cost: 14 }
+  };
+  function syncWeapon() {
+    if (!me || !me.inv) return;
+    const carried = me.inv.items.find((s) => s && ITEMS[s.id] && ITEMS[s.id].weapon && (!ITEMS[s.id].only || ITEMS[s.id].only === me.char));
+    const want = carried ? WEAPON_ITEMS[ITEMS[carried.id].weapon] : (WEAPONS[me.char] || WEAPONS.adrian);
+    if (want === WEAPON) return;
+    const had = WEAPON; WEAPON = want;
+    me.dmg = WEAPON.kind === 'gun' ? WEAPON.dmg : me.baseDmg + WEAPON.bonus;
+    $('punchbtn').textContent = WEAPON.verb;
+    $('weapon').textContent = WEAPON.name + ' · ' + me.dmg + ' damage' + (me.canHeal ? ' · H to heal' : '');
+    if (had && carried) floatText(me.x, me.y + 20, 'Equipped ' + WEAPON.name, '#F3D9A0');
+  }
   // STAMINA stat (1-10) sets how fast stamina comes back; running and attacking use it up.
   function staminaFor(charId) {
     const c = CHARACTERS.find((x) => x.id === charId);
@@ -713,6 +730,15 @@
     const top = p.y - p.tall;
     const box = (base, lid) => { ctx.fillStyle = base; ctx.fillRect(p.x, top, p.w, p.h + p.tall); ctx.fillStyle = lid; ctx.fillRect(p.x, top, p.w, Math.min(p.h, 18)); };
     switch (p.kind) {
+      case 'batspot': {
+        if (!boxItems(p).length) return;              // already taken
+        ctx.save(); ctx.translate(p.x + p.w / 2, p.y + p.h / 2); ctx.rotate(-0.18);
+        ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(2, 6, 36, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#A48E7C'; ctx.strokeStyle = '#1A1512'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(-34, -2.5); ctx.lineTo(10, -6); ctx.quadraticCurveTo(36, -8, 36, 0); ctx.quadraticCurveTo(36, 8, 10, 6); ctx.lineTo(-34, 2.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#7A6656'; ctx.beginPath(); ctx.arc(-35, 0, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore(); return;
+      }
       case 'desk':
         box('#6B4F3A', '#8A6A50');
         ctx.fillStyle = '#E6E1D6'; ctx.font = '600 13px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -742,7 +768,7 @@
       case 'locker': box('#6E7F8E', '#8A9BAA'); ctx.fillStyle = '#4C5A66'; ctx.fillRect(p.x + 8, top + 20, p.w - 16, 3); ctx.fillRect(p.x + 8, top + 30, p.w - 16, 3); break;
       case 'firstaid': box('#F0EEEA', '#FFFFFF'); ctx.fillStyle = '#C8101A'; ctx.fillRect(p.x + p.w / 2 - 4, top + 14, 8, 28); ctx.fillRect(p.x + p.w / 2 - 14, top + 24, 28, 8); break;
     }
-    if (p.box && searchedBoxes.has(p.cid) && !boxItems(p).length) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(p.x, top, p.w, p.h + p.tall); }
+    if (p.box && p.kind !== 'batspot' && searchedBoxes.has(p.cid) && !boxItems(p).length) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(p.x, top, p.w, p.h + p.tall); }
     if (p === nearBox) { ctx.strokeStyle = '#F3D9A0'; ctx.lineWidth = 3; ctx.strokeRect(p.x - 2, top - 2, p.w + 4, p.h + p.tall + 4); }
   }
 
@@ -926,7 +952,8 @@
     zombies.forEach((z) => bleedCheck(z, false));
     updateBlood(dt);
     // depth-sort props and actors by their feet
-    const items = PROPS.map((p) => ({ y: p.y + p.h, draw: () => drawProp(p) }));
+    PROPS.forEach((p) => { if (p.noSolid) drawProp(p); });          // things lying on the floor go under everyone
+    const items = PROPS.filter((p) => !p.noSolid).map((p) => ({ y: p.y + p.h, draw: () => drawProp(p) }));
     const sortY = (a) => a.sleeping && a.act !== 'dead' ? a.y + 300 : a.y;   // lying on furniture: drawn on top of it
     others.forEach((o) => items.push({ y: sortY(o), draw: () => drawActor(o, t, false) }));
     zombies.forEach((z) => items.push({ y: z.act === 'dead' ? z.y - 40 : z.y, draw: () => drawZombie(z, t) }));
@@ -1132,6 +1159,7 @@
   // ------------------------------------------------------------ items, food and water
   const ITEMS = {
     water_bottle: { name: 'Water bottle', water: 35, icon: 'bottle' },
+    baseball_bat: { name: 'Baseball bat', weapon: 'bat', only: 'mina', icon: 'bat' },
     soda:         { name: 'Soda', water: 20, food: 4, energy: 12, icon: 'can' },
     juice:        { name: 'Juice box', water: 25, food: 3, icon: 'box' },
     canned_beans: { name: 'Canned beans', food: 32, water: -2, icon: 'can' },
@@ -1155,7 +1183,8 @@
     apple: '<path d="M12 7c-4-2-8 1-7 6s4 8 7 6c3 2 6-1 7-6s-3-8-7-6z"/><path d="M12 7c0-2 1-3 3-4"/>',
     bandage: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-30 12 12)"/><path d="M11 11l2 2"/>',
     medkit: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M9 6V4h6v2M12 10v6M9 13h6"/>',
-    backpack: '<path d="M7 8a5 5 0 0 1 10 0v12H7z"/><path d="M9 4h6M9 14h6"/>'
+    backpack: '<path d="M7 8a5 5 0 0 1 10 0v12H7z"/><path d="M9 4h6M9 14h6"/>',
+    bat: '<path d="M18.5 3.5a2.1 2.1 0 0 1 3 3L10 18l-3-3z"/><path d="M7 15l-3.5 3.5a1.4 1.4 0 0 0 2 2L9 17"/>'
   };
   // What each kind of container can hold: [min items, max items, [item, weight], ...]
   const LOOT = {
@@ -1172,7 +1201,8 @@
     locker:   [0, 2, ['energy_bar', 2], ['soda', 2], ['bandage', 2], ['medkit', 1]],
     firstaid: [2, 3, ['bandage', 3], ['medkit', 2]],
     desk:     [1, 2, ['water_bottle', 2], ['chocolate', 2]],
-    luggage:  [1, 2, ['chips', 2], ['juice', 2], ['apple', 1]]
+    luggage:  [1, 2, ['chips', 2], ['juice', 2], ['apple', 1]],
+    batspot:  [1, 1, ['baseball_bat', 1]]
   };
   // The same container rolls the same items for everyone in a room code.
   function seeded(str) {
@@ -1245,6 +1275,7 @@
   }
   let invDirty = false;
   function renderInventory() {
+    syncWeapon();
     const bar = $('inv'); const kids = [];
     for (let i = 0; i < me.inv.slots; i++) {
       const s = me.inv.items[i];
@@ -1276,6 +1307,7 @@
     if (it.mind) parts.push('+' + it.mind + ' sanity');
     if (it.hp) parts.push('+' + it.hp + ' health');
     if (it.bag) parts.push('+6 slots');
+    if (it.weapon) parts.push('weapon · ' + WEAPON_ITEMS[it.weapon].bonus + ' extra damage');
     return parts.length ? ' (' + parts.join(', ') + ')' : '';
   }
   const clamp = (v) => Math.max(0, Math.min(100, v));
@@ -1404,12 +1436,12 @@
   }
   function findNearBox() {
     let best = null, bd = 70;
-    CONTAINERS.forEach((p) => { const d = boxDistance(p); if (d < bd) { best = p; bd = d; } });
+    CONTAINERS.forEach((p) => { if (p.only && p.only !== me.char) return; if (p.box === 'batspot' && !boxItems(p).length) return; const d = boxDistance(p); if (d < bd) { best = p; bd = d; } });
     nearBox = best;
     nearRest = null;
     if (!best) { let rd = 60; RESTS.forEach((p) => { const d = boxDistance(p); if (d < rd) { nearRest = p; rd = d; } }); }
     $('prompt').hidden = (!best && !nearRest) || !!openBox || me.act === 'dead';
-    if (best) $('prompt-text').textContent = 'Search ' + best.cname;
+    if (best) $('prompt-text').textContent = (best.box === 'batspot' ? 'Pick up ' : 'Search ') + best.cname;
     else if (nearRest) $('prompt-text').textContent = me.sleeping ? 'Wake up' : (nearRest.kind === 'bed' ? 'Sleep in bed' : 'Nap on sofa');
     if (openBox && boxDistance(openBox) > 110) closeLoot();
   }
@@ -1418,6 +1450,7 @@
     if (me.sleeping) { wake('Woke up'); return; }
     if (!nearBox && nearRest) { startSleep(nearRest); return; }
     if (!nearBox || me.act === 'dead') return;
+    if (nearBox.box === 'batspot') { const it = boxItems(nearBox)[0]; if (it) take(nearBox, it); return; }   // pick it straight up
     openBox = nearBox; searchedBoxes.add(openBox.cid);
     renderLoot(); $('loot').hidden = false; $('prompt').hidden = true;
   }
@@ -1947,10 +1980,11 @@
     const spawnX = (6 + row.slot * 3) * T, spawnY = 32 * T;
     const combat = combatFor(charId);
     WEAPON = WEAPONS[charId] || WEAPONS.adrian;
+    const baseDmg = combat.dmg;
     if (WEAPON.kind === 'gun') combat.dmg = WEAPON.dmg; else combat.dmg += WEAPON.bonus;
     const stam = staminaFor(charId);
     me = { x: spawnX, y: spawnY, dir: 'down', motion: 0, char: charId, charName: info ? info.name : charId, name: row.name || profile.name, phase: 0, speed: speedsFor(charId),
-           hp: combat.maxHp, maxHp: combat.maxHp, dmg: combat.dmg, act: '', actId: 0, actUntil: 0, face: 'r', kb: 0, hit: null, hitUntil: 0, nextPunch: 0, spawn: { x: spawnX, y: spawnY },
+           hp: combat.maxHp, maxHp: combat.maxHp, dmg: combat.dmg, baseDmg, act: '', actId: 0, actUntil: 0, face: 'r', kb: 0, hit: null, hitUntil: 0, nextPunch: 0, spawn: { x: spawnX, y: spawnY },
            slot: row.slot, w: false, st: stam.maxSt, maxSt: stam.maxSt, stamina: stam, armor: combat.armor, energy: 100, sanity: 100, mind: 0, sleeping: false, kills: 0, stPause: 0, exhausted: false,
            canHeal: charId === 'jerome', nextHeal: 0, heal: null, healUntil: 0, held: null, gifts: [], acks: [] };
     if (matchMedia('(max-width: 760px), (max-height: 500px)').matches) $('online').classList.add('collapsed');
