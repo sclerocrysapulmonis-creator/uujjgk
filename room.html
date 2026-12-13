@@ -543,18 +543,8 @@
     const P = colorPose(a, t, rig, isMe);
     ctx.fillStyle = 'rgba(0,0,0,0.18)';
     ctx.beginPath(); ctx.ellipse(a.x, a.y, a.act === 'dead' || a.sleeping ? 60 : 28 * P.shadow, 9, 0, 0, Math.PI * 2); ctx.fill();
-    // changing move or turning around: the last pose dissolves into the new one instead of cutting
-    const sig = P.key + (P.flip ? '<' : '>') + (a.act === 'dead' ? 'x' : a.sleeping ? 'z' : '');
-    if (a._sig && sig !== a._sig && a._last) {
-      const sameView = a._last.side === P.side && a._last.flip === P.flip && a.act !== 'dead' && !a.sleeping;
-      a._from = sameView ? a._last : null; a._fromT = t;
-    }
-    a._sig = sig;
-    const k = a._from ? (t - a._fromT) / 0.1 : 1;
-    if (k < 1) {
-      paintPose(a, t, rig, a._from, k < 0.5 ? 1 : 2 - 2 * k);
-      paintPose(a, t, rig, P, k < 0.5 ? 2 * k : 1);
-    } else { a._from = null; paintPose(a, t, rig, P, 1); }
+    // moves change with a clean cut: blending two different drawings shows a double image
+    paintPose(a, t, rig, P, 1);
     a._last = P;
   }
 

@@ -29,13 +29,11 @@ window.Rig = (() => {
     mina:   { ground: 990, waist: 540, kind: 'mina', archiveOnly: true }     // Mia: in the Archive only for now, not in the game
   };
 
-  // swap between two drawings without a hard cut: the new one fades in on top,
-  // then the old one fades out underneath, so nothing ever turns see-through
+  // change from one drawing to the next with a clean cut halfway through the change window.
+  // (Fading two whole-body drawings into each other always shows a double image, however short the fade,
+  //  so drawings are never blended: the bounce, sway and breathing carry the motion across the cut.)
   function swap(a, b, k) {
-    k = clamp01(k);
-    if (k <= 0) return [a];
-    if (k >= 1) return [b];
-    return k < 0.5 ? [a, { ...b, a: (b.a ?? 1) * smooth(k * 2) }] : [{ ...a, a: (a.a ?? 1) * smooth(2 - k * 2) }, b];
+    return [clamp01(k) < 0.5 ? a : b];
   }
 
   function create(id) {
@@ -280,9 +278,7 @@ window.Rig = (() => {
       });
       // two groups of layers: the new group fades in on top, then the old one fades out underneath
       const groupSwap = (A, B, k) => {
-        k = clamp01(k);
-        if (k <= 0) return A; if (k >= 1) return B;
-        return k < 0.5 ? [...A, ...B.map((L) => ({ ...L, a: (L.a ?? 1) * smooth(k * 2) }))] : [...A.map((L) => ({ ...L, a: (L.a ?? 1) * smooth(2 - k * 2) })), ...B];
+        return clamp01(k) < 0.5 ? A : B;      // clean cut, never a blend (see swap)
       };
       if (cfg.kind === 'oliver') {
         const S = (x, y) => ({ x: x * SF.k, y: y * SF.k });          // canvas pixels -> rig units
