@@ -133,7 +133,8 @@
   // Every part is a 450×1050 layer cut from the same canvas, so they line up when drawn at 0,0.
   // An animation is a function of time that returns the layers to draw this instant:
   // { p: part, x, y, a: opacity, sy: vertical stretch, ay: stretch anchor, r: tilt, ax/ay: tilt anchor }
-  const W = 450, H = 1050, GROUND = 1007;
+  const W = 450, H = 1050;
+  let GROUND = 1007, WAIST = 630;   // set per character: where the feet touch the floor, where the jacket ends
   const LEG_LIFT = 36;    // distance between a planted foot and a lifted one in the drawings
 
   // blinking, shared by every pose that uses the plain body
@@ -149,7 +150,7 @@
   const breath = (t, depth = 1) => wave((t / 3.6) % 1) * depth;
   function body(part, t, extra = {}) {
     const b = breath(t, extra.breath ?? 1);
-    return { p: part, x: extra.x || 0, y: (extra.y || 0) - b * 4, sy: 1 + b * 0.008, ay: 630, a: extra.a ?? 1 };
+    return { p: part, x: extra.x || 0, y: (extra.y || 0) - b * 4, sy: 1 + b * 0.008, ay: WAIST, a: extra.a ?? 1 };
   }
   // one leg; lift 0 = planted, 1 = fully up. With `bent`, the raised drawing takes over halfway up.
   function leg(side, lift, bent) {
@@ -166,7 +167,8 @@
     return k < 0.5 ? [a, { ...b, a: (b.a ?? 1) * smooth(k * 2) }] : [{ ...a, a: (a.a ?? 1) * smooth(2 - k * 2) }, b];
   }
 
-  const ANIMS = {
+  // idle and slow walk work the same for everyone who has a separate body and legs
+  const standing = () => ({
     idle: {
       label: 'IDLE', parts: ['body', 'body-half', 'body-closed', 'leg-l', 'leg-r'],
       pose: (t) => ({ layers: [leg('l', 0), leg('r', 0), body(eyes(t), t)], shadow: 1 })
@@ -181,6 +183,10 @@
         return { layers: [leg('l', ll * 0.85), leg('r', lr * 0.85), body(eyes(t), t, { x: lean, y: -Math.max(ll, lr) * 3 })], shadow: 1 - Math.max(ll, lr) * 0.03 };
       }
     },
+  });
+
+  const ADRIAN_ANIMS = {
+    ...standing(),
     walk: {
       label: 'WALK', parts: ['body-swing-1', 'body-swing-2', 'leg-l', 'leg-r', 'leg-l-up', 'leg-r-up'],
       pose: (t) => {
@@ -201,10 +207,29 @@
     sprint: { label: 'SPRINT', parts: ['sprint-1', 'sprint-2'], pose: (t) => run(t, 0.56, ['sprint-1', 'sprint-2'], 16, 0.012) },
     hard:   { label: 'SPRINT HARDER', parts: ['sprint-hard-1', 'sprint-hard-2'], pose: (t) => run(t, 0.78, ['sprint-hard-1', 'sprint-hard-2'], 11, 0.018) }
   };
+  const JEROME_ANIMS = {
+    ...standing(),
+    // his walk is drawn as two full poses; standing straight goes in between as the passing pose
+    walk:   { label: 'WALK', parts: ['walk-1', 'stand', 'walk-2'], pose: (t) => step4(t, 1.15, ['walk-1', 'stand', 'walk-2', 'stand'], 9) },
+    run:    { label: 'RUN', parts: ['run-1', 'run-2'], pose: (t) => run(t, 0.6, ['run-1', 'run-2'], 15, 0.012) },
+    sprint: { label: 'SPRINT', parts: ['sprint-1', 'sprint-2'], pose: (t) => run(t, 0.5, ['sprint-1', 'sprint-2'], 18, 0.014) }
+  };
+  let ANIMS = ADRIAN_ANIMS;
+  // four-beat walk from whole drawings: low on each step, high on the passing pose, quick dissolve between beats
+  function step4(t, C, frames, bounce) {
+    const p = (t / C) % 1, n = frames.length, f = p * n, k = Math.floor(f), u = f - k;
+    const rise = wave(((p - 0.5 / n) * n / 2 + 10) % 1);
+    const base = { x: Math.sin(TAU * p) * 3, y: -rise * bounce, sy: 1 + rise * 0.004, ay: GROUND };
+    const L = (i) => ({ ...base, p: frames[(i + n) % n] });
+    const win = 0.12;
+    if (u < win) return { layers: swap(L(k - 1), L(k), 0.5 + u / (2 * win)), shadow: 1 - rise * 0.05 };
+    if (u > 1 - win) return { layers: swap(L(k), L(k + 1), (u - (1 - win)) / (2 * win)), shadow: 1 - rise * 0.05 };
+    return { layers: [L(k)], shadow: 1 - rise * 0.05 };
+  }
   // running: two drawings, a bounce that lands right when they change, a little squash on landing and a sway
   function run(t, C, [f1, f2], bounce, tilt) {
     const p = (t / C) % 1, air = Math.abs(Math.sin(TAU * p));
-    const base = { x: Math.sin(TAU * p) * 2, y: -air * bounce, sy: 1 - (1 - air) * 0.018 + air * 0.006, ay: 1040, r: Math.sin(TAU * p) * tilt, rx: W / 2, ry: 1040 };
+    const base = { x: Math.sin(TAU * p) * 2, y: -air * bounce, sy: 1 - (1 - air) * 0.018 + air * 0.006, ay: GROUND + 33, r: Math.sin(TAU * p) * tilt, rx: W / 2, ry: GROUND + 33 };
     const A = { ...base, p: f1 }, B = { ...base, p: f2 };
     const win = 0.035;
     let layers;
@@ -215,9 +240,9 @@
   }
 
   const ARCHIVE = {
-    adrian: { rig: true, faces: [['normal', 'Normal'], ['tired-1', 'Tired'], ['tired-2', 'Exhausted'], ['injured', 'Injured'], ['bloodied', 'Bloodied'], ['kill-injured', 'Critical'], ['sick', 'Sick'], ['sick-injured', 'Sick + hurt'], ['sleep', 'Asleep']] },
+    adrian: { rig: ADRIAN_ANIMS, ground: 1007, waist: 630, chibi: 'assets/chibi-adrian-color.png', faces: [['normal', 'Normal'], ['tired-1', 'Tired'], ['tired-2', 'Exhausted'], ['injured', 'Injured'], ['bloodied', 'Bloodied'], ['kill-injured', 'Critical'], ['sick', 'Sick'], ['sick-injured', 'Sick + hurt'], ['sleep', 'Asleep']] },
     oliver: { faces: [['normal', 'Normal'], ['panic', 'Injured'], ['panic-2', 'Panic'], ['panic-blood', 'Critical'], ['tired-2', 'Tired'], ['tired-1', 'Tired + hurt'], ['sleep', 'Asleep']] },
-    jerome: { faces: [['normal', 'Normal'], ['panic-tired', 'Tired'], ['bloody', 'Injured'], ['bloody-2', 'Critical'], ['sleep', 'Asleep']] }
+    jerome: { rig: JEROME_ANIMS, ground: 1027, waist: 658, faces: [['normal', 'Normal'], ['panic-tired', 'Tired'], ['bloody', 'Injured'], ['bloody-2', 'Critical'], ['sleep', 'Asleep']] }
   };
   const STATS = ['HEALTH', 'STRENGTH', 'SPEED', 'STEALTH', 'STAMINA', 'SURVIVAL'];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -252,6 +277,8 @@
     document.title = c.name + ' · Character Archive — UUJJGK';
 
     if (a.rig) {
+      ANIMS = a.rig; GROUND = a.ground; WAIST = a.waist;
+      if (!ANIMS[anim]) anim = 'walk';
       loadParts(id);
       canvas = mk('canvas', { role: 'img', 'aria-label': c.name + ' model, front view, animated' });
       ctx = canvas.getContext('2d');
