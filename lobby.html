@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/patrick-hand/index.css">
 <script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
 <script src="game.js"></script>
+<script src="friends.js" defer></script>
 <style>
   :root {
     --red: #E10600; --white: #F4F1EA; --muted: #9C9890;
@@ -139,6 +140,8 @@
     // Prefill from an invite link like lobby.html?code=K7Q2XF
     const fromUrl = normalizeCode(new URLSearchParams(location.search).get('code'));
     if (fromUrl) $('code').value = fromUrl;
+    // from a friend's invite or the Friends list: join straight away
+    if (fromUrl && new URLSearchParams(location.search).get('join') === '1') { $('join-form').requestSubmit(); return; }
 
     let last = null;
     try { last = localStorage.getItem('uujjgk_room'); } catch (e) {}
