@@ -952,7 +952,7 @@
     }
     others.forEach((o) => { if (['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote'].includes(o.act) && now > o.actUntil) o.act = ''; });
     let ix = 0, iy = 0;
-    const canCrawl = me.act === 'down' && me.rig && me.rig.anims['crawl-side'];   // floored survivors with crawling drawings can drag themselves along
+    const canCrawl = me.act === 'down';           // floored: drag yourself along, very slowly, until someone helps you up
     const frozen = (me.act !== '' && me.act !== 'eat' && me.act !== 'drink' && me.act !== 'emote' && !canCrawl) || me.sleeping;   // eating doesn't stop you walking
     if (keys.has('a') || keys.has('arrowleft')) ix -= 1;
     if (keys.has('d') || keys.has('arrowright')) ix += 1;
@@ -968,7 +968,7 @@
     if (len > 0.01 && !frozen) {
       const nx = ix / Math.max(1, len), ny = iy / Math.max(1, len);
       const walk = me.speed.walk * (crit ? 0.55 : me.exhausted ? 0.8 : 1) * (me.mind === 2 ? 0.85 : 1) * (me.energy <= 0 ? 0.85 : 1);
-      const speed = canCrawl ? walk * 0.25 : gait === GAIT.SPRINT ? me.speed.sprint : gait === GAIT.RUN ? me.speed.run : gait === GAIT.SLOW ? Math.min(walk, me.speed.slow) : walk;
+      const speed = canCrawl ? walk * 0.16 : gait === GAIT.SPRINT ? me.speed.sprint : gait === GAIT.RUN ? me.speed.run : gait === GAIT.SLOW ? Math.min(walk, me.speed.slow) : walk;
       const sx = me.x + nx * speed * dt, sy = me.y + ny * speed * dt;
       if (!blocked(sx, me.y)) me.x = sx;
       if (!blocked(me.x, sy)) me.y = sy;
@@ -1049,7 +1049,7 @@
              hp: me.hp, mh: me.maxHp, a: me.act, ai: me.actId, f: me.face, h: me.hit && now < me.hitUntil ? me.hit : null,
              sl: me.slot, w: me.w ? 1 : 0, ex: me.exhausted ? 1 : 0, hi: me.held ? me.held.id : null,
              gv: me.gifts.length ? me.gifts.map(({ t, id, item }) => ({ t, id, item })) : null, ga: me.acks.length ? me.acks.map(({ id, ok }) => ({ id, ok })) : null,
-             hl: me.heal && now < me.healUntil ? me.heal : null,
+             hl: me.heal && now < me.healUntil ? me.heal : null, hu: me.helpUp && now < me.helpUntil ? me.helpUp : null,
              pu: me.push && now < me.pushUntil ? me.push : null, sp: me.sleeping ? 1 : 0, sn: me.mind || 0, wb: WEAPON === WEAPON_ITEMS.bat ? 1 : 0,
              z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx, s }) => ({ t, id, d, fx, s })) : null };
   }
@@ -1090,10 +1090,13 @@
     const now = performance.now() / 1000;
     if (meta.a === 'dead') { if (o.act !== 'dead') playDeath(volAt(o.x, o.y)); o.act = 'dead'; }
     else if (meta.ai && meta.ai !== prevAi && ['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'smash', 'eat', 'drink', 'emote'].includes(meta.a)) {
-      o.act = meta.a; o.actUntil = now + ({ punch: 0.3, hit: 0.35, push: 0.45, pushed: 0.55, eat: 1.9, drink: 1.9, smash: 3.0, knocked: 0.7, emote: 8, down: DOWN_LEN })[meta.a];
+      o.act = meta.a; o.actUntil = now + ({ punch: 0.3, hit: 0.35, push: 0.45, pushed: 0.55, eat: 1.9, drink: 1.9, smash: 3.0, knocked: 0.7, emote: 8, down: 1e6 })[meta.a];
       const iJustHitThem = landedOn.get(pr.userId) && now - landedOn.get(pr.userId) < 1;
       if ((meta.a === 'hit' || meta.a === 'knocked' || meta.a === 'down') && prevAi !== undefined && !iJustHitThem) playPunch(volAt(o.x, o.y));
     } else if (!meta.a && o.act === 'dead') o.act = '';
+    if (o.act === 'down' && meta.a !== 'down') o.act = '';            // helped back up
+    // a friend helped me up
+    if (meta.hu && meta.hu.t === user.$id && !seenHits.has(meta.hu.id)) { seenHits.add(meta.hu.id); if (me.act === 'down') getUp('Helped up by ' + (meta.n || 'a friend')); }
     // Did this player land a punch on me?
     if (meta.h && meta.h.t === user.$id && !seenHits.has(meta.h.id)) { seenHits.add(meta.h.id); if (friendlyFire) takeHit(meta.h.d, o.tx, false, true, !!meta.h.k); }
     // ...or on a zombie (only the player running the zombies applies it)
@@ -1511,7 +1514,18 @@
     const cx = Math.max(p.x, Math.min(me.x, p.x + p.w)), cy = Math.max(p.y, Math.min(me.y, p.y + p.h));
     return Math.hypot(me.x - cx, me.y - cy);
   }
+  let nearDowned = null;
   function findNearBox() {
+    nearDowned = null;
+    if (me.act !== 'down' && me.act !== 'dead') {
+      let dd = 95; others.forEach((o) => { if (o.act !== 'down') return; const d = Math.hypot(o.x - me.x, o.y - me.y); if (d < dd) { nearDowned = o; dd = d; } });
+    }
+    if (nearDowned || (me.act === 'down' && SANDBOX_MODE)) {
+      nearBox = null; nearRest = null;
+      $('prompt').hidden = !!openBox;
+      $('prompt-text').textContent = nearDowned ? 'Help ' + nearDowned.name + ' up' : 'Get up (playground)';
+      return;
+    }
     let best = null, bd = 70;
     CONTAINERS.forEach((p) => { if (p.only && p.only !== me.char) return; if (p.box === 'batspot' && !boxItems(p).length) return; const d = boxDistance(p); if (d < bd) { best = p; bd = d; } });
     nearBox = best;
@@ -1524,6 +1538,8 @@
   }
   function interact() {
     if (openBox) { closeLoot(); return; }
+    if (nearDowned) { helpUp(nearDowned); return; }
+    if (me.act === 'down') { if (SANDBOX_MODE) getUp('Got up'); return; }
     if (me.sleeping) { wake('Woke up'); return; }
     if (!nearBox && nearRest) { startSleep(nearRest); return; }
     if (!nearBox || me.act === 'dead') return;
@@ -1783,7 +1799,16 @@
     send(true);
   }
 
-  const DOWN_LEN = 2.6;          // a floored survivor stays on the floor this long (crawling drawings to come)
+  const DOWN_LEN = 1e6;          // a floored survivor stays down until a teammate helps them up (crawling meanwhile)
+  const SANDBOX_MODE = !!window.SANDBOX;
+  function getUp(msg) { me.act = ''; me.actUntil = 0; floatText(me.x, me.y + 40, msg, '#7BC47F'); send(true); }
+  // help a floored teammate back to their feet (E / tap the prompt next to them)
+  function helpUp(o) {
+    const now = performance.now() / 1000;
+    me.helpUp = { t: o.userId, id: uid() }; me.helpUntil = now + 1.5;
+    floatText(o.x, o.y + 40, 'Helping ' + o.name + ' up', '#7BC47F');
+    send(true);
+  }
   function takeHit(dmg, fromX, shove, byFriend, knock) {
     if (me.act === 'dead') return;
     if (me.sleeping) wake('Woke up!');
@@ -1797,7 +1822,8 @@
       $('youdied').hidden = false; $('respawn').hidden = false;
     } else {
       // floored: a heavy blow from a friend, a hit while already down, or sometimes a zombie's shove
-      if (knock || me.act === 'down' || (shove && Math.random() < 0.3)) { startAct('down', DOWN_LEN); me.motion = 0; me.kb = (me.x >= fromX ? 1 : -1) * 200; floatText(me.x, me.y + 40, 'Knocked down!', '#E0A93A'); }
+      const wasDown = me.act === 'down';
+      if (knock || wasDown || (shove && Math.random() < 0.3)) { startAct('down', DOWN_LEN); me.motion = 0; me.kb = (me.x >= fromX ? 1 : -1) * 200; if (!wasDown) floatText(me.x, me.y + 40, SANDBOX_MODE ? 'Knocked down! (E to get up — playground only)' : 'Knocked down! A friend must help you up', '#E0A93A'); }
       else if (shove) { startAct('pushed', 0.55); me.kb = (me.x >= fromX ? 1 : -1) * 520; floatText(me.x, me.y + 40, 'Shoved!', '#8C9BE0'); }
       else if (byFriend && me.rig && me.rig.anims.knocked) { startAct('knocked', 0.7); me.kb = (me.x >= fromX ? 1 : -1) * 320; }   // a teammate's punch sends you flying
       else { startAct('hit', 0.35); me.kb = (me.x >= fromX ? 1 : -1) * 260; }
