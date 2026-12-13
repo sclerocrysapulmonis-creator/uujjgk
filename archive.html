@@ -40,7 +40,7 @@
   .stage { position: sticky; top: 0; align-self: start; height: calc(100vh - 118px); background: radial-gradient(ellipse at 50% 85%, #F4EFE4 0%, #DCD3C2 55%, #B9AE99 100%); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 18px 18px 22px; overflow: hidden; min-height: 560px; }
   .stage::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.025) 0 1px, transparent 1px 4px); pointer-events: none; }
   .bigname { position: absolute; top: 4px; left: 18px; font-family: "Herr Von Muellerhoff", cursive; font-size: 120px; color: var(--red); opacity: 0.9; line-height: 1; pointer-events: none; transform: rotate(-6deg); }
-  .model { position: relative; height: min(62vh, 560px); aspect-ratio: 450 / 1050; margin-bottom: 18px; }
+  .model { position: relative; height: min(62vh, 560px); aspect-ratio: 760 / 1050; margin-bottom: 18px; }
   .model canvas { position: absolute; inset: 0; display: block; }
   .nomodel { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; }
   .nomodel img { position: static; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
@@ -49,6 +49,9 @@
   .anim { height: 38px; padding: 2px 14px 0; background: rgba(10,10,11,0.88); color: var(--paper); border: 1px solid #3A3A3F; font-family: var(--bebas); font-size: 19px; letter-spacing: 2px; }
   .anim:hover { border-color: var(--paper); }
   .anim[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
+  .views { display: flex; width: 100%; justify-content: center; gap: 0; margin-bottom: 4px; }
+  .vbtn { height: 30px; padding: 0 16px; background: transparent; border: 1px solid #2A2723; color: #2A2723; font-size: 11px; font-weight: 600; letter-spacing: 2px; }
+  .vbtn[aria-pressed="true"] { background: #2A2723; color: var(--paper); }
   .row2 { position: relative; display: flex; gap: 6px; align-items: center; margin-top: 8px; z-index: 1; font-size: 11px; font-weight: 600; letter-spacing: 1px; color: #3E3A33; }
   .row2 button { height: 28px; padding: 0 10px; background: transparent; border: 1px solid #6E665A; color: #2A2723; font-size: 11px; font-weight: 600; letter-spacing: 1px; }
   .row2 button[aria-pressed="true"] { background: #2A2723; color: var(--paper); }
@@ -137,7 +140,7 @@
   const STATS = ['HEALTH', 'STRENGTH', 'SPEED', 'STEALTH', 'STAMINA', 'SURVIVAL'];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let cur = null, anim = 'walk', speed = 1, playing = true, clock = 0, lastNow = 0;
+  let view = 'front', cur = null, anim = 'walk', speed = 1, playing = true, clock = 0, lastNow = 0;
   let canvas = null, ctx = null;
 
   function buildTabs() {
@@ -162,12 +165,12 @@
 
     if (a.rig) {
       rig = Rig.create(id); ANIMS = rig.anims; GROUND = rig.ground;
-      if (!ANIMS[anim]) anim = 'walk';
+      if (!ANIMS[anim]) { anim = 'walk'; view = 'front'; }
       canvas = mk('canvas', { role: 'img', 'aria-label': c.name + ' model, front view, animated' });
       ctx = canvas.getContext('2d');
       $('model').replaceChildren(canvas);
       sizeCanvas();
-      $('controls').replaceChildren(...Object.entries(ANIMS).map(([k, v]) => mk('button', { class: 'anim', 'data-k': k, 'aria-pressed': String(k === anim), onclick: () => setAnim(k) }, v.label)));
+      renderControls();
       $('row2').replaceChildren(
         mk('span', null, 'SPEED'),
         ...[0.5, 1, 2].map((s) => mk('button', { 'aria-pressed': String(s === speed), 'data-s': s, onclick: () => setSpeed(s) }, s + '×')),
@@ -207,6 +210,18 @@
     if (a.rig) renderParts();
   }
 
+  // FRONT / SIDE switch (only when side-view drawings exist), then the moves for that view
+  function renderControls() {
+    const views = [...new Set(Object.values(ANIMS).map((a) => a.view))];
+    if (!views.includes(view)) view = 'front';
+    const viewBtns = views.length > 1 ? [mk('div', { class: 'views', role: 'group', 'aria-label': 'View' }, ...views.map((v) => mk('button', { class: 'vbtn', 'aria-pressed': String(v === view), onclick: () => setView(v) }, v === 'front' ? 'FRONT' : 'SIDE')))] : [];
+    $('controls').replaceChildren(...viewBtns, ...Object.entries(ANIMS).filter(([, v]) => v.view === view).map(([k, v]) => mk('button', { class: 'anim', 'data-k': k, 'aria-pressed': String(k === anim), onclick: () => setAnim(k) }, v.label)));
+  }
+  function setView(v) {
+    view = v;
+    const first = Object.entries(ANIMS).find(([k, a]) => a.view === v && /walk/.test(k)) || Object.entries(ANIMS).find(([, a]) => a.view === v);
+    anim = first[0]; renderControls(); setAnim(anim);
+  }
   function renderParts() {
     $('frames').replaceChildren(...ANIMS[anim].parts.map((p) => mk('figure', { class: 'frame', title: p, style: 'margin:0' }, mk('img', { src: `assets/archive/${cur}/${p}.png`, alt: p }))));
     $('frameslabel').textContent = 'ANIMATION PARTS · ' + ANIMS[anim].label;
@@ -228,7 +243,7 @@
   addEventListener('resize', sizeCanvas);
 
   function draw(t) {
-    const pose = ANIMS[anim].pose(reduce ? 0 : t);
+    const pose = anim === 'side-punch' ? ANIMS[anim].pose(reduce ? 0 : t, true) : ANIMS[anim].pose(reduce ? 0 : t);
     const s = canvas.height / H, ox = (canvas.width - W * s) / 2;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);

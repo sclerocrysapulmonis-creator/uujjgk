@@ -438,11 +438,24 @@
   function drawColored(a, t, rig, isMe) {
     const tt = t + (a.phase || 0) * 7;
     const tired = isMe ? me.exhausted : a.tired;
-    let key = 'idle', C;
-    if (a.motion === 1) key = 'walk';
-    else if (a.motion === 2) key = rig.anims.hard ? (tired ? 'hard' : 'sprint') : (tired ? 'sprint' : 'run');
-    if (a.act === 'dead') key = 'idle';
-    const pose = rig.pose(key, a.act === 'dead' ? 0 : tt, C);
+    // remember when the current action started, so one-shot moves (punch, hurt) play from their first frame
+    if (a.act !== a._act) { a._act = a.act; a._actT0 = t; }
+    const since = t - (a._actT0 || 0);
+    // side view when walking left/right (and up, until back-view drawings exist), front view facing down
+    const side = !!rig.anims['side-idle'] && a.act !== 'dead' && a.dir !== 'down';
+    let key = 'idle', arg;
+    if (side) {
+      if (a.act === 'punch') { key = 'side-punch'; arg = false; }
+      else if (a.act === 'hit') key = 'side-hurt';
+      else if (a.motion === 1) key = 'side-walk';
+      else if (a.motion === 2) key = 'side-run';
+      else key = a.w ? 'side-guard' : 'side-idle';
+    } else {
+      if (a.motion === 1) key = 'walk';
+      else if (a.motion === 2) key = rig.anims.hard ? (tired ? 'hard' : 'sprint') : (tired ? 'sprint' : 'run');
+    }
+    const clock = key === 'side-punch' ? since : key === 'side-hurt' ? since : a.act === 'dead' ? 0 : tt;
+    const pose = rig.pose(key, clock, arg);
     let layers = pose.layers;
     if (a.act === 'dead') layers = layers.map((L) => (L.p.startsWith('body') ? { ...L, p: 'body-closed', y: 0, sy: 1 } : L));
     // shadow
@@ -451,7 +464,8 @@
     const dirX = a.face === 'l' ? -1 : 1;
     const shake = a.act === 'hit' ? Math.sin(t * 90) * 3 : 0;
     const lunge = a.act === 'punch' ? dirX * 14 : 0;
-    const lean = a.act === 'dead' ? 0 : a.motion && (a.dir === 'left' || a.dir === 'right') ? dirX * (a.motion === 2 ? 0.09 : 0.05) : a.act === 'punch' ? dirX * 0.08 : 0;
+    const lean = side || a.act === 'dead' ? 0 : a.act === 'punch' ? dirX * 0.08 : 0;
+    const shakeX = side && a.act === 'hit' ? 0 : shake;
     ctx.save();
     if (a.act === 'dead') {
       // lying on the floor, eyes closed
@@ -461,11 +475,12 @@
       ctx.translate(-Rig.W / 2, -(rig.ground + 10) / 2);
       ctx.filter = 'brightness(0.75) saturate(0.6)';
     } else {
-      ctx.translate(a.x + shake + lunge, a.y);
+      ctx.translate(a.x + shakeX + (side ? 0 : lunge), a.y);
       ctx.rotate(lean);
-      ctx.scale(RIG_SCALE, RIG_SCALE);
+      // side drawings face left: mirror them when facing right
+      ctx.scale(RIG_SCALE * (side && a.face === 'r' ? -1 : 1), RIG_SCALE);
       ctx.translate(-Rig.W / 2, -rig.ground);
-      if (a.act === 'hit') ctx.filter = 'sepia(1) saturate(5) hue-rotate(-45deg) brightness(1.05)';
+      if (a.act === 'hit' && !side) ctx.filter = 'sepia(1) saturate(5) hue-rotate(-45deg) brightness(1.05)';
     }
     rig.drawLayers(ctx, layers);
     ctx.restore();

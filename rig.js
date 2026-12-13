@@ -9,6 +9,14 @@ window.Rig = (() => {
   const smooth = (v) => { v = clamp01(v); return v * v * (3 - 2 * v); };
   const LEG_LIFT = 36;
 
+  // Side-view drawings come on a 560×836 canvas at another scale: map them into rig units so the feet
+  // land on the same floor line and the character is the same height as in the front view.
+  const SIDE = { s: 1000 / 763, cx: 280, feet: 828 };
+  function placeFor(cfg, part) {
+    if (!part.startsWith('side-')) return { x: 0, y: 0, w: W, h: H };
+    const k = SIDE.s;
+    return { x: W / 2 - SIDE.cx * k, y: cfg.ground - SIDE.feet * k, w: 560 * k, h: 836 * k };
+  }
   // per character: where the feet touch the floor, where the jacket ends, and which moves exist
   const CONFIG = {
     adrian: { ground: 1007, waist: 630, kind: 'adrian' },
@@ -117,6 +125,98 @@ window.Rig = (() => {
       sprint: { label: 'SPRINT', parts: ['sprint-1', 'sprint-2'], pose: (t, C = 0.5) => run(t, C, ['sprint-1', 'sprint-2'], 18, 0.014) }
     };
 
+    // ---------------- side view (Adrian so far; drawn facing left, mirrored for right)
+    if (cfg.kind === 'adrian') {
+      const k = SIDE.s, ox = W / 2 - SIDE.cx * k, oy = GROUND - SIDE.feet * k;
+      const P = (x, y) => ({ rx: ox + x * k, ry: oy + y * k });      // side canvas pixel -> rig units
+      const HIP = P(265, 445), SHOULDER = P(305, 300);
+      const DIM = 'brightness(0.62)';
+      const legL = (ang, extra = {}) => ({ p: 'side-leg', r: ang, ...HIP, ...extra });
+      const armL = (part, ang, extra = {}) => ({ p: part, r: ang, ...SHOULDER, ...extra });
+      const sbody = (part, t, extra = {}) => {
+        const b = breath(t, extra.breath ?? 1);
+        return { p: part, x: extra.x || 0, y: (extra.y || 0) - b * 4, sy: 1 + b * 0.008, ay: oy + 540 * k };
+      };
+      Object.assign(anims, {
+        'side-idle': {
+          view: 'side', label: 'IDLE', parts: ['side-body', 'side-arm', 'side-leg'],
+          pose: (t) => ({ layers: [legL(0.03, { f: DIM, x: 8 }), legL(-0.02), sbody('side-body', t), armL('side-arm', 0.02 + breath(t) * 0.03)], shadow: 1 })
+        },
+        'side-walk': {
+          view: 'side', label: 'WALK', parts: ['side-body', 'side-arm', 'side-leg'],
+          pose: (t, C = 0.95) => {
+            const p = (t / C) % 1, sw = Math.sin(TAU * p), rise = 1 - Math.abs(sw);
+            const lift = (a) => Math.max(0, Math.cos(TAU * p + a)) * 10;   // the swinging foot clears the floor
+            return {
+              layers: [
+                armL('side-arm', -0.38 * sw, { f: DIM, x: 10, y: -rise * 7 }),
+                legL(-0.34 * sw, { f: DIM, x: 6, y: -lift(Math.PI) }),
+                legL(0.34 * sw, { y: -lift(0) }),
+                sbody('side-body', t, { y: -rise * 7, breath: 0.4 }),
+                armL('side-arm', 0.38 * sw, { y: -rise * 7 })
+              ], shadow: 1 - rise * 0.05
+            };
+          }
+        },
+        'side-run': {
+          view: 'side', label: 'RUN', parts: ['side-run-torso', 'side-arm-fwd', 'side-arm-back', 'side-leg', 'side-leg-kick'],
+          pose: (t, C = 0.5) => {
+            const p = (t / C) % 1, sw = Math.sin(TAU * p), air = Math.abs(Math.cos(TAU * p));
+            const y = -air * 16;
+            // legs: straight while reaching forward and pushing off; on the way back the drawn kicked-up leg takes over
+            const legAt = (phase, extra) => {
+              const s2 = Math.sin(TAU * p + phase), back = s2 < -0.45 && Math.cos(TAU * p + phase) > 0;
+              return back ? { p: 'side-leg-kick', y, ...extra } : legL(0.62 * s2, { y: y + Math.max(0, Math.cos(TAU * p + phase)) * -12, ...extra });
+            };
+            const front = sw >= 0;
+            return {
+              layers: [
+                armL(front ? 'side-arm-fwd' : 'side-arm-back', 0.15 * sw, { f: DIM, x: 10, y }),
+                legAt(Math.PI, { f: DIM, x: 6 }),
+                legAt(0, {}),
+                { p: 'side-run-torso', y, r: 0.02 * sw, ...HIP },
+                armL(front ? 'side-arm-back' : 'side-arm-fwd', -0.15 * sw, { y })
+              ], shadow: 1 - air * 0.12
+            };
+          }
+        },
+        'side-guard': {
+          view: 'side', label: 'GUARD', parts: ['side-guard-1', 'side-guard-2'],
+          pose: (t) => {
+            const p = (t / 0.9) % 1, bounce = wave(p * 2 % 1);
+            return { layers: swapCycle(['side-guard-1', 'side-guard-2'], p, 0.08, { y: -bounce * 5, sy: 1 - bounce * 0.006, ay: GROUND }), shadow: 1 };
+          }
+        },
+        'side-punch': {
+          view: 'side', label: 'PUNCH', parts: ['side-guard-2', 'side-punch-1', 'side-punch-2'],
+          // in the game `t` is seconds since the punch started; the archive loops it
+          pose: (t, loop) => {
+            const e = loop ? (t % 1.1) - 0.6 : t;
+            let layers;
+            if (e < 0) layers = [{ p: 'side-guard-2', y: -wave(((t % 1.1) / 0.6) % 1) * 4 }];
+            else if (e < 0.06) layers = swap({ p: 'side-guard-2' }, { p: 'side-punch-1', x: -6 }, e / 0.06);
+            else if (e < 0.13) layers = [{ p: 'side-punch-1', x: -10 }];
+            else if (e < 0.32) layers = swap({ p: 'side-punch-1', x: -10 }, { p: 'side-punch-2', x: -6 }, (e - 0.13) / 0.05);
+            else layers = swap({ p: 'side-punch-2', x: -6 }, { p: 'side-guard-2' }, (e - 0.32) / 0.12);
+            return { layers, shadow: 1 };
+          }
+        },
+        'side-hurt': {
+          view: 'side', label: 'HURT', parts: ['side-hurt'],
+          pose: (t) => ({ layers: [{ p: 'side-hurt', x: Math.sin(t * 60) * 3 * Math.max(0, 1 - (t % 1.2) * 2.5) + 6 }], shadow: 1 })
+        }
+      });
+    }
+    // alternate whole drawings in a loop with short dissolves
+    function swapCycle(frames, p, win, base) {
+      const n = frames.length, f = p * n, k2 = Math.floor(f), u = f - k2;
+      const L = (i) => ({ ...base, p: frames[(i + n) % n] });
+      if (u < win) return swap(L(k2 - 1), L(k2), 0.5 + u / (2 * win));
+      if (u > 1 - win) return swap(L(k2), L(k2 + 1), (u - (1 - win)) / (2 * win));
+      return [L(k2)];
+    }
+    Object.values(anims).forEach((a) => { a.view = a.view || 'front'; });
+
     const imgs = {};
     new Set(Object.values(anims).flatMap((a) => a.parts)).forEach((p) => {
       const i = new Image(); i.src = `assets/archive/${id}/${p}.png`; imgs[p] = i;
@@ -129,10 +229,12 @@ window.Rig = (() => {
         const im = imgs[L.p]; if (!im || !im.complete || !im.naturalWidth || (L.a ?? 1) <= 0.001) continue;
         ctx.save();
         ctx.globalAlpha *= L.a ?? 1;
+        if (L.f) ctx.filter = (ctx.filter && ctx.filter !== 'none' ? ctx.filter + ' ' : '') + L.f;
         ctx.translate(L.x || 0, L.y || 0);
         if (L.r) { ctx.translate(L.rx, L.ry); ctx.rotate(L.r); ctx.translate(-L.rx, -L.ry); }
         if (L.sy && L.sy !== 1) { ctx.translate(0, L.ay); ctx.scale(1, L.sy); ctx.translate(0, -L.ay); }
-        ctx.drawImage(im, 0, 0, W, H);
+        const pl = placeFor(cfg, L.p);
+        ctx.drawImage(im, pl.x, pl.y, pl.w, pl.h);
         ctx.restore();
       }
     }
