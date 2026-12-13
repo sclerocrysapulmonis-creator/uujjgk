@@ -73,6 +73,12 @@
   #smashbtn { position: fixed; right: 24px; bottom: 112px; height: 46px; padding: 0 18px; border-radius: 23px; background: rgba(120,20,16,0.92); border: 2px solid #F3D9A0; color: #F3D9A0; font-family: inherit; font-weight: 700; letter-spacing: 2px; font-size: 15px; display: none; z-index: 4; animation: smashPulse 0.8s ease-in-out infinite; }
   #smashbtn kbd { margin-left: 10px; padding: 1px 6px; border: 1px solid rgba(243,217,160,0.6); border-radius: 4px; font-size: 11px; letter-spacing: 0; }
   #smashbtn.on { display: block; }
+  /* emote: only for survivors who have one drawn */
+  #emotebtn { position: fixed; right: 24px; bottom: 166px; height: 40px; padding: 0 16px; border-radius: 20px; background: rgba(20,40,30,0.85); border: 2px solid #7BC47F; color: #CFEFD0; font-family: inherit; font-weight: 700; font-size: 16px; letter-spacing: 1px; display: none; z-index: 4; }
+  #emotebtn kbd { margin-left: 10px; padding: 1px 6px; border: 1px solid rgba(207,239,208,0.6); border-radius: 4px; font-size: 11px; }
+  #emotebtn.on { display: block; } #emotebtn.active { background: #2E5A3A; }
+  body.touch #emotebtn { right: 40px; bottom: 318px; width: 64px; height: 64px; padding: 0; border-radius: 50%; }
+  body.touch #emotebtn kbd { display: none; }
   body.touch #smashbtn { right: 250px; bottom: 38px; width: 96px; height: 96px; padding: 0; border-radius: 50%; font-size: 14px; letter-spacing: 1px; }
   body.touch #smashbtn kbd { display: none; }
   @keyframes smashPulse { 50% { box-shadow: 0 0 18px 4px rgba(243,217,160,0.45); } }
@@ -164,6 +170,7 @@
     #weaponbtn { right: 18px; bottom: 120px; width: 54px; height: 54px; font-size: 9px; }
     #healbtn { right: 108px; bottom: 90px; width: 56px; height: 56px; font-size: 11px; }
     body.touch #smashbtn { right: 14px; bottom: 186px; width: 70px; height: 70px; font-size: 11px; }
+    body.touch #emotebtn { right: 18px; bottom: 262px; width: 54px; height: 54px; font-size: 14px; }
     body.touch #pushbtn { right: 170px; bottom: 120px; width: 52px; height: 52px; font-size: 10px; }
     #respawn { bottom: auto; top: 44%; }
     #youdied { top: 34%; font-size: 34px; }
@@ -183,6 +190,7 @@
     body.touch #gait { bottom: 140px; }
     body.touch #healbtn { right: 250px; bottom: 124px; width: 56px; height: 56px; font-size: 11px; }
     body.touch #smashbtn { right: 250px; bottom: 116px; width: 72px; height: 72px; font-size: 12px; }
+    body.touch #emotebtn { right: 106px; bottom: 190px; width: 50px; height: 50px; font-size: 13px; }
     body.touch #pushbtn { right: 314px; bottom: 124px; width: 52px; height: 52px; font-size: 10px; }
     body.touch #gait button { width: 64px; height: 42px; }
     #moodles { top: 158px; }
@@ -215,7 +223,7 @@
   </div>
 </section>
 <div class="panel" id="online" aria-live="polite"></div>
-<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search / sleep · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal · <kbd>V</kbd> push (Jerome) · <kbd>B</kbd> smash (Mia)</div>
+<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search / sleep · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal · <kbd>V</kbd> push (Jerome) · <kbd>B</kbd> smash (Mia) · <kbd>M</kbd> emote</div>
 <div class="panel" id="net">Connecting…</div>
 <div id="reconnect" role="status" hidden>RECONNECTING… your survivor is safe</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
@@ -227,6 +235,7 @@
 <button id="punchbtn">PUNCH</button>
 <button id="healbtn">HEAL</button>
 <button id="pushbtn" aria-label="Push">PUSH</button>
+<button id="emotebtn" aria-label="Emote: 67">67<kbd>M</kbd></button>
 <button id="smashbtn" aria-label="Smash the zombie on the floor">SMASH<kbd>B</kbd></button>
 <button id="weaponbtn" aria-label="Draw or put away weapon">WEAPON</button>
 <div id="moodles" aria-live="polite"></div>
@@ -523,8 +532,9 @@
     const batStance = armed && !swinging && !lying && sinceAtk < atkLen + 1.2 && !a.motion && !a.act && has('bat-ready');
     const smashing = a.act === 'smash' && has('side-smash');
     const knocked = a.act === 'knocked' && has('knocked');
-    const back = !swinging && !batStance && !smashing && !knocked && has('back-idle') && a.dir === 'up' && !lying && !['punch', 'push', 'pushed'].includes(a.act);
-    const side = smashing || (!back && !swinging && !batStance && !knocked && has('side-idle') && !lying && (a.dir !== 'down' || a.act === 'push' || a.act === 'pushed'));
+    const emote = a.act === 'emote' && EMOTES[a.char] && has(EMOTES[a.char]) && !a.motion;
+    const back = !swinging && !batStance && !smashing && !knocked && !emote && has('back-idle') && a.dir === 'up' && !lying && !['punch', 'push', 'pushed'].includes(a.act);
+    const side = smashing || (!back && !swinging && !batStance && !knocked && !emote && has('side-idle') && !lying && (a.dir !== 'down' || a.act === 'push' || a.act === 'pushed'));
     let key = 'idle', clock = tt, C;
     if (back) {
       const bb = armed && has('back-bat-idle') ? 'back-bat-' : 'back-';      // carrying the bat
@@ -548,7 +558,8 @@
     } else if (!lying) {
       const heldId = isMe ? (me.held && me.held.id) : a.held;
       const hold = !heldId ? null : ITEMS[heldId] && ITEMS[heldId].med ? 'hold-medkit' : ITEMS[heldId] && ITEMS[heldId].water && !ITEMS[heldId].food ? 'hold-water' : ITEMS[heldId] && ITEMS[heldId].food ? 'hold-choc' : null;
-      if (knocked) { key = 'knocked'; clock = since; }
+      if (emote) key = EMOTES[a.char];
+      else if (knocked) { key = 'knocked'; clock = since; }
       else if (swinging) { key = atk; clock = sinceAtk * atkSpeed; }        // front attack
       else if (batStance) key = 'bat-ready';
       else if ((a.act === 'eat' || a.act === 'drink') && has(a.act) && !a.motion) { key = a.act; clock = since; }
@@ -825,6 +836,7 @@
     if (k === 'h') heal();
     if (k === 'v') push();
     if (k === 'b') smash();
+    if (k === 'm') toggleEmote();
     if (k === 'escape') { if (openBox) closeLoot(); else holdSlot(-1); }
     if (/^[0-9]$/.test(k)) holdSlot(k === '0' ? 9 : +k - 1);
     if (k === 'u') useHeld();
@@ -868,6 +880,7 @@
   $('punchbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); punchHeld = true; if (me) attack(); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => $('punchbtn').addEventListener(ev, () => { punchHeld = false; }));
   $('smashbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) smash(); });
+  $('emotebtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) toggleEmote(); });
   $('healbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) heal(); });
   $('pushbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) push(); });
   $('weaponbtn').addEventListener('click', () => toggleWeapon());
@@ -909,10 +922,11 @@
 
   function update(dt) {
     const now = performance.now() / 1000;
-    if (['punch', 'hit', 'knocked', 'push', 'pushed', 'eat', 'drink', 'smash'].includes(me.act) && now > me.actUntil) { me.act = ''; send(true); }
+    if (['punch', 'hit', 'knocked', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote'].includes(me.act) && now > me.actUntil) { me.act = ''; send(true); }
     updateSmash(now); updateSmashBtn();
     if ((punchHeld || keys.has(' ') || keys.has('f')) && !me.act && now >= me.nextPunch && !me.sleeping && !(openBox)) attack();
-    if ((me.act === 'eat' || me.act === 'drink') && me.motion) { me.act = ''; send(true); }   // walking off ends the snack
+    if ((me.act === 'eat' || me.act === 'drink' || me.act === 'emote') && me.motion) { me.act = ''; send(true); }   // walking off ends the snack / emote
+    if (!!$('emotebtn').classList.contains('active') !== (me.act === 'emote')) $('emotebtn').classList.toggle('active', me.act === 'emote');
     if (me.kb) { // knockback slide after being hit
       const sx = me.x + me.kb * dt;
       if (!blocked(sx, me.y)) me.x = sx;
@@ -923,9 +937,9 @@
       if (!blocked(me.x, sy)) me.y = sy;
       me.kby *= Math.pow(0.002, dt); if (Math.abs(me.kby) < 5) me.kby = 0;
     }
-    others.forEach((o) => { if (['punch', 'hit', 'knocked', 'push', 'pushed', 'eat', 'drink', 'smash'].includes(o.act) && now > o.actUntil) o.act = ''; });
+    others.forEach((o) => { if (['punch', 'hit', 'knocked', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote'].includes(o.act) && now > o.actUntil) o.act = ''; });
     let ix = 0, iy = 0;
-    const frozen = (me.act !== '' && me.act !== 'eat' && me.act !== 'drink') || me.sleeping;   // eating doesn't stop you walking
+    const frozen = (me.act !== '' && me.act !== 'eat' && me.act !== 'drink' && me.act !== 'emote') || me.sleeping;   // eating doesn't stop you walking
     if (keys.has('a') || keys.has('arrowleft')) ix -= 1;
     if (keys.has('d') || keys.has('arrowright')) ix += 1;
     if (keys.has('w') || keys.has('arrowup')) iy -= 1;
@@ -1061,8 +1075,8 @@
                        hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null, tired: !!meta.ex, sleeping: !!meta.sp, mind: meta.sn || 0, bat: !!meta.wb });
     const now = performance.now() / 1000;
     if (meta.a === 'dead') { if (o.act !== 'dead') playDeath(volAt(o.x, o.y)); o.act = 'dead'; }
-    else if (meta.ai && meta.ai !== prevAi && ['punch', 'hit', 'knocked', 'push', 'pushed', 'smash', 'eat', 'drink'].includes(meta.a)) {
-      o.act = meta.a; o.actUntil = now + ({ punch: 0.3, hit: 0.35, push: 0.45, pushed: 0.55, eat: 1.9, drink: 1.9, smash: 3.0, knocked: 0.7 })[meta.a];
+    else if (meta.ai && meta.ai !== prevAi && ['punch', 'hit', 'knocked', 'push', 'pushed', 'smash', 'eat', 'drink', 'emote'].includes(meta.a)) {
+      o.act = meta.a; o.actUntil = now + ({ punch: 0.3, hit: 0.35, push: 0.45, pushed: 0.55, eat: 1.9, drink: 1.9, smash: 3.0, knocked: 0.7, emote: 8 })[meta.a];
       const iJustHitThem = landedOn.get(pr.userId) && now - landedOn.get(pr.userId) < 1;
       if ((meta.a === 'hit' || meta.a === 'knocked') && prevAi !== undefined && !iJustHitThem) playPunch(volAt(o.x, o.y));
     } else if (!meta.a && o.act === 'dead') o.act = '';
@@ -1687,6 +1701,14 @@
     zombies.forEach((z) => { if (z.act !== 'down') return; const d = Math.hypot(z.x - me.x, (z.y - me.y) * 1.4); if (d < bd) { best = z; bd = d; } });
     return best;
   }
+  const EMOTES = { oliver: 'emote-67' };
+  const EMOTE_LEN = 8;
+  function toggleEmote() {
+    if (!EMOTES[me.char] || me.act === 'dead' || me.sleeping) return;
+    if (me.act === 'emote') { me.act = ''; send(true); }
+    else if (!me.act) { startAct('emote', EMOTE_LEN); send(true); }
+    $('emotebtn').classList.toggle('active', me.act === 'emote');
+  }
   const canSmash = () => me && WEAPON === WEAPON_ITEMS.bat && me.rig && me.rig.anims['side-smash'] && !me.act && !me.sleeping;
   function smash() {
     if (!canSmash() || performance.now() / 1000 < me.nextPunch) return;
@@ -2099,6 +2121,7 @@
     if (matchMedia('(max-width: 760px), (max-height: 500px)').matches) $('online').classList.add('collapsed');
     document.body.classList.toggle('medic', me.canHeal);
     $('punchbtn').textContent = WEAPON.verb;
+    $('emotebtn').classList.toggle('on', !!EMOTES[charId]);
     try { roomRow = await findRoom(code); } catch (e) {}
     applyFriendlyFire(roomRow && roomRow.friendlyFire);
     applyZombies(!(roomRow && roomRow.noZombies));

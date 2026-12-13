@@ -177,6 +177,14 @@ window.Rig = (() => {
     }
     else if (cfg.kind === 'oliver') anims = {
       ...standing,
+      // emote "67": palms up, weighing one hand against the other, bobbing along
+      'emote-67': {
+        label: 'EMOTE 67', parts: ['emote-67-1', 'emote-67-2'],
+        pose: (t) => {
+          const p = (t / 0.5) % 1, k = p < 0.5 ? 0 : 1, b = Math.sin(Math.PI * ((p * 2) % 1));
+          return { layers: [{ p: k ? 'emote-67-2' : 'emote-67-1', y: -b * 7, sy: 1 - b * 0.008, ay: GROUND }], shadow: 1 - b * 0.04 };
+        }
+      },
       walk: {
         label: 'WALK', parts: ['walk-1', 'walk-2', 'leg-l', 'leg-r'],
         pose: (t, C = 1.0) => {
