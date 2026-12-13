@@ -156,6 +156,7 @@
   <nav aria-label="Main menu">
     <ul class="menu" id="menu">
       <li><button data-action="play" class="active"><span>Play</span></button></li>
+      <li><button data-action="archive"><span>Archive</span></button></li>
       <li><button data-action="settings"><span>Settings</span></button></li>
       <li><button data-action="exit"><span>Exit</span></button></li>
     </ul>
@@ -224,6 +225,7 @@
   // Hook these up to your game.
   const actions = {
     play: () => { location.href = 'login.html'; },
+    archive: () => { location.href = 'archive.html'; },
     settings: () => openOverlay('settings'),
     exit: () => openOverlay('exit')
   };

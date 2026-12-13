@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Character Archive — UUJJGK</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/herr-von-muellerhoff/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/600.css">
+<script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
+<script src="game.js"></script>
+<style>
+  :root { --red: #C8101A; --paper: #EDE6D8; --ink: #0A0A0B; --muted: #8E887C; --line: #2A2A2E; --bebas: "Bebas Neue", Impact, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--ink); color: var(--paper); font-family: Inter, system-ui, sans-serif; }
+  button { font-family: inherit; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+  header { display: flex; align-items: center; gap: 18px; padding: 14px 24px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .back { background: none; border: 1px solid #3A3A3F; color: var(--muted); height: 34px; padding: 0 12px; font-size: 12px; font-weight: 600; letter-spacing: 1px; }
+  .back:hover { color: var(--paper); border-color: var(--paper); }
+  .ttl { font-family: var(--bebas); font-size: 26px; letter-spacing: 4px; margin-right: auto; padding-top: 3px; }
+  .ttl b { color: var(--red); font-weight: 400; }
+
+  /* character name tabs */
+  nav.tabs { display: flex; gap: 2px; padding: 0 24px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tab { background: none; border: none; color: var(--muted); font-family: var(--bebas); font-size: 26px; letter-spacing: 3px; padding: 14px 18px 8px; position: relative; white-space: nowrap; }
+  .tab .no { font-size: 13px; letter-spacing: 1px; margin-right: 6px; vertical-align: 6px; }
+  .tab:hover { color: var(--paper); }
+  .tab[aria-selected="true"] { color: var(--paper); }
+  .tab[aria-selected="true"]::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 0; height: 4px; background: var(--red); }
+  .tab .soon { font-family: Inter, sans-serif; font-size: 9px; letter-spacing: 1px; font-weight: 600; color: #5C5852; margin-left: 6px; vertical-align: 8px; }
+
+  main > * { min-width: 0; }
+  main { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1.05fr); gap: 0; min-height: calc(100vh - 130px); }
+
+  /* stage */
+  .stage { position: sticky; top: 0; align-self: start; height: calc(100vh - 118px); background: radial-gradient(ellipse at 50% 85%, #F4EFE4 0%, #DCD3C2 55%, #B9AE99 100%); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 18px 18px 22px; overflow: hidden; min-height: 560px; }
+  .stage::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.025) 0 1px, transparent 1px 4px); pointer-events: none; }
+  .bigname { position: absolute; top: 4px; left: 18px; font-family: "Herr Von Muellerhoff", cursive; font-size: 120px; color: var(--red); opacity: 0.9; line-height: 1; pointer-events: none; transform: rotate(-6deg); }
+  .model { position: relative; height: min(62vh, 560px); aspect-ratio: 300 / 700; margin-bottom: 18px; }
+  .model img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; will-change: transform; }
+  .model .shadow { position: absolute; left: 18%; right: 18%; bottom: 1%; height: 5%; border-radius: 50%; background: rgba(0,0,0,0.28); filter: blur(4px); transition: transform 0.12s; }
+  .model .sketch { filter: none; }
+  .nomodel { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; }
+  .nomodel img { position: static; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+
+  .controls { position: relative; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; z-index: 1; }
+  .anim { height: 38px; padding: 2px 14px 0; background: rgba(10,10,11,0.88); color: var(--paper); border: 1px solid #3A3A3F; font-family: var(--bebas); font-size: 19px; letter-spacing: 2px; }
+  .anim:hover { border-color: var(--paper); }
+  .anim[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
+  .row2 { position: relative; display: flex; gap: 6px; align-items: center; margin-top: 8px; z-index: 1; font-size: 11px; font-weight: 600; letter-spacing: 1px; color: #3E3A33; }
+  .row2 button { height: 28px; padding: 0 10px; background: transparent; border: 1px solid #6E665A; color: #2A2723; font-size: 11px; font-weight: 600; letter-spacing: 1px; }
+  .row2 button[aria-pressed="true"] { background: #2A2723; color: var(--paper); }
+
+  /* info */
+  .info { padding: 26px 30px 40px; display: flex; flex-direction: column; gap: 22px; border-left: 1px solid var(--line); }
+  .head .role { font-family: var(--bebas); font-size: 18px; letter-spacing: 3px; color: var(--red); }
+  .head h1 { margin: 0; font-family: var(--bebas); font-weight: 400; font-size: 64px; letter-spacing: 4px; line-height: 0.95; }
+  .facts { display: flex; gap: 22px; margin-top: 8px; flex-wrap: wrap; }
+  .fact span { display: block; font-size: 10px; letter-spacing: 2px; color: var(--muted); font-weight: 600; }
+  .fact b { font-family: var(--bebas); font-weight: 400; font-size: 22px; letter-spacing: 2px; }
+  .bio { margin: 0; color: #CFC8BA; line-height: 1.6; font-size: 14px; max-width: 60ch; }
+  .label { font-size: 11px; letter-spacing: 2px; color: var(--muted); font-weight: 600; margin-bottom: 10px; }
+  .stats { display: grid; grid-template-columns: 44px 1fr 24px; gap: 7px 10px; align-items: center; max-width: 440px; }
+  .stats .k { font-family: var(--bebas); font-size: 17px; letter-spacing: 2px; padding-top: 2px; }
+  .stats .t { height: 8px; background: #1C1C1F; display: flex; gap: 2px; }
+  .stats .t i { flex: 1; background: #26262A; }
+  .stats .t i.on { background: var(--paper); }
+  .stats .t i.on.hi { background: var(--red); }
+  .stats .v { font-family: var(--bebas); font-size: 18px; text-align: right; padding-top: 2px; }
+  .pros { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pro { border: 1px solid var(--line); padding: 12px 14px; font-size: 13px; line-height: 1.5; color: #CFC8BA; }
+  .pro .label { margin-bottom: 4px; }
+  .pro.good .label { color: #7BC47F; } .pro.bad .label { color: #E57373; }
+  .ability { border-left: 3px solid var(--red); padding: 4px 0 4px 14px; }
+  .ability b { font-family: var(--bebas); font-weight: 400; font-size: 22px; letter-spacing: 2px; display: block; }
+  .ability span { font-size: 13px; color: #CFC8BA; }
+
+  .strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+  .face { flex: 0 0 auto; width: 92px; background: #1A1A1D; border: 1px solid var(--line); padding: 0; color: var(--muted); text-align: center; }
+  .face img { display: block; width: 100%; aspect-ratio: 368 / 460; object-fit: cover; background: #B3123A; }
+  .face span { display: block; font-size: 10px; letter-spacing: 1px; font-weight: 600; padding: 5px 2px; text-transform: uppercase; }
+  .frame { flex: 0 0 auto; width: 70px; height: 140px; background: #E6DFD1; border: 2px solid transparent; padding: 2px; }
+  .frame img { width: 100%; height: 100%; object-fit: contain; }
+  .frame.on { border-color: var(--red); }
+  .empty { color: #5C5852; font-size: 13px; }
+
+  @media (max-width: 820px) {
+    header { padding: 10px 14px; } .ttl { font-size: 20px; letter-spacing: 2px; }
+    .controls .anim { font-size: 16px; padding: 2px 10px 0; height: 34px; } nav.tabs { padding: 0 8px; }
+    .tab { font-size: 21px; padding: 12px 10px 6px; }
+    main { grid-template-columns: 1fr; }
+    .stage { position: relative; height: auto; min-height: 0; padding-top: 70px; }
+    .bigname { font-size: 84px; }
+    .model { height: 56vh; }
+    .info { border-left: none; border-top: 1px solid var(--line); padding: 22px 16px 40px; }
+    .head h1 { font-size: 48px; }
+    .pros { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { .model img { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <button class="back" onclick="location.href='index.html'">← MENU</button>
+  <div class="ttl">UUJJGK <b>·</b> CHARACTER ARCHIVE</div>
+</header>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Characters"></nav>
+<main>
+  <section class="stage" aria-label="Model preview">
+    <div class="bigname" id="bigname"></div>
+    <div class="model" id="model"></div>
+    <div class="controls" id="controls" role="group" aria-label="Animation"></div>
+    <div class="row2" id="row2"></div>
+  </section>
+  <section class="info" id="info"></section>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const mk = (tag, attrs, ...kids) => {
+    const n = document.createElement(tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => { if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v); });
+    kids.flat().forEach((c) => c != null && n.append(c));
+    return n;
+  };
+
+  // ---- animation data. Frames are drawn per character in assets/archive/<id>/.
+  // Each step: [frame, ms, lift] — lift moves the body up a little (passing pose of a walk).
+  const ARCHIVE = {
+    adrian: {
+      frames: ['idle', 'blink-half', 'blink', 'walk-1', 'walk-2', 'sprint-1', 'sprint-2', 'sprint-hard-1', 'sprint-hard-2'],
+      anims: {
+        idle:   { label: 'IDLE', steps: [['idle', 0, 0]] },
+        walk:   { label: 'WALK', steps: [['walk-1', 190, 0], ['idle', 150, 1.2], ['walk-2', 190, 0], ['idle', 150, 1.2]] },
+        sprint: { label: 'SPRINT', steps: [['sprint-1', 150, 0], ['sprint-2', 150, 0.8]] },
+        hard:   { label: 'SPRINT HARDER', steps: [['sprint-hard-1', 200, 0], ['sprint-hard-2', 200, 0.8]] }
+      },
+      faces: [['normal', 'Normal'], ['tired-1', 'Tired'], ['tired-2', 'Exhausted'], ['injured', 'Injured'], ['bloodied', 'Bloodied'], ['kill-injured', 'Critical'], ['sick', 'Sick'], ['sick-injured', 'Sick + hurt'], ['sleep', 'Asleep']]
+    },
+    oliver: { faces: [['panic', 'Normal'], ['panic-2', 'Injured'], ['panic-blood', 'Critical'], ['tired-2', 'Tired'], ['tired-1', 'Tired + hurt'], ['sleep', 'Asleep']] },
+    jerome: { faces: [['normal', 'Normal'], ['panic-tired', 'Tired'], ['bloody', 'Injured'], ['bloody-2', 'Critical'], ['sleep', 'Asleep']] }
+  };
+  const STATS = ['HP', 'STR', 'SPD', 'STL', 'STA', 'SRV'];
+
+  let cur = null, anim = 'walk', speed = 1, playing = true, step = 0, nextAt = 0, blinkAt = 0, blinkSeq = null, img = null, shadow = null, frameEls = {};
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function frameUrl(id, f) { return `assets/archive/${id}/${f}.png`; }
+
+  function buildTabs() {
+    $('tabs').replaceChildren(...CHARACTERS.map((c) => mk('button', {
+      class: 'tab', role: 'tab', id: 'tab-' + c.id, 'aria-selected': 'false', onclick: () => show(c.id)
+    }, mk('span', { class: 'no' }, c.no), c.name.toUpperCase(), ARCHIVE[c.id] && ARCHIVE[c.id].anims ? '' : mk('span', { class: 'soon' }, 'MODEL SOON'))));
+    $('tabs').addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const i = CHARACTERS.findIndex((c) => c.id === cur);
+      const n = CHARACTERS[(i + (e.key === 'ArrowRight' ? 1 : -1) + CHARACTERS.length) % CHARACTERS.length];
+      show(n.id); $('tab-' + n.id).focus();
+    });
+  }
+
+  function show(id) {
+    cur = id;
+    const c = CHARACTERS.find((x) => x.id === id), a = ARCHIVE[id] || {};
+    CHARACTERS.forEach((x) => $('tab-' + x.id).setAttribute('aria-selected', String(x.id === id)));
+    history.replaceState(null, '', '#' + id);
+    $('bigname').textContent = c.name;
+    document.title = c.name + ' · Character Archive — UUJJGK';
+
+    // stage
+    if (a.anims) {
+      a.frames.forEach((f) => { const i = new Image(); i.src = frameUrl(id, f); });
+      img = mk('img', { src: frameUrl(id, 'idle'), alt: c.name + ' model, front view' });
+      shadow = mk('div', { class: 'shadow' });
+      $('model').replaceChildren(shadow, img);
+      $('controls').replaceChildren(...Object.entries(a.anims).map(([k, v]) => mk('button', { class: 'anim', 'data-k': k, 'aria-pressed': String(k === anim), onclick: () => setAnim(k) }, v.label)));
+      $('row2').replaceChildren(
+        mk('span', null, 'SPEED'),
+        ...[0.5, 1, 2].map((s) => mk('button', { 'aria-pressed': String(s === speed), 'data-s': s, onclick: () => setSpeed(s) }, s + '×')),
+        mk('button', { id: 'pp', 'aria-pressed': 'false', onclick: togglePlay }, playing ? 'PAUSE' : 'PLAY'));
+      if (!a.anims[anim]) anim = 'idle';
+      setAnim(anim);
+    } else {
+      img = null;
+      $('model').replaceChildren(mk('div', { class: 'nomodel' }, mk('img', { src: c.chibi, alt: c.name + ' sketch' })));
+      $('controls').replaceChildren(mk('span', { class: 'anim', style: 'opacity:.6;cursor:default' }, 'COLOR MODEL NOT DRAWN YET'));
+      $('row2').replaceChildren();
+    }
+
+    // info
+    const max = Math.max(...c.vals);
+    const faces = a.faces ? mk('div', { class: 'strip' }, ...a.faces.map(([f, label]) => mk('figure', { class: 'face', style: 'margin:0' },
+      mk('img', { src: `assets/portraits/${id}/${f}.png`, alt: c.name + ' · ' + label, loading: 'lazy' }), mk('span', null, label))))
+      : mk('div', { class: 'empty' }, 'No expressions drawn yet.');
+    const frames = a.anims ? mk('div', { class: 'strip', id: 'frames' }) : mk('div', { class: 'empty' }, 'No animation frames yet.');
+    $('info').replaceChildren(
+      mk('div', { class: 'head' },
+        mk('div', { class: 'role' }, c.no + ' · ' + c.role),
+        mk('h1', null, c.name.toUpperCase()),
+        mk('div', { class: 'facts' },
+          mk('div', { class: 'fact' }, mk('span', null, 'AGE'), mk('b', null, String(c.age))),
+          mk('div', { class: 'fact' }, mk('span', null, 'JOB'), mk('b', null, c.role)),
+          mk('div', { class: 'fact' }, mk('span', null, 'ORIGIN'), mk('b', null, c.origin)))),
+      mk('p', { class: 'bio' }, c.bio),
+      mk('div', { class: 'ability' }, mk('b', null, c.ability), mk('span', null, c.abilityText)),
+      mk('div', null, mk('div', { class: 'label' }, 'STATS'),
+        mk('div', { class: 'stats' }, ...STATS.flatMap((s, i) => [
+          mk('div', { class: 'k' }, s),
+          mk('div', { class: 't', role: 'img', 'aria-label': `${s} ${c.vals[i]} of 10` }, ...Array.from({ length: 10 }, (_, j) => mk('i', { class: j < c.vals[i] ? (c.vals[i] === max ? 'on hi' : 'on') : '' }))),
+          mk('div', { class: 'v' }, String(c.vals[i]))]))),
+      mk('div', { class: 'pros' },
+        mk('div', { class: 'pro good' }, mk('div', { class: 'label' }, 'STRENGTH'), c.strength),
+        mk('div', { class: 'pro bad' }, mk('div', { class: 'label' }, 'WEAKNESS'), c.weakness)),
+      mk('div', null, mk('div', { class: 'label' }, 'EXPRESSIONS'), faces),
+      mk('div', null, mk('div', { class: 'label', id: 'frameslabel' }, 'ANIMATION FRAMES'), frames));
+    if (a.anims) renderFrames();
+  }
+
+  function renderFrames() {
+    const a = ARCHIVE[cur], st = a.anims[anim].steps;
+    const uniq = [...new Set(st.map((s) => s[0]))];
+    frameEls = {};
+    $('frames').replaceChildren(...uniq.map((f) => (frameEls[f] = mk('button', { class: 'frame', title: f, 'aria-label': 'Show frame ' + f, onclick: () => { if (playing) togglePlay(); setFrame(f, 0); } },
+      mk('img', { src: frameUrl(cur, f), alt: '' })))));
+    $('frameslabel').textContent = 'ANIMATION FRAMES · ' + a.anims[anim].label;
+  }
+
+  function setAnim(k) {
+    anim = k; step = 0; nextAt = 0;
+    document.querySelectorAll('.anim[data-k]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    if ($('frames')) renderFrames();
+    if (!playing) setFrame(ARCHIVE[cur].anims[k].steps[0][0], 0);
+  }
+  function setSpeed(s) { speed = s; document.querySelectorAll('[data-s]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.s === s))); }
+  function togglePlay() { playing = !playing; const b = $('pp'); if (b) { b.textContent = playing ? 'PAUSE' : 'PLAY'; b.setAttribute('aria-pressed', String(!playing)); } nextAt = 0; }
+
+  function setFrame(f, lift) {
+    if (!img) return;
+    const u = frameUrl(cur, f);
+    if (!img.src.endsWith(u)) img.src = u;
+    img.style.transform = `translateY(${-lift}%)`;
+    shadow.style.transform = `scaleX(${1 - lift * 0.06})`;
+    Object.entries(frameEls).forEach(([k, el]) => el.classList.toggle('on', k === f));
+  }
+
+  function tick(t) {
+    requestAnimationFrame(tick);
+    const a = ARCHIVE[cur];
+    if (!a || !a.anims || !playing) return;
+    const st = a.anims[anim].steps;
+    if (anim === 'idle') {
+      // blink every few seconds: half-closed, closed, half-closed
+      if (!blinkAt) blinkAt = t + 1200;
+      if (!blinkSeq && t > blinkAt && !reduce) blinkSeq = { t0: t };
+      let f = 'idle';
+      if (blinkSeq) {
+        const e = (t - blinkSeq.t0) * speed;
+        f = e < 60 ? 'blink-half' : e < 150 ? 'blink' : e < 210 ? 'blink-half' : 'idle';
+        if (e >= 210) { blinkSeq = null; blinkAt = t + (2200 + Math.random() * 2600) / speed; }
+      }
+      setFrame(f, 0);
+      return;
+    }
+    if (t >= nextAt) {
+      const [f, ms, lift] = st[step % st.length];
+      setFrame(f, reduce ? 0 : lift);
+      nextAt = t + ms / speed;
+      step++;
+    }
+  }
+
+  buildTabs();
+  const start = (location.hash || '').slice(1);
+  show(CHARACTERS.some((c) => c.id === start) ? start : 'adrian');
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
