@@ -43,13 +43,33 @@ const CHARACTERS = [
     ability: 'ROOFTOP GARDEN', abilityText: 'Grows food on the hotel roof and crafts remedies from plants.',
     bio: 'Her grandfather treated her to a night in a grand city hotel, her first ever. She still cannot work the key card or the lift, but when everything went wrong, she was the one who stepped forward.',
     strength: 'Hardy: big stamina, second only to Adrian.',
-    weakness: 'New to the city: slow with locks and tech.' }
+    weakness: 'New to the city: slow with locks and tech.' },
+  // soon: no drawings yet, so not shown or playable anywhere until the art arrives (then delete `soon`)
+  { id: 'christopher', no: '06', name: 'Christopher', role: 'PRIEST', age: 52, origin: 'IRISH', soon: true, lock: 'story',
+    vals: [9, 10, 9, 4, 8, 7],
+    ability: 'OLD TRADE', abilityText: 'Fights with bare hands: every punch lands for 30 or more, and each kill steadies him instead of shaking him.',
+    bio: 'A parish priest in a pressed collar. Before the collar he sold his gun to whoever paid, in wars nobody here has heard of, and it left scars over most of his body. He is fifty-two and still stronger than men half his age. He prays for the dead, and he enjoys making them that way a little too much.',
+    strength: 'Brutal punches (30+ damage), runs fast and shrugs off hits despite his scars. Killing calms him.',
+    weakness: 'Big and heavy-footed: the worst at sneaking.' },
+  { id: 'kate', no: '07', name: 'Kate', role: 'POLICE OFFICER', age: 31, origin: 'CANADIAN', soon: true,
+    vals: [7, 6, 7, 8, 7, 8],
+    ability: 'BUILDING PLANS', abilityText: 'Her map shows every floor of the hotel, all 20, from wherever she stands.',
+    bio: 'An officer who was off duty for the weekend. She studied the hotel floor plans on the first night out of habit, and she still remembers every route.',
+    strength: 'Sees all 20 floors on her map; quiet on her feet; carries a baton.',
+    weakness: 'Not a heavy hitter.' }
 ];
 CHARACTERS.forEach((c) => { c.full = `assets/full-${c.id}.png`; c.chibi = `assets/chibi-${c.id}.png`; });
 // colored chibi drawn so far (shown beside the portrait on the select screen)
 ['adrian', 'jerome', 'oliver', 'mina', 'sofia'].forEach((id) => { CHARACTERS.find((c) => c.id === id).chibiColor = `assets/chibi-${id}-color.png`; });
 // select screen: the big picture on the torn paper. `seated` = a separate seated drawing, shown with the chibi beside it;
 // without one, the standing model is shown on its own. h = height on the 720-tall screen.
+// survivors that can be shown (they have drawings)
+const ROSTER = CHARACTERS.filter((c) => !c.soon);
+// Christopher unlocks after finishing the story; the admin can always play him.
+const ADMIN_IDS = ['6b1d25a10564186dacd2'];          // Saynis AI
+function isAdmin(user) { return !!user && ADMIN_IDS.includes(user.$id); }
+function storyCleared(user) { return !!(user && user.prefs && user.prefs.storyCleared); }
+function canPlay(c, user) { return !!c && !c.soon && (c.lock !== 'story' || isAdmin(user) || storyCleared(user)); }
 const SELECT_ART = { adrian: { seated: true, h: 560 }, jerome: { seated: true, h: 560 }, sofia: { seated: true, h: 540 }, oliver: { seated: true, h: 560 }, mina: { seated: true, h: 560 } };
 CHARACTERS.forEach((c) => { c.select = { src: `assets/select/${c.id}.png`, ...SELECT_ART[c.id] }; });
 
@@ -84,7 +104,17 @@ const CHARACTERS_TH = {
     abilityText: 'ปลูกอาหารบนดาดฟ้าโรงแรม และทำยาจากพืช',
     bio: 'คุณปู่พาเธอมาพักโรงแรมหรูในเมืองเป็นครั้งแรกในชีวิต เธอยังใช้คีย์การ์ดกับลิฟต์ไม่ค่อยเป็น แต่เมื่อทุกอย่างเลวร้ายลง เธอคือคนที่ก้าวออกไปข้างหน้า',
     strength: 'อึด: Stamina เยอะ เป็นรองแค่ Adrian',
-    weakness: 'ไม่คุ้นกับเมืองใหญ่: ช้าเรื่องกุญแจและเทคโนโลยี' }
+    weakness: 'ไม่คุ้นกับเมืองใหญ่: ช้าเรื่องกุญแจและเทคโนโลยี' },
+  christopher: { role: 'บาทหลวง', origin: 'ไอร์แลนด์', ability: 'งานเก่า',
+    abilityText: 'สู้ด้วยมือเปล่า หมัดธรรมดาแรง 30 ขึ้นไป และทุกครั้งที่ฆ่า เขากลับใจนิ่งขึ้นแทนที่จะขวัญเสีย',
+    bio: 'บาทหลวงประจำโบสถ์ในชุดคอปกขาวเรียบกริบ ก่อนจะสวมคอปกนั้น เขาเคยเป็นทหารรับจ้างที่ขายฝีมือให้ใครก็ได้ที่จ่ายเงิน ในสงครามที่ไม่มีใครที่นี่เคยได้ยินชื่อ และมันทิ้งแผลไว้ทั่วร่างของเขา อายุห้าสิบสองแต่ยังแรงเยอะกว่าคนวัยครึ่งหนึ่งของเขา เขาสวดให้คนตาย และสนุกกับการทำให้พวกมันตายมากไปหน่อย',
+    strength: 'หมัดหนัก (30+ ดาเมจ) วิ่งเร็ว ร่างกายแข็งแรงแม้มีแผลทั่วตัว ยิ่งฆ่ายิ่งใจนิ่ง',
+    weakness: 'ตัวใหญ่ เท้าหนัก: ย่องเงียบได้แย่ที่สุด' },
+  kate: { role: 'ตำรวจ', origin: 'แคนาดา', ability: 'แปลนอาคาร',
+    abilityText: 'แผนที่ของเธอดูได้ทุกชั้นของโรงแรม ครบทั้ง 20 ชั้น ไม่ว่าจะยืนอยู่ตรงไหน',
+    bio: 'ตำรวจหญิงที่ลาพักสุดสัปดาห์ คืนแรกเธอนั่งดูแปลนโรงแรมตามความเคยชิน และยังจำได้ทุกเส้นทาง',
+    strength: 'ดูแผนที่ได้ทั้ง 20 ชั้น ฝีเท้าเงียบ พกกระบองตำรวจ',
+    weakness: 'ตีไม่แรงนัก' }
 };
 // the survivor's text in the chosen language
 function localize(c) { return c && getLang() === 'th' ? { ...c, ...CHARACTERS_TH[c.id] } : c; }

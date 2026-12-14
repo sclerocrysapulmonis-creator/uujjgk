@@ -169,13 +169,13 @@
   let canvas = null, ctx = null;
 
   function buildTabs() {
-    $('tabs').replaceChildren(...CHARACTERS.map((c) => mk('button', {
+    $('tabs').replaceChildren(...ROSTER.map((c) => mk('button', {
       class: 'tab', role: 'tab', id: 'tab-' + c.id, 'aria-selected': 'false', onclick: () => show(c.id)
     }, mk('span', { class: 'no' }, c.no), c.name.toUpperCase(), ARCHIVE[c.id] && ARCHIVE[c.id].rig ? '' : mk('span', { class: 'soon' }, 'MODEL SOON'))));
     $('tabs').addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const i = CHARACTERS.findIndex((c) => c.id === cur);
-      const n = CHARACTERS[(i + (e.key === 'ArrowRight' ? 1 : -1) + CHARACTERS.length) % CHARACTERS.length];
+      const i = ROSTER.findIndex((c) => c.id === cur);
+      const n = ROSTER[(i + (e.key === 'ArrowRight' ? 1 : -1) + ROSTER.length) % ROSTER.length];
       show(n.id); $('tab-' + n.id).focus();
     });
   }
@@ -188,7 +188,7 @@
     const th = getLang() === 'th';
     const L = th ? { age: 'อายุ', job: 'อาชีพ', origin: 'สัญชาติ', stats: 'ค่าสถานะ', strength: 'จุดแข็ง', weakness: 'จุดอ่อน', faces: 'สีหน้า', parts: 'ชิ้นส่วนแอนิเมชัน' }
                  : { age: 'AGE', job: 'JOB', origin: 'ORIGIN', stats: 'STATS', strength: 'STRENGTH', weakness: 'WEAKNESS', faces: 'EXPRESSIONS', parts: 'ANIMATION PARTS' };
-    CHARACTERS.forEach((x) => $('tab-' + x.id).setAttribute('aria-selected', String(x.id === id)));
+    ROSTER.forEach((x) => $('tab-' + x.id).setAttribute('aria-selected', String(x.id === id)));
     history.replaceState(null, '', '#' + id);
     $('bigname').textContent = c.name;
     document.title = c.name + ' · Character Archive — UUJJGK';
@@ -335,7 +335,7 @@
 
   buildTabs();
   const start = (location.hash || '').slice(1);
-  show(CHARACTERS.some((c) => c.id === start) ? start : 'adrian');
+  show(ROSTER.some((c) => c.id === start) ? start : 'adrian');
   requestAnimationFrame(tick);
   window.__archive = { draw: (t, k) => { if (k) setAnim(k); playing = false; clock = t; draw(t); } };
 })();

@@ -200,13 +200,13 @@
   const T = {
     en: { hint: 'GRAND MERIDIAN HOTEL · CHOOSE YOUR SURVIVOR · FIRST TO LOCK IN GETS THEM', ability: 'SPECIAL ABILITY', mine: 'YOUR SURVIVOR',
           room: 'IN THIS ROOM', copy: 'COPY LINK', copied: 'COPIED', leave: 'LEAVE', start: 'START', takenBy: 'TAKEN BY', you: 'YOU',
-          yourPick: 'YOUR PICK', taken: 'TAKEN', available: 'AVAILABLE', cancel: 'CANCEL PICK', switchTo: 'SWITCH TO ', lockIn: 'LOCK IN ',
+          yourPick: 'YOUR PICK', taken: 'TAKEN', available: 'AVAILABLE', lockedStory: 'FINISH THE STORY', lockedStoryHint: 'Finish the story to unlock this survivor.', cancel: 'CANCEL PICK', switchTo: 'SWITCH TO ', lockIn: 'LOCK IN ',
           openSlot: 'Open slot · join with code ', host: 'Host', locked: 'Locked', choosing: 'Choosing…', player: 'Player ',
           tooSlow: 'TOO SLOW! SOMEONE JUST TOOK ', view: 'View ',
           mode: 'GAME MODE', story: 'STORY', free: 'FREESTYLE', storyNote: 'Scenes and dialogue for your group (draft)', freeNote: 'Free play, no story', hostPicks: 'The host picks the mode' },
     th: { hint: 'GRAND MERIDIAN HOTEL · เลือกผู้รอดชีวิต · ใครกดเลือกก่อนได้ตัวนั้น', ability: 'ความสามารถพิเศษ', mine: 'ตัวละครของคุณ',
           room: 'ผู้เล่นในห้อง', copy: 'คัดลอกลิงก์', copied: 'คัดลอกแล้ว', leave: 'ออก', start: 'เริ่มเกม', takenBy: 'ถูกเลือกโดย', you: 'คุณ',
-          yourPick: 'ของคุณ', taken: 'มีคนเลือกแล้ว', available: 'ว่าง', cancel: 'ยกเลิกการเลือก', switchTo: 'เปลี่ยนเป็น ', lockIn: 'เลือก ',
+          yourPick: 'ของคุณ', taken: 'มีคนเลือกแล้ว', available: 'ว่าง', lockedStory: 'ผ่านสตอรี่ก่อน', lockedStoryHint: 'ต้องผ่านสตอรี่ก่อนจึงจะเล่นตัวนี้ได้', cancel: 'ยกเลิกการเลือก', switchTo: 'เปลี่ยนเป็น ', lockIn: 'เลือก ',
           openSlot: 'ช่องว่าง · เข้าร่วมด้วยรหัส ', host: 'หัวห้อง', locked: 'เลือกแล้ว', choosing: 'กำลังเลือก…', player: 'ผู้เล่น ',
           tooSlow: 'ช้าไปนิด! มีคนเพิ่งเลือก ', view: 'ดู ',
           mode: 'โหมดเกม', story: 'STORY', free: 'FREESTYLE', storyNote: 'มีฉากและบทพูดตามกลุ่มตัวละคร (ฉบับร่าง)', freeNote: 'เล่นอิสระ ไม่มีเนื้อเรื่อง', hostPicks: 'หัวห้องเป็นคนเลือกโหมด' }
@@ -262,7 +262,7 @@
     ghost.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '-70px 0' }], { duration: 380, easing: 'cubic-bezier(.4,0,.7,.4)', fill: 'forwards' }).finished.then(() => ghost.remove(), () => ghost.remove());
   }
   function render() {
-    const c = localize(CHARACTERS[idx]);
+    const c = localize(ROSTER[idx]);
     const owner = ownerOf(c.id);
     const isMine = owner && owner.userId === user.$id;
     const takenBy = owner && !isMine ? owner : null;
@@ -297,12 +297,12 @@
     $('mine').hidden = !isMine;
 
     // Roster
-    $('roster').replaceChildren(...CHARACTERS.map((ch, i) => {
-      const o = ownerOf(ch.id), sel = i === idx, mineRow = o && o.userId === user.$id;
-      const status = mineRow ? t('yourPick') : o ? t('taken') : t('available');
-      const color = mineRow ? '#F2EFE8' : o ? '#F04A50' : '#7BC47F';
+    $('roster').replaceChildren(...ROSTER.map((ch, i) => {
+      const o = ownerOf(ch.id), sel = i === idx, mineRow = o && o.userId === user.$id, shut = !canPlay(ch, user);
+      const status = mineRow ? t('yourPick') : o ? t('taken') : shut ? t('lockedStory') : t('available');
+      const color = mineRow ? '#F2EFE8' : o ? '#F04A50' : shut ? '#8A857C' : '#7BC47F';
       return el('button', {
-        class: 'roster-btn' + (sel ? ' sel' : '') + (o && !mineRow ? ' dim' : ''),
+        class: 'roster-btn' + (sel ? ' sel' : '') + (o && !mineRow || shut ? ' dim' : ''),
         'aria-label': t('view') + ch.name + ', ' + status.toLowerCase(), 'aria-pressed': String(sel), onclick: () => { idx = i; render(); }
       },
         el('img', { src: ch.chibiColor || ch.chibi, alt: '' }),
@@ -337,8 +337,10 @@
     // Lock button
     const lock = $('lock');
     lock.classList.remove('cancel');
-    lock.disabled = !!takenBy || busy;
-    if (takenBy) lock.textContent = t('takenBy') + ' ' + (takenBy.name || 'P' + takenBy.slot).toUpperCase();
+    const shut = !isMine && !canPlay(c, user);
+    lock.disabled = !!takenBy || busy || shut;
+    if (shut) lock.textContent = t('lockedStoryHint');
+    else if (takenBy) lock.textContent = t('takenBy') + ' ' + (takenBy.name || 'P' + takenBy.slot).toUpperCase();
     else if (isMine) { lock.textContent = t('cancel'); lock.classList.add('cancel'); }
     else if (me && me.character) lock.textContent = t('switchTo') + c.name.toUpperCase();
     else lock.textContent = t('lockIn') + c.name.toUpperCase();
@@ -359,8 +361,9 @@
 
   $('lock').addEventListener('click', async () => {
     if (!me || busy) return;
-    const c = CHARACTERS[idx];
+    const c = ROSTER[idx];
     const isMine = me.character === c.id;
+    if (!isMine && !canPlay(c, user)) { toast(t('lockedStoryHint')); return; }
     busy = true; render();
     try {
       await tables.updateRow({ databaseId: DB_ID, tableId: PLAYERS, rowId: me.$id, data: { character: isMine ? null : c.id } });
@@ -372,8 +375,8 @@
     await refresh();
   });
 
-  $('prev').addEventListener('click', () => { idx = (idx + CHARACTERS.length - 1) % CHARACTERS.length; render(); });
-  $('next').addEventListener('click', () => { idx = (idx + 1) % CHARACTERS.length; render(); });
+  $('prev').addEventListener('click', () => { idx = (idx + ROSTER.length - 1) % ROSTER.length; render(); });
+  $('next').addEventListener('click', () => { idx = (idx + 1) % ROSTER.length; render(); });
   addEventListener('keydown', (e) => {
     if (!$('overlay').hidden) return;
     if (e.key === 'ArrowLeft') $('prev').click();
@@ -416,7 +419,7 @@
       return;
     }
     await refresh();
-    if (me && me.character) idx = Math.max(0, CHARACTERS.findIndex((c) => c.id === me.character));
+    if (me && me.character) idx = Math.max(0, ROSTER.findIndex((c) => c.id === me.character));
     render();
     if (room.status === 'started') showStarted();
 

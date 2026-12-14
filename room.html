@@ -769,7 +769,9 @@
     oliver: { name: 'Kitchen knife', verb: 'STAB',  kind: 'melee', bonus: 6,  range: 95,  cd: 0.40, cost: 8 },
     jerome: { name: 'Fire axe',      verb: 'CHOP',  kind: 'melee', bonus: 12, range: 115, cd: 0.85, cost: 18 },
     mina:   { name: 'Garden hoe',    verb: 'SWING', kind: 'melee', bonus: 8,  range: 140, cd: 0.70, cost: 14 },
-    sofia:  { name: 'Pistol',        verb: 'SHOOT', kind: 'gun',   dmg: 24,   range: 560, cd: 0.50, cost: 5 }
+    sofia:  { name: 'Pistol',        verb: 'SHOOT', kind: 'gun',   dmg: 24,   range: 560, cd: 0.50, cost: 5 },
+    christopher: { name: 'Fists',    verb: 'PUNCH', kind: 'melee', bonus: 0,  range: 105, cd: 0.50, cost: 9 },
+    kate:   { name: 'Police baton',  verb: 'STRIKE', kind: 'melee', bonus: 7, range: 115, cd: 0.55, cost: 10 }
   };
   let WEAPON = WEAPONS.adrian;
   // weapons that can be picked up; carrying one replaces the survivor's own
@@ -800,6 +802,7 @@
     const c = CHARACTERS.find((x) => x.id === charId);
     const hp = c ? c.vals[0] : 6, str = c ? c.vals[1] : 5;
     if (charId === 'adrian') return { maxHp: 180, dmg: 23, armor: 0.8 };   // very tough: lots of HP and takes 20% less damage
+    if (charId === 'christopher') return { maxHp: 170, dmg: 32, armor: 0.85 };   // old mercenary: 30+ bare-handed, scarred but hard to hurt
     return { maxHp: hp * 12 + 4, dmg: Math.round(6 + str * 1.4), armor: 1 };
   }
   // badly hurt = a quarter of HP or less: walks slowly, can't run, trembles
@@ -1532,7 +1535,7 @@
     me.x = (d.x0 + d.x1) / 2 * T; me.y = (d.y0 + 3.6) * T; me.dir = 'down'; me.lookTo = Math.PI / 2; me.kb = 0; me.kby = 0;
     curFloor = nf; cam.x = me.x; cam.y = me.y; stairLock = now + 0.8;
     if (openBox) closeLoot();
-    if (phone.mapView) { phone.mapView.cx = me.x / T; phone.mapView.cy = me.y / T; }
+    if (phone.mapView) { phone.mapView.cx = me.x / T; phone.mapView.cy = me.y / T; phone.mapView.f = curFloor; }
     floatText(me.x, me.y - 150, floorName(nf), '#F3D9A0');
     updateWhere(); send(true); saveSoon();
   }
@@ -1849,7 +1852,13 @@
     const view = phone.mapView || (phone.mapView = { cx: me.x / T, cy: me.y / T, s: 9 });    // s = screen px per tile
     const btn = (t, f, label) => el('button', { 'aria-label': label, onclick: f }, t);
     const zoomBy = (k) => { view.s = Math.max(2, Math.min(40, view.s * k)); };
-    screen.append(cvm, el('div', { class: 'ph-mapbtns' }, btn('+', () => zoomBy(1.4), 'Zoom in'), btn('−', () => zoomBy(1 / 1.4), 'Zoom out'), btn('◎', () => { view.cx = me.x / T; view.cy = me.y / T; }, 'Center on me')));
+    // Kate knows the building plans: her map flips through all floors. Everyone else sees only the floor they stand on.
+    const allFloors = me.char === 'kate';
+    if (!allFloors || !view.f) view.f = curFloor;
+    const flip = (d) => { const f = Math.max(1, Math.min(FLOORS, view.f + d)); if (f === view.f) return; view.cy += (f - view.f) * FH; view.f = f; };
+    screen.append(cvm, el('div', { class: 'ph-mapbtns' }, btn('+', () => zoomBy(1.4), 'Zoom in'), btn('−', () => zoomBy(1 / 1.4), 'Zoom out'),
+      btn('◎', () => { view.f = curFloor; view.cx = me.x / T; view.cy = me.y / T; }, 'Center on me'),
+      ...(allFloors ? [btn('▲', () => flip(1), 'Floor up'), btn('▼', () => flip(-1), 'Floor down')] : [])));
     const pts = new Map(); let pinch = 0;
     cvm.addEventListener('pointerdown', (e) => { cvm.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
     cvm.addEventListener('pointermove', (e) => {
@@ -1867,7 +1876,8 @@
     const cvm = phone.map; if (!cvm || !cvm.isConnected) return;
     const r = cvm.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
     if (cvm.width !== Math.round(r.width * d) || cvm.height !== Math.round(r.height * d)) { cvm.width = Math.round(r.width * d); cvm.height = Math.round(r.height * d); }
-    const g = cvm.getContext('2d'), v = phone.mapView, maps = phone.mapImgs || (phone.mapImgs = {}), M = maps[curFloor] || (maps[curFloor] = buildMapImage(curFloor));
+    const v = phone.mapView, mf = me.char === 'kate' && v.f ? v.f : curFloor;
+    const g = cvm.getContext('2d'), maps = phone.mapImgs || (phone.mapImgs = {}), M = maps[mf] || (maps[mf] = buildMapImage(mf));
     g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#0B0B0C'; g.fillRect(0, 0, r.width, r.height);
     const ox = r.width / 2 - v.cx * v.s, oy = r.height / 2 - v.cy * v.s;
     g.imageSmoothingEnabled = v.s < M.P; g.drawImage(M.img, ox, oy + M.oy * v.s, COLS * v.s, FH * v.s);
@@ -1877,8 +1887,8 @@
       g.fillStyle = '#fff'; g.beginPath(); g.arc(sx, sy, 6, 0, Math.PI * 2); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(sx, sy, 4.5, 0, Math.PI * 2); g.fill();
     };
     const mate = phone.call && phone.call.st === 'talk' ? others.get(phone.call.t) : null;
-    if (mate && floorAt(mate.y) === curFloor) dot(mate.x, mate.y, '#3F8CE0');
-    dot(me.x, me.y, '#C8101A', me.look);
+    if (mate && floorAt(mate.y) === mf) dot(mate.x, mate.y, '#3F8CE0');
+    if (mf === curFloor) dot(me.x, me.y, '#C8101A', me.look);
   }
   // --- screens
   function renderPhone(full) {
@@ -2598,7 +2608,11 @@
     me.sanity = clamp(me.sanity - n * mindK());
     if (why) floatText(me.x, me.y + 20, why, '#D98AB5');
   }
-  function onKill() { me.kills++; loseSanity(6, '-sanity'); }
+  function onKill() {
+    me.kills++;
+    if (me.char === 'christopher') { me.sanity = clamp(me.sanity + 4); floatText(me.x, me.y + 20, '+sanity', '#D98AB5'); return; }   // a sadist: killing steadies him
+    loseSanity(6, '-sanity');
+  }
   const RESTS = PROPS.filter((p) => p.kind === 'bed' || p.kind === 'sofa'), RESTS_F = byFloor(RESTS);
   let nearRest = null;
   function startSleep(spot) {
@@ -3404,7 +3418,7 @@
     $('speed').textContent = 'Speed ' + me.speed.spd + '/10 · ' + me.maxHp + ' HP · stamina regen ' + me.stamina.regen + '/s';
     $('weapon').textContent = WEAPON.name + ' · ' + me.dmg + ' damage' + (me.canHeal ? ' · H to heal' : '');
     curFloor = floorAt(me.y); cam.x = me.x; cam.y = me.y; updateWhere();
-    CHARACTERS.forEach((c) => loadChar(c.id));
+    ROSTER.forEach((c) => loadChar(c.id));
     $('overlay').hidden = true;
     setTimeout(() => { $('hint').style.transition = 'opacity 1s'; $('hint').style.opacity = '0'; }, 25000);
     renderOnline();
