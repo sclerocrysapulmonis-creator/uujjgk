@@ -171,7 +171,7 @@
   function buildTabs() {
     $('tabs').replaceChildren(...ROSTER.map((c) => mk('button', {
       class: 'tab', role: 'tab', id: 'tab-' + c.id, 'aria-selected': 'false', onclick: () => show(c.id)
-    }, mk('span', { class: 'no' }, c.no), c.name.toUpperCase(), ARCHIVE[c.id] && ARCHIVE[c.id].rig ? '' : mk('span', { class: 'soon' }, 'MODEL SOON'))));
+    }, mk('span', { class: 'no' }, c.no), c.name.toUpperCase(), ARCHIVE[c.id] && ARCHIVE[c.id].rig || c.chibiColor ? '' : mk('span', { class: 'soon' }, 'MODEL SOON'))));
     $('tabs').addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
       const i = ROSTER.findIndex((c) => c.id === cur);
@@ -193,7 +193,7 @@
     $('bigname').textContent = c.name;
     document.title = c.name + ' · Character Archive — UUJJGK';
 
-    const seatedSrc = (CHARACTERS.find((x) => x.id === id).select || {}).src;
+    const sel = CHARACTERS.find((x) => x.id === id).select || {}, seatedSrc = sel.seated ? sel.src : null;
     $('pictoggle').replaceChildren(...[['model', th ? 'จิบิ' : 'CHIBI'], ['seated', th ? 'ภาพนั่ง' : 'SEATED']].map(([k, label]) =>
       mk('button', { type: 'button', 'aria-pressed': String(pic === k), ...(k === 'seated' && !seatedSrc ? { disabled: '' } : {}),
         onclick: () => { if (pic !== k) { pic = k; show(cur); } } }, label)));
@@ -217,8 +217,8 @@
         mk('button', { id: 'pp', 'aria-pressed': String(!playing), onclick: togglePlay }, playing ? 'PAUSE' : 'PLAY'));
     } else {
       canvas = ctx = null;
-      $('model').replaceChildren(mk('div', { class: 'nomodel' }, mk('img', { src: c.chibi, alt: c.name + ' sketch' })));
-      $('controls').replaceChildren(mk('span', { class: 'anim', style: 'opacity:.6;cursor:default' }, 'COLOR MODEL NOT DRAWN YET'));
+      $('model').replaceChildren(mk('div', { class: 'nomodel' }, mk('img', { src: c.chibiColor || c.chibi, alt: c.name + (c.chibiColor ? '' : ' sketch') })));
+      $('controls').replaceChildren(mk('span', { class: 'anim', style: 'opacity:.6;cursor:default' }, c.chibiColor ? (th ? 'ยังไม่ได้วาดด้านข้างและด้านหลัง' : 'SIDE AND BACK NOT DRAWN YET') : 'COLOR MODEL NOT DRAWN YET'));
       $('row2').replaceChildren();
     }
 
@@ -269,7 +269,15 @@
     };
     return mk('div', { class: 'pg' },
       mk('div', { class: 'label' }, T.title),
-      mk('button', { class: 'pgplay', onclick: go }, T.play),
+      (() => {   // a story-locked survivor: only the admin (or someone who finished the story) can try him here
+        const b = mk('button', { class: 'pgplay', onclick: go }, T.play);
+        if (c.lock === 'story') {
+          b.disabled = true;
+          Promise.resolve().then(() => account.get()).then((u) => { if (canPlay(c, u)) b.disabled = false; else b.textContent = th ? 'ต้องผ่านสตอรี่ก่อน' : 'FINISH THE STORY TO UNLOCK'; })
+            .catch(() => { b.textContent = th ? 'ต้องผ่านสตอรี่ก่อน' : 'FINISH THE STORY TO UNLOCK'; });
+        }
+        return b;
+      })(),
       mk('div', { class: 'pgopts' }, opt('friends', T.friends), opt('zombies', T.zombies), opt('ff', T.ff), opt('story', T.story)),
       mk('div', { class: 'pgnote' }, T.note));
   }

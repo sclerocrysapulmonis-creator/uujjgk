@@ -45,7 +45,7 @@ const CHARACTERS = [
     strength: 'Hardy: big stamina, second only to Adrian.',
     weakness: 'New to the city: slow with locks and tech.' },
   // soon: no drawings yet, so not shown or playable anywhere until the art arrives (then delete `soon`)
-  { id: 'christopher', no: '06', name: 'Christopher', role: 'PRIEST', age: 52, origin: 'IRISH', soon: true, lock: 'story',
+  { id: 'christopher', no: '06', name: 'Christopher', role: 'PRIEST', age: 52, origin: 'IRISH', lock: 'story',
     vals: [9, 10, 9, 4, 8, 7],
     ability: 'OLD TRADE', abilityText: 'Fights with bare hands: every punch lands for 30 or more, and each kill steadies him instead of shaking him.',
     bio: 'A parish priest in a pressed collar. Before the collar he sold his gun to whoever paid, in wars nobody here has heard of, and it left scars over most of his body. He is fifty-two and still stronger than men half his age. He prays for the dead, and he enjoys making them that way a little too much.',
@@ -60,7 +60,7 @@ const CHARACTERS = [
 ];
 CHARACTERS.forEach((c) => { c.full = `assets/full-${c.id}.png`; c.chibi = `assets/chibi-${c.id}.png`; });
 // colored chibi drawn so far (shown beside the portrait on the select screen)
-['adrian', 'jerome', 'oliver', 'mina', 'sofia'].forEach((id) => { CHARACTERS.find((c) => c.id === id).chibiColor = `assets/chibi-${id}-color.png`; });
+['adrian', 'jerome', 'oliver', 'mina', 'sofia', 'christopher'].forEach((id) => { CHARACTERS.find((c) => c.id === id).chibiColor = `assets/chibi-${id}-color.png`; });
 // select screen: the big picture on the torn paper. `seated` = a separate seated drawing, shown with the chibi beside it;
 // without one, the standing model is shown on its own. h = height on the 720-tall screen.
 // survivors that can be shown (they have drawings)
@@ -70,7 +70,7 @@ const ADMIN_IDS = ['6b1d25a10564186dacd2'];          // Saynis AI
 function isAdmin(user) { return !!user && ADMIN_IDS.includes(user.$id); }
 function storyCleared(user) { return !!(user && user.prefs && user.prefs.storyCleared); }
 function canPlay(c, user) { return !!c && !c.soon && (c.lock !== 'story' || isAdmin(user) || storyCleared(user)); }
-const SELECT_ART = { adrian: { seated: true, h: 560 }, jerome: { seated: true, h: 560 }, sofia: { seated: true, h: 540 }, oliver: { seated: true, h: 560 }, mina: { seated: true, h: 560 } };
+const SELECT_ART = { adrian: { seated: true, h: 560 }, jerome: { seated: true, h: 560 }, sofia: { seated: true, h: 540 }, oliver: { seated: true, h: 560 }, mina: { seated: true, h: 560 }, christopher: { seated: false, h: 560 } };
 CHARACTERS.forEach((c) => { c.select = { src: `assets/select/${c.id}.png`, ...SELECT_ART[c.id] }; });
 
 // ---- language: English or Thai, remembered on this device
