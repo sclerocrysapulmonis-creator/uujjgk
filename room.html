@@ -109,6 +109,9 @@
   body.touch #stick, body.touch #punchbtn, body.touch #weaponbtn { display: block; }
   #healbtn { position: fixed; right: 136px; bottom: 92px; width: 60px; height: 60px; border-radius: 50%; background: rgba(60,140,80,0.8); border: 2px solid #5FBF77; color: #fff; font-family: inherit; font-weight: 600; display: none; }
   body.touch.medic #healbtn { display: block; }
+  #gunbtn { position: fixed; right: 136px; bottom: 160px; width: 60px; height: 60px; border-radius: 50%; background: rgba(40,40,46,0.85); border: 2px solid #C9C2B4; color: #fff; font-family: inherit; font-weight: 600; font-size: 11px; display: none; }
+  #gunbtn.cool, #healbtn.cool { opacity: 0.55; }
+  body.touch.hasgun #gunbtn { display: block; }
   #pushbtn { position: fixed; right: 136px; bottom: 160px; width: 56px; height: 56px; border-radius: 50%; background: rgba(60,70,120,0.85); border: 2px solid #8C9BE0; color: #fff; font-family: inherit; font-weight: 600; display: none; }
   body.touch.medic #pushbtn { display: block; }
   #pushbtn.cool, #healbtn.cool { opacity: 0.45; }
@@ -346,7 +349,7 @@
   </div>
 </section>
 <div class="panel" id="online" aria-live="polite"></div>
-<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search / sleep · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal · <kbd>V</kbd> push (Jerome) · <kbd>B</kbd> finish a downed zombie (Mia, Adrian) · <kbd>M</kbd> emote</div>
+<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search / sleep · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal (Jerome) · <kbd>R</kbd> fire Glock (Christopher) · <kbd>V</kbd> push (Jerome) · <kbd>B</kbd> finish a downed zombie (Mia, Adrian) · <kbd>M</kbd> emote</div>
 <div class="panel" id="net">Connecting…</div>
 <div id="reconnect" role="status" hidden>RECONNECTING… your survivor is safe</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
@@ -361,6 +364,7 @@
 <div id="callwheel" role="dialog" aria-label="Call a friend"></div>
 <button id="punchbtn">PUNCH</button>
 <button id="healbtn">HEAL</button>
+<button id="gunbtn" aria-label="Fire the Glock (R)">FIRE</button>
 <button id="pushbtn" aria-label="Push">PUSH</button>
 <button id="emotebtn" aria-label="Emote: 67">67<kbd>M</kbd></button>
 <button id="smashbtn" aria-label="Finish the zombie on the floor"><span id="smashlbl">SMASH</span><kbd>B</kbd></button>
@@ -455,6 +459,7 @@
 
   // ---- guest rooms: 7 per floor, numbered like 801…807 (top row 01–04, bottom row 05–07)
   // Every room has one bed and a bathroom in the far corner.
+  const PACKED_ROOMS = ['1002', '1003', '1004'];   // story rooms whose suitcase is always there
   function guestRoom(i, x0, x1, top) {
     const num = FL * 100 + i, id = String(num);
     room(id, x0, top ? 0 : 18, x1, top ? 14 : 32, 'r', { guest: true });
@@ -469,7 +474,7 @@
     add('tvdesk', x0 + 1.5, Y(1.1, 0.8), 3, 0.8, 40, { box: 'drawers', cname: 'TV desk', cid: id + '-tv' });
     add('minibar', x0 + 5.2, Y(1.1, 0.9), 1.4, 0.9, 60, { box: 'minibar', cname: 'Minibar', cid: id + '-mini' });
     add('wardrobe', x1 - 2.9, Y(7.3, 1), 1.8, 1, 120, { box: 'wardrobe', cname: 'Wardrobe', cid: id + '-ward' });
-    if (num % 3) add('luggage', x0 + 6.6, Y(10.5, 0.8), 1.4, 0.8, 44, { box: 'suitcase', cname: 'Suitcase', cid: id + '-case' });
+    if (num % 3 || PACKED_ROOMS.includes(id)) add('luggage', x0 + 6.6, Y(10.5, 0.8), 1.4, 0.8, 44, { box: 'suitcase', cname: 'Suitcase', cid: id + '-case' });
     add('rtable', x1 - 3.6, Y(11, 1.4), 1.6, 1.4, 26);
     // bathroom
     add('tub', x1 - 3.9, Y(1.1, 1.4), 3.8, 1.4, 26);
@@ -760,29 +765,25 @@
     mina:   ['front', 'back', 'side_l', 'walk_l', 'run_l', 'w_front', 'w_side_l', 'w_back'],
     sofia:  ['front', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l', 'shoot_l', 'w_run_l'],
     oliver: ['front', 'front_walk1', 'front_walk2', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l', 'hit_l', 'dead', 'w_front', 'w_side_l'],
-    christopher: ['front', 'front_walk1', 'front_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l'],
+    christopher: ['front', 'front_walk1', 'front_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l', 'gun1', 'gun2', 'gun3', 'gun4', 'gun5'],
     zombie: ['front', 'side_r'],
     zombie_f: ['front', 'front_walk1', 'front_walk2', 'side_l', 'walk_l']     // the woman in the office skirt (colour model)
   };
   // Each survivor's weapon. Melee damage = fist damage (from STRENGTH) + bonus; cost = stamina per swing.
-  const WEAPONS = {
-    adrian: { name: 'Fists',         verb: 'PUNCH', kind: 'melee', bonus: 0,  range: 100, cd: 0.55, cost: 10 },
-    oliver: { name: 'Kitchen knife', verb: 'STAB',  kind: 'melee', bonus: 6,  range: 95,  cd: 0.40, cost: 8 },
-    jerome: { name: 'Fire axe',      verb: 'CHOP',  kind: 'melee', bonus: 12, range: 115, cd: 0.85, cost: 18 },
-    mina:   { name: 'Garden hoe',    verb: 'SWING', kind: 'melee', bonus: 8,  range: 140, cd: 0.70, cost: 14 },
-    sofia:  { name: 'Pistol',        verb: 'SHOOT', kind: 'gun',   dmg: 24,   range: 560, cd: 0.50, cost: 5 },
-    christopher: { name: 'Fists',    verb: 'PUNCH', kind: 'melee', bonus: 0,  range: 105, cd: 0.50, cost: 9 },
-    kate:   { name: 'Police baton',  verb: 'STRIKE', kind: 'melee', bonus: 7, range: 115, cd: 0.55, cost: 10 }
-  };
-  let WEAPON = WEAPONS.adrian;
+  // Everyone starts bare-handed. Blades are items you carry (Oliver's knife is in his suitcase, Adrian brings his own).
+  const FISTS = { name: 'Fists', verb: 'PUNCH', kind: 'melee', bonus: 0, range: 100, cd: 0.55, cost: 10 };
+  const WEAPONS = { christopher: { ...FISTS, cd: 0.50, cost: 9 } };
+  let WEAPON = FISTS;
   // weapons that can be picked up; carrying one replaces the survivor's own
   const WEAPON_ITEMS = {
-    bat: { name: 'Baseball bat', verb: 'SWING', kind: 'melee', bonus: 14, range: 125, cd: 0.7, cost: 14 }
+    bat: { name: 'Baseball bat', verb: 'SWING', kind: 'melee', bonus: 14, range: 125, cd: 0.7, cost: 14 },
+    kitchen_knife: { name: 'Kitchen knife', verb: 'STAB', kind: 'melee', bonus: 6, range: 95, cd: 0.40, cost: 8 },
+    combat_knife: { name: 'Combat knife', verb: 'STAB', kind: 'melee', bonus: 10, range: 100, cd: 0.42, cost: 8 }
   };
   function syncWeapon() {
     if (!me || !me.inv) return;
     const carried = me.inv.items.find((s) => s && ITEMS[s.id] && ITEMS[s.id].weapon && (!ITEMS[s.id].only || ITEMS[s.id].only === me.char));
-    const want = carried ? WEAPON_ITEMS[ITEMS[carried.id].weapon] : (WEAPONS[me.char] || WEAPONS.adrian);
+    const want = carried ? WEAPON_ITEMS[ITEMS[carried.id].weapon] : (WEAPONS[me.char] || FISTS);
     if (want === WEAPON) return;
     const had = WEAPON; WEAPON = want;
     me.dmg = WEAPON.kind === 'gun' ? WEAPON.dmg : me.baseDmg + WEAPON.bonus;
@@ -861,6 +862,11 @@
       return null;
     };
     if (act === 'dead' && has('dead')) return { img: set.dead, flip: face === 'r' };
+    // drawing the Glock (drafts, drawn aiming to the left): reach, draw, lower, aim + fire, kick up, lower
+    if (act === 'shoot' && has('gun1')) {
+      const p = shootPhase(a), k = p < 0.15 ? 'gun1' : p < 0.3 ? 'gun2' : p < 0.45 ? 'gun3' : p < 0.72 ? 'gun4' : p < 0.92 ? 'gun5' : 'gun3';
+      return { img: set[k] || set.gun1, flip: face === 'r', still: true };
+    }
     if (act === 'hit') { const f = sided('hit', face); if (f) return f; }
     // Weapon out (or attacking): use the drawn weapon poses.
     if (a.w || act === 'punch') {
@@ -917,7 +923,7 @@
     ctx.fillStyle = 'rgba(0,0,0,0.18)';
     ctx.beginPath(); ctx.ellipse(a.x, a.y, 28, 9, 0, 0, Math.PI * 2); ctx.fill();
     if (!img) return;
-    const w = SPR_W * SPR_SCALE, h = SPR_H * SPR_SCALE;
+    const w = (img.width || SPR_W) * SPR_SCALE, h = SPR_H * SPR_SCALE;   // a few frames are wider (an arm out with a gun)
     ctx.save();
     ctx.translate(a.x + shake + lunge, a.y - bob);
     ctx.rotate(tilt);
@@ -995,7 +1001,12 @@
       else key = armed && has('side-bat') ? 'side-bat' : a.w && has('side-guard') ? 'side-guard' : 'side-idle';
       if (rig.anims[key].oneShot) clock = since;
     } else if (!lying) {
-      const heldId = isMe ? (me.held && me.held.id) : a.held;
+      if (isMe && me.puffUntil && performance.now() / 1000 < me.puffUntil) {      // pepper spray cloud
+      const k = 1 - (me.puffUntil - performance.now() / 1000) / 0.6, dirX = a.face === 'l' ? -1 : 1;
+      ctx.fillStyle = `rgba(230,150,60,${0.45 * (1 - k)})`;
+      for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(a.x + dirX * (50 + k * 110 + i * 16), a.y - 80 + Math.sin(i * 2.1) * 14, 14 + k * 22, 0, Math.PI * 2); ctx.fill(); }
+    }
+    const heldId = isMe ? (me.held && me.held.id) : a.held;
       const hold = !heldId ? null : ITEMS[heldId] && ITEMS[heldId].med ? 'hold-medkit' : ITEMS[heldId] && ITEMS[heldId].water && !ITEMS[heldId].food ? 'hold-water' : ITEMS[heldId] && ITEMS[heldId].food ? 'hold-choc' : null;
       if (emote) { key = EMOTES[a.char]; clock = since; }     // plays from the start each time
       else if (knocked) { key = 'knocked'; clock = since; }
@@ -1078,8 +1089,9 @@
       ctx.globalAlpha = 1;
     }
     // gunshot: muzzle flash and tracer for a moment after firing
-    if (a.act === 'punch' && WEAPONS[a.char] && WEAPONS[a.char].kind === 'gun') {
-      const dirX = a.face === 'l' ? -1 : 1, mx = a.x + dirX * 78, my = a.y - 104;
+    const sp = a.act === 'shoot' ? shootPhase(a) : -1;
+    if (sp >= GUN.fireAt && sp < GUN.fireAt + 0.12) {
+      const dirX = a.face === 'l' ? -1 : 1, mx = a.x + dirX * 86, my = a.y - 140;
       ctx.strokeStyle = 'rgba(255,214,120,0.9)'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + dirX * (a.shotLen || 420), my); ctx.stroke();
       ctx.fillStyle = 'rgba(255,190,80,0.95)'; ctx.beginPath(); ctx.arc(mx, my, 9, 0, Math.PI * 2); ctx.fill();
@@ -1448,7 +1460,7 @@
     if (k === 'g') giveHeld();
     if (k === 't') treatWithHeld();
     if (k === 'x') dropHeld();
-    if (k === 'r' && me.act === 'dead') respawn();
+    if (k === 'r') { if (me.act === 'dead') respawn(); else fireGlock(); }
   });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
   addEventListener('blur', () => keys.clear());
@@ -1489,6 +1501,7 @@
   $('smashbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) smash(); });
   $('emotebtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) toggleEmote(); });
   $('healbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) heal(); });
+  $('gunbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) fireGlock(); });
   $('pushbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) push(); });
   $('weaponbtn').addEventListener('click', () => toggleWeapon());
   $('prompt').addEventListener('click', () => interact());
@@ -1561,7 +1574,7 @@
   function update(dt) {
     const now = performance.now() / 1000;
     curFloor = floorAt(me.y);
-    if (['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote'].includes(me.act) && now > me.actUntil) { me.act = ''; send(true); }
+    if (['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote', 'shoot'].includes(me.act) && now > me.actUntil) { me.act = ''; send(true); }
     updateSmash(now); updateSmashBtn();
     if ((punchHeld || keys.has(' ') || keys.has('f')) && !me.act && now >= me.nextPunch && !me.sleeping && !(openBox)) attack();
     if ((me.act === 'eat' || me.act === 'drink' || me.act === 'emote') && me.motion) { me.act = ''; send(true); }   // walking off ends the snack / emote
@@ -1576,7 +1589,7 @@
       if (!blocked(me.x, sy)) me.y = sy;
       me.kby *= Math.pow(0.002, dt); if (Math.abs(me.kby) < 5) me.kby = 0;
     }
-    others.forEach((o) => { if (['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote'].includes(o.act) && now > o.actUntil) o.act = ''; });
+    others.forEach((o) => { if (['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote', 'shoot'].includes(o.act) && now > o.actUntil) o.act = ''; });
     let ix = 0, iy = 0;
     const canCrawl = me.act === 'down' && !storyBusy;           // floored: drag yourself along, very slowly, until someone helps you up
     const frozen = (me.act !== '' && me.act !== 'eat' && me.act !== 'drink' && me.act !== 'emote' && !canCrawl) || me.sleeping || storyBusy || me.hidden;   // eating doesn't stop you walking
@@ -2037,9 +2050,9 @@
     return { room: code, x: Math.round(me.x), y: Math.round(me.y), d: me.dir, m: me.motion, c: me.char, n: me.name,
              hp: me.hp, mh: me.maxHp, a: me.act, ai: me.actId, f: me.face, h: me.hit && now < me.hitUntil ? me.hit : null,
              sl: me.slot, w: me.w ? 1 : 0, ex: me.exhausted ? 1 : 0, hi: me.held ? me.held.id : null,
-             gv: me.gifts.length ? me.gifts.map(({ t, id, item }) => ({ t, id, item })) : null, ga: me.acks.length ? me.acks.map(({ id, ok }) => ({ id, ok })) : null,
+             gv: me.gifts.length ? me.gifts.map(({ t, id, item, ex }) => ({ t, id, item, ex })) : null, ga: me.acks.length ? me.acks.map(({ id, ok }) => ({ id, ok })) : null,
              hl: me.heal && now < me.healUntil ? me.heal : null, hu: me.helpUp && now < me.helpUntil ? me.helpUp : null,
-             pu: me.push && now < me.pushUntil ? me.push : null, sp: me.sleeping ? 1 : 0, hd: me.hidden ? 1 : 0, cr: me.crouch ? 1 : 0, bp: me.inv && me.inv.slots >= BAG_SLOTS ? 1 : 0, sy: me.say ? { id: me.say.id, k: me.say.k, v: me.say.v, x: me.say.x } : null, sn: me.mind || 0, wb: WEAPON === WEAPON_ITEMS.bat ? 1 : 0,
+             pu: me.push && now < me.pushUntil ? me.push : null, ps: me.spray && now < me.sprayUntil ? me.spray : null, sp: me.sleeping ? 1 : 0, hd: me.hidden ? 1 : 0, cr: me.crouch ? 1 : 0, bp: me.inv && me.inv.slots >= BAG_SLOTS ? 1 : 0, sy: me.say ? { id: me.say.id, k: me.say.k, v: me.say.v, x: me.say.x } : null, sn: me.mind || 0, wb: WEAPON === WEAPON_ITEMS.bat ? 1 : 0,
              ...phonePayload(),
              z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx, s }) => ({ t, id, d, fx, s })) : null };
   }
@@ -2079,8 +2092,8 @@
                        hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null, tired: !!meta.ex, sleeping: !!meta.sp, hidden: !!meta.hd, crouch: !!meta.cr, bag: !!meta.bp, mind: meta.sn || 0, bat: !!meta.wb });
     const now = performance.now() / 1000;
     if (meta.a === 'dead') { if (o.act !== 'dead') playDeath(volAt(o.x, o.y)); o.act = 'dead'; }
-    else if (meta.ai && meta.ai !== prevAi && ['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'smash', 'eat', 'drink', 'emote'].includes(meta.a)) {
-      o.act = meta.a; o.actUntil = now + ({ punch: 0.3, hit: 0.35, push: 0.45, pushed: 0.55, eat: 1.9, drink: 1.9, smash: 3.0, knocked: 0.7, emote: 8, down: 1e6 })[meta.a];
+    else if (meta.ai && meta.ai !== prevAi && ['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'smash', 'eat', 'drink', 'emote', 'shoot'].includes(meta.a)) {
+      o.act = meta.a; o.actUntil = now + ({ punch: 0.3, hit: 0.35, push: 0.45, pushed: 0.55, eat: 1.9, drink: 1.9, smash: 3.0, knocked: 0.7, emote: 8, shoot: GUN.len, down: 1e6 })[meta.a];
       const iJustHitThem = landedOn.get(pr.userId) && now - landedOn.get(pr.userId) < 1;
       if ((meta.a === 'hit' || meta.a === 'knocked' || meta.a === 'down') && prevAi !== undefined && !iJustHitThem) playPunch(volAt(o.x, o.y));
     } else if (!meta.a && o.act === 'dead') o.act = '';
@@ -2096,6 +2109,7 @@
     // Jerome treated me
     if (meta.hl && meta.hl.t === user.$id && !seenHits.has(meta.hl.id)) { seenHits.add(meta.hl.id); receiveHeal(meta.hl); }
     // Jerome pushed me, or pushed a zombie that my game is running
+    if (meta.ps && amHost() && !seenHits.has(meta.ps.id)) { seenHits.add(meta.ps.id); (meta.ps.z || []).forEach((zid) => stunZombie(zombies.get(zid))); }
     if (meta.pu && !seenHits.has(meta.pu.id)) {
       if (meta.pu.t === user.$id) { seenHits.add(meta.pu.id); receivePush(meta.pu, o.name); }
       else if (meta.pu.z && amHost()) { const z = zombies.get(meta.pu.t); if (z) { seenHits.add(meta.pu.id); pushZombie(z, meta.pu.kx, meta.pu.ky); } }
@@ -2242,8 +2256,18 @@
     bandage:      { name: 'Bandage', hp: 12, med: true, icon: 'bandage' },
     medkit:       { name: 'First aid kit', hp: 35, med: true, icon: 'medkit', stack: 2 },
     backpack:     { name: 'Backpack', bag: true, icon: 'backpack', stack: 1 },
-    phone:        { name: 'Phone', phone: true, icon: 'phone', stack: 1 }
+    phone:        { name: 'Phone', phone: true, icon: 'phone', stack: 1 },
+    kitchen_knife:{ name: 'Kitchen knife', weapon: 'kitchen_knife', icon: 'knife', stack: 1 },
+    combat_knife: { name: 'Combat knife', weapon: 'combat_knife', icon: 'knife', stack: 1 },
+    rope:         { name: 'Rope', keep: true, icon: 'rope', stack: 1 },
+    cloth:        { name: 'Cloth', hp: 8, med: true, icon: 'cloth' },
+    clothes:      { name: 'Clean clothes', mind: 15, wear: true, icon: 'shirt', stack: 1 },
+    pepper_spray: { name: 'Pepper spray', spray: true, uses: 3, icon: 'spray', stack: 1 },
+    doctor_kit:   { name: "Jerome's first aid kit", kit: true, uses: 10, icon: 'medkit', stack: 1 },
+    glock:        { name: 'Glock', gun: true, ammo: 5, icon: 'gun', stack: 1 }
   };
+  // items that carry their own count (uses or rounds) in the slot
+  const usesOf = (s) => { const it = ITEMS[s.id]; return it.gun ? (s.a ?? it.ammo) : it.uses ? (s.u ?? it.uses) : null; };
   const ICONS = {
     bottle: '<path d="M10 2h4v3l2 3v13a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V8l2-3z"/><path d="M8 12h8"/>',
     can: '<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M6 8h12M6 16h12"/>',
@@ -2256,7 +2280,13 @@
     medkit: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M9 6V4h6v2M12 10v6M9 13h6"/>',
     backpack: '<path d="M7 8a5 5 0 0 1 10 0v12H7z"/><path d="M9 4h6M9 14h6"/>',
     phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
-    bat: '<path d="M18.5 3.5a2.1 2.1 0 0 1 3 3L10 18l-3-3z"/><path d="M7 15l-3.5 3.5a1.4 1.4 0 0 0 2 2L9 17"/>'
+    bat: '<path d="M18.5 3.5a2.1 2.1 0 0 1 3 3L10 18l-3-3z"/><path d="M7 15l-3.5 3.5a1.4 1.4 0 0 0 2 2L9 17"/>',
+    knife: '<path d="M4 20l9-9"/><path d="M13 11l7-8-1 7-5 2z"/><path d="M6 15l3 3"/>',
+    rope: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3.5"/><path d="M18 16l3 5"/>',
+    cloth: '<path d="M4 6h16v12H4z"/><path d="M4 10h16M8 6v12"/>',
+    shirt: '<path d="M8 3l-5 4 3 3 2-1v12h8V9l2 1 3-3-5-4a4 4 0 0 1-8 0z"/>',
+    spray: '<rect x="8" y="9" width="8" height="12" rx="1"/><path d="M10 9V6h4v3M14 6h3M19 4l2-1M19 7h3"/>',
+    gun: '<path d="M3 7h17v4H10l-1 2H7l-1 7H3l1-7z"/><path d="M9 13l2 3h2"/>'
   };
   // What each kind of container can hold: [min items, max items, [item, weight], ...]
   const LOOT = {
@@ -2287,8 +2317,15 @@
     return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
   }
   const rolled = {};
+  // what each survivor packed: their suitcase in their own room always holds this
+  const PACKED = {
+    '1002-case': ['kitchen_knife', 'cloth', 'chips', 'clothes'],   // Oliver
+    '1003-case': ['water_bottle', 'clothes'],                     // Sofia
+    '1004-case': ['pepper_spray', 'clothes']                      // Mia: a gift from her grandfather
+  };
   function rollBox(p) {
     if (rolled[p.cid]) return rolled[p.cid];
+    if (PACKED[p.cid]) return (rolled[p.cid] = PACKED[p.cid].slice());
     const [min, max, ...table] = LOOT[p.box]; const rnd = seeded(code + ':' + p.cid);
     const total = table.reduce((s, [, w]) => s + w, 0), n = min + Math.floor(rnd() * (max - min + 1)), out = [];
     for (let i = 0; i < n; i++) { let r = rnd() * total; for (const [id, w] of table) { if ((r -= w) <= 0) { out.push(id); break; } } }
@@ -2314,13 +2351,23 @@
   // ---- inventory (slots at the bottom; a backpack adds more)
   const BASE_SLOTS = 6, BAG_SLOTS = 12;
   const stackOf = (id) => ITEMS[id].stack || 5;
-  function invAdd(id) {
+  // ex: a counted item's remaining uses or rounds ({ u } or { a }), kept when it changes hands
+  const extrasOf = (s) => { if (!s) return null; const x = {}; if (s.u != null) x.u = s.u; if (s.a != null) x.a = s.a; if (s.b != null) x.b = s.b; return Object.keys(x).length ? x : null; };
+  function invAdd(id, ex) {
     const inv = me.inv;
+    if (ex && typeof ex === 'object') { if (inv.items.length >= inv.slots) return false; inv.items.push({ id, n: 1, ...['u', 'a', 'b'].reduce((o, k) => (typeof ex[k] === 'number' ? { ...o, [k]: ex[k] } : o), {}) }); return true; }
     const st = inv.items.find((s) => s && s.id === id && s.n < stackOf(id));
     if (st) { st.n++; return true; }
     if (inv.items.length < inv.slots) { inv.items.push({ id, n: 1 }); return true; }
     return false;
   }
+  // what each survivor has on them at the start (everything else is in their suitcase or out there)
+  const START_KIT = {
+    sofia:       [['chocolate']],
+    adrian:      [['combat_knife'], ['rope']],
+    jerome:      [['doctor_kit', { u: 10 }]],
+    christopher: [['glock', { a: 5 }]]
+  };
   function invRemoveAt(i) {
     const s = me.inv.items[i]; if (!s) return;
     if (--s.n <= 0) me.inv.items.splice(i, 1);
@@ -2329,6 +2376,16 @@
     const s = me.inv.items[i]; if (!s || me.act === 'dead') return;
     const it = ITEMS[s.id]; if (!it) return;
     if (it.phone) { openPhone(); return; }
+    if (it.gun) { fireGlock(); return; }
+    if (it.spray) { sprayAhead(); return; }
+    if (it.kit) { heal(); return; }
+    if (it.keep) { floatText(me.x, me.y + 40, 'Nothing to use the ' + it.name.toLowerCase() + ' on yet', '#A9A396'); return; }
+    if (it.wear) {
+      me.sanity = clamp(me.sanity + it.mind); invRemoveAt(i);
+      floatText(me.x, me.y, 'Changed clothes · +' + it.mind + ' sanity', '#D98AB5');
+      invDirty = true; renderInventory(); updateCard(); saveSoon(); send(true); return;
+    }
+    if (it.weapon) { floatText(me.x, me.y + 40, 'Ready in your hand: attack with Space', '#A9A396'); return; }
     if (it.bag) {
       if (me.inv.slots >= BAG_SLOTS) { floatText(me.x, me.y + 40, 'Already wearing a backpack', '#A9A396'); return; }
       me.inv.slots = BAG_SLOTS; invRemoveAt(i); floatText(me.x, me.y, 'Backpack on · +6 slots', '#F3D9A0');
@@ -2366,6 +2423,7 @@
         btn.append(svg);
         if (s.n > 1) btn.append(el('span', { class: 'count' }, String(s.n)));
         if (s.id === 'phone') btn.append(el('span', { class: 'count' }, (s.b ?? 0) > 0 ? Math.ceil(s.b) + '%' : '0%'));
+        else if (usesOf(s) != null) btn.append(el('span', { class: 'count' }, String(usesOf(s))));
         if (s === me.held) btn.classList.add('held');
         btn.addEventListener('click', () => holdSlot(i));
         btn.addEventListener('contextmenu', (e) => { e.preventDefault(); dropSlot(i); });
@@ -2388,6 +2446,10 @@
     if (it.hp) parts.push('+' + it.hp + ' health');
     if (it.bag) parts.push('+6 slots');
     if (it.weapon) parts.push('weapon · ' + WEAPON_ITEMS[it.weapon].bonus + ' extra damage');
+    if (it.gun) parts.push(it.ammo + ' rounds · R to fire · one shot every ' + GUN.cd + ' s');
+    if (it.spray) parts.push(it.uses + ' sprays · stops zombies in front of you for ' + SPRAY.stun + ' s');
+    if (it.kit) parts.push(it.uses + ' treatments · H to heal');
+    if (it.keep) parts.push('no use yet');
     return parts.length ? ' (' + parts.join(', ') + ')' : '';
   }
   const clamp = (v) => Math.max(0, Math.min(100, v));
@@ -2434,18 +2496,18 @@
     const o = mateNear(canTake);
     if (!o) { floatText(me.x, me.y + 40, 'Stand next to a friend to give', '#A9A396'); return; }
     const item = me.held.id;
-    me.gifts.push({ t: o.userId, id: uid(), item, t0: performance.now(), name: o.name });
+    me.gifts.push({ t: o.userId, id: uid(), item, ex: extrasOf(me.held), t0: performance.now(), name: o.name });
     floatText(o.x, o.y + 40, 'Gave ' + ITEMS[item].name, '#F3D9A0');
     invRemoveAt(i); invDirty = true; renderInventory(); saveSoon(); send(true);
   }
   function giftBack(g, why) {
-    if (!invAdd(g.item)) { floatText(me.x, me.y + 40, ITEMS[g.item].name + ' fell on the floor', '#E0A93A'); }
+    if (!invAdd(g.item, g.ex)) { floatText(me.x, me.y + 40, ITEMS[g.item].name + ' fell on the floor', '#E0A93A'); }
     else floatText(me.x, me.y + 40, why, '#E0A93A');
     renderInventory(); saveSoon();
   }
   // someone gave me something
   function receiveGift(g, from) {
-    const ok = !!ITEMS[g.item] && me.act !== 'dead' && invAdd(g.item);
+    const ok = !!ITEMS[g.item] && me.act !== 'dead' && invAdd(g.item, g.ex);
     me.acks.push({ id: g.id, ok: ok ? 1 : 0, t0: performance.now() });
     if (ok) { floatText(me.x, me.y + 40, '+ ' + ITEMS[g.item].name + ' from ' + from, '#F3D9A0'); renderInventory(); saveSoon(); }
     else floatText(me.x, me.y + 40, 'Pockets full · could not take it', '#E0A93A');
@@ -2474,13 +2536,13 @@
     const it = ITEMS[s.id];
     const hurt = it.med ? mateNear(needsCare) : null;
     const mate = mateNear(canTake);
-    const useLabel = it.bag ? 'WEAR' : it.med ? 'USE ON ME' : it.water && !it.food || (it.water || 0) > (it.food || 0) ? 'DRINK' : 'EAT';
+    const useLabel = it.phone ? 'OPEN' : it.gun ? 'FIRE' : it.spray ? 'SPRAY' : it.kit ? 'TREAT' : it.bag || it.wear ? 'WEAR' : it.med ? 'USE ON ME' : it.water && !it.food || (it.water || 0) > (it.food || 0) ? 'DRINK' : 'EAT';
     const sig = [s.id, s.n, hurt && hurt.userId, hurt && hurt.act, mate && mate.userId, me.inv.slots].join('|');
     if (!force && sig === actSig && !box.hidden) return;
     actSig = sig;
     const b = (label, key, cls, fn, aria) => el('button', { class: 'abtn ' + (cls || ''), onclick: fn, 'aria-label': aria || label }, label, key ? el('kbd', null, key) : '');
     const kids = [el('span', { class: 'aname' }, it.name + (s.n > 1 ? ' ×' + s.n : ''))];
-    kids.push(b(useLabel, 'U', 'main', useHeld));
+    if (!it.weapon && !it.keep) kids.push(b(useLabel, 'U', 'main', useHeld));
     if (hurt) kids.push(b((hurt.act === 'dead' ? 'REVIVE ' : 'TREAT ') + short(hurt.name), 'T', 'green', treatWithHeld, (hurt.act === 'dead' ? 'Revive ' : 'Treat ') + hurt.name));
     if (mate) kids.push(b('GIVE ' + short(mate.name), 'G', '', giveHeld, 'Give to ' + mate.name));
     kids.push(b('DROP', 'X', '', dropHeld));
@@ -2700,7 +2762,7 @@
 
   function attack() {
     const now = performance.now() / 1000;
-    if (storyBusy || me.hidden || me.act === 'dead' || me.act === 'hit' || me.act === 'knocked' || me.act === 'down' || now < me.nextPunch) return;
+    if (storyBusy || me.hidden || me.act === 'dead' || me.act === 'shoot' || me.act === 'hit' || me.act === 'knocked' || me.act === 'down' || now < me.nextPunch) return;
     if (me.sleeping) { wake('Woke up'); return; }
     if (me.exhausted || me.st < WEAPON.cost) { tooTired(); return; }
     me.w = true;                                   // attacking draws your weapon
@@ -2852,9 +2914,17 @@
   }
 
   // Jerome: heal the nearest teammate, or bring a downed one back.
+  const kitSlot = () => me.inv.items.find((s) => s && s.id === 'doctor_kit' && usesOf(s) > 0);
+  function useKit() {
+    const k = kitSlot(); if (!k) return;
+    k.u = usesOf(k) - 1;
+    if (k.u <= 0) { me.inv.items.splice(me.inv.items.indexOf(k), 1); floatText(me.x, me.y + 60, 'First aid kit used up', '#E0A93A'); }
+    invDirty = true; renderInventory(); saveSoon();
+  }
   function heal() {
     if (!me.canHeal || me.act === 'dead') return;
     if (me.sleeping) { wake('Woke up'); return; }
+    if (!kitSlot()) { floatText(me.x, me.y + 40, 'No first aid kit left: can\'t treat anyone', '#A9A396'); return; }
     const now = performance.now() / 1000;
     if (now < me.nextHeal) { floatText(me.x, me.y + 40, 'Heal ready in ' + Math.ceil(me.nextHeal - now) + 's', '#A9A396'); return; }
     let best = null, bestD = 120;
@@ -2865,7 +2935,7 @@
       spendStamina(SELF_HEAL.cost);
       me.nextHeal = now + SELF_HEAL.cd;
       const amt = Math.min(SELF_HEAL.amt, me.maxHp - me.hp);
-      me.hp += amt; floatText(me.x, me.y, '+' + amt, '#7BC47F'); updateCard(); send(true);
+      me.hp += amt; floatText(me.x, me.y, '+' + amt, '#7BC47F'); useKit(); updateCard(); send(true);
       return;
     }
     const revive = best.act === 'dead';
@@ -2877,15 +2947,91 @@
     me.heal = { t: best.userId, id: uid(), amt, rev: revive };
     me.healUntil = now + 1.5;
     floatText(best.x, best.y, (revive ? 'REVIVED +' : '+') + amt, '#7BC47F');
+    useKit();
     send(true);
   }
 
-  const SELF_HEAL = { amt: 20, cost: 20, cd: 15 };   // treating himself is slower than treating a friend (3 s)
+  const SELF_HEAL = { amt: 20, cost: 20, cd: 15 };
+  // Pepper spray: zombies just in front of you stop where they are for a few seconds
+  const SPRAY = { range: 170, stun: 4 };
+  function sprayAhead() {
+    const s = me.inv.items.find((x) => x && x.id === 'pepper_spray' && usesOf(x) > 0);
+    if (!s || me.act === 'dead' || me.hidden) return;
+    if (me.sleeping) { wake('Woke up'); return; }
+    const now = performance.now() / 1000;
+    if (now < (me.nextSpray || 0)) return;
+    me.nextSpray = now + 0.8;
+    const hit = [];
+    zombies.forEach((z) => { if (z.act === 'dead') return; const dx = z.x - me.x, dy = z.y - me.y; if ((me.face === 'r' ? dx > -20 && dx < SPRAY.range : dx < 20 && dx > -SPRAY.range) && Math.abs(dy) < 70) hit.push(z.id); });
+    if (amHost()) hit.forEach((id) => stunZombie(zombies.get(id)));
+    else if (hit.length) { me.spray = { id: uid(), z: hit }; me.sprayUntil = now + 1.5; }
+    me.puffUntil = now + 0.6;
+    s.u = usesOf(s) - 1;
+    floatText(me.x, me.y + 40, hit.length ? 'Sprayed ' + hit.length + (hit.length > 1 ? ' zombies' : ' zombie') : 'Sprayed the air', '#E0A93A');
+    if (s.u <= 0) { me.inv.items.splice(me.inv.items.indexOf(s), 1); floatText(me.x, me.y + 60, 'Pepper spray empty', '#A9A396'); }
+    invDirty = true; renderInventory(); saveSoon(); send(true);
+  }
+  function stunZombie(z) {
+    if (!z || z.act === 'dead') return;
+    const now = performance.now() / 1000;
+    z.stunUntil = Math.max(z.stunUntil || 0, now + SPRAY.stun); z.nextAtk = Math.max(z.nextAtk || 0, now + SPRAY.stun);
+    if (z.act !== 'down') { z.act = 'hit'; z.actUntil = now + 0.5; }
+    floatText(z.x, z.y, 'Blinded', '#E0A93A');
+  }
+  // Christopher's Glock: an extra attack on top of his fists. 5 rounds, one shot every 8 seconds.
+  const GUN = { len: 1.1, fireAt: 0.5, cd: 8, dmg: 45, range: 560 };
+  const shootPhase = (a) => GUN.len - (a.actUntil - performance.now() / 1000);
+  const gunSlot = () => me && me.inv && me.inv.items.find((s) => s && s.id === 'glock');
+  function fireGlock() {
+    const g = gunSlot(); if (!g || me.act === 'dead' || me.hidden) return;
+    if (me.sleeping) { wake('Woke up'); return; }
+    const now = performance.now() / 1000;
+    if (usesOf(g) <= 0) { floatText(me.x, me.y + 40, 'Out of ammo', '#A9A396'); return; }
+    if (now < (me.gunReady || 0)) { floatText(me.x, me.y + 40, 'Gun ready in ' + Math.ceil(me.gunReady - now) + 's', '#A9A396'); return; }
+    if (me.act && me.act !== 'emote') return;
+    me.gunReady = now + GUN.cd;
+    g.a = usesOf(g) - 1;
+    me.dir = me.face === 'l' ? 'left' : 'right'; me.w = true;
+    startAct('shoot', GUN.len); send(true);
+    const shotId = me.actId;
+    setTimeout(() => {
+      if (!me || me.act !== 'shoot' || me.actId !== shotId) return;
+      gunshot(1); hearNoise(me.x, me.y);
+      let best = null, bd = Infinity;
+      const look = (o, isZombie) => { if (o.act === 'dead') return; const dx = o.x - me.x, dy = o.y - me.y; if (!(me.face === 'r' ? dx > 0 && dx < GUN.range : dx < 0 && dx > -GUN.range) || Math.abs(dy) > 40) return; const d = Math.abs(dx); if (d < bd) { best = { o, isZombie }; bd = d; } };
+      zombies.forEach((z) => look(z, true));
+      if (friendlyFire) others.forEach((o) => look(o, false));
+      me.shotLen = best ? Math.abs(best.o.x - me.x) - 60 : GUN.range;
+      if (best) {
+        const id = uid(), t = performance.now() / 1000;
+        if (best.isZombie) {
+          if (best.o.act !== 'dead' && best.o.hp - GUN.dmg <= 0) onKill();
+          if (amHost()) damageZombie(best.o, GUN.dmg, me.x, id, false);
+          else { best.o.act = 'hit'; best.o.actUntil = t + 0.3; floatText(best.o.x, best.o.y, '-' + GUN.dmg, '#C8101A'); }
+        } else landedOn.set(best.o.userId, t);
+        me.hit = { t: best.isZombie ? best.o.id : best.o.userId, id, d: GUN.dmg, k: 0 };
+        me.hitUntil = t + 1.5;
+      }
+      if (g.a <= 0) floatText(me.x, me.y + 60, 'Last round fired', '#A9A396');
+      invDirty = true; renderInventory(); saveSoon(); send(true);
+    }, GUN.fireAt * 1000);
+  }
+  function updateGunBtn() {
+    const b = $('gunbtn'); if (!b || !me) return;
+    const g = gunSlot(), left = (me.gunReady || 0) - performance.now() / 1000;
+    document.body.classList.toggle('hasgun', !!g);
+    if (!g) return;
+    b.textContent = usesOf(g) <= 0 ? 'EMPTY' : left > 0 ? Math.ceil(left) + 's' : 'FIRE ' + usesOf(g);
+    b.classList.toggle('cool', usesOf(g) <= 0 || left > 0);
+  }
+  setInterval(updateGunBtn, 250);   // treating himself is slower than treating a friend (3 s)
   function updateHealBtn() {
     const b = $('healbtn'); if (!b || !me) return;
     const left = (me.nextHeal || 0) - performance.now() / 1000;
     b.classList.toggle('cool', left > 0);
-    b.textContent = left > 0 ? Math.ceil(left) + 's' : 'HEAL';
+    const k = me.canHeal && kitSlot();
+    b.textContent = !k ? 'NO KIT' : left > 0 ? Math.ceil(left) + 's' : 'HEAL ' + usesOf(k);
+    b.classList.toggle('cool', !k || left > 0);
   }
   setInterval(updateHealBtn, 250);
   // Jerome: shove whoever is in front of him (friend or zombie) away. Never hurts, works with friendly fire off.
@@ -3370,9 +3516,8 @@
     const info = CHARACTERS.find((c) => c.id === charId);
     const spawnX = (6 + row.slot * 3) * T, spawnY = 32 * T;
     const combat = combatFor(charId);
-    WEAPON = WEAPONS[charId] || WEAPONS.adrian;
+    WEAPON = WEAPONS[charId] || FISTS;
     const baseDmg = combat.dmg;
-    if (WEAPON.kind === 'gun') combat.dmg = WEAPON.dmg; else combat.dmg += WEAPON.bonus;
     const stam = staminaFor(charId);
     me = { x: spawnX, y: spawnY, dir: 'down', motion: 0, char: charId, charName: info ? info.name : charId, name: row.name || profile.name, phase: 0, speed: speedsFor(charId),
            hp: combat.maxHp, maxHp: combat.maxHp, dmg: combat.dmg, baseDmg, act: '', actId: 0, actUntil: 0, face: 'r', kb: 0, hit: null, hitUntil: 0, nextPunch: 0, spawn: { x: spawnX, y: spawnY },
@@ -3411,10 +3556,15 @@
     me.food = typeof row.food === 'number' ? row.food / 10 : 85;
     me.water = typeof row.water === 'number' ? row.water / 10 : 80;
     try { me.inv = row.inv ? JSON.parse(row.inv) : null; } catch (e) { me.inv = null; }
-    if (!me.inv || !Array.isArray(me.inv.items)) me.inv = { slots: BASE_SLOTS, items: [{ id: 'water_bottle', n: 1 }, { id: 'chocolate', n: 1 }] };
+    const fresh = !me.inv || !Array.isArray(me.inv.items);
+    if (fresh) me.inv = { slots: BASE_SLOTS, items: [] };
     me.inv.items = me.inv.items.filter((s) => s && ITEMS[s.id]);
-    // everyone starts with their phone, part charged
-    if (!me.inv.phoneGiven) { me.inv.phoneGiven = 1; if (me.inv.items.length < me.inv.slots) me.inv.items.push({ id: 'phone', n: 1, b: 30 + Math.round(Math.random() * 40) }); }
+    // everyone starts with their phone, part charged (Sofia's is full), and nothing else but what they brought
+    if (!me.inv.phoneGiven) { me.inv.phoneGiven = 1; if (me.inv.items.length < me.inv.slots) me.inv.items.push({ id: 'phone', n: 1, b: charId === 'sofia' ? 100 : 30 + Math.round(Math.random() * 40) }); }
+    if (!me.inv.kit) {
+      me.inv.kit = 1;
+      (START_KIT[charId] || []).forEach(([id, ex]) => { if (!me.inv.items.some((s) => s.id === id)) invAdd(id, ex); });
+    }
     renderInventory();
     loadClaims().catch(() => {});
     lastSaved = { hp: me.hp, x: me.x, y: me.y, t: performance.now(), food: Math.round(me.food * 10), water: Math.round(me.water * 10), inv: JSON.stringify(me.inv) };
