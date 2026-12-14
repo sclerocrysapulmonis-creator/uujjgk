@@ -82,6 +82,7 @@
   body.touch #talkbtn kbd { display: none; }
   #talkbox { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%); width: min(520px, calc(100vw - 24px)); z-index: 61; display: none; gap: 6px; background: rgba(8,8,10,0.92); border: 1px solid #3A3A40; padding: 8px; }
   #talkbox.open { display: flex; }
+  @media (min-height: 501px) { #callwheel .cap { top: calc(50% - 226px); } }
   #talkbox input { flex: 1; min-width: 0; background: #16161A; border: 1px solid #3A3A40; color: #FFF; font: 16px Inter, Sarabun, system-ui, sans-serif; padding: 8px 10px; outline: none; }
   #talkbox button { background: #2E2A26; border: 1px solid #5A514A; color: #F3D9A0; font: 700 13px Inter, Sarabun, sans-serif; padding: 0 14px; cursor: pointer; }
   #talkbox small { position: absolute; left: 10px; top: -20px; color: #A9A396; font: 600 11px Inter, Sarabun, sans-serif; text-shadow: 0 1px 4px #000; }
