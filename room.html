@@ -984,6 +984,7 @@
   // upper body alone (the rest are whole-body drawings that fall back to idle / slow steps while dressed differently).
   const OUTFIT_DEFS = {
     oliver: { keys: new Set(["aj+as|b", "aj+as|p", "aj+js+jv|b", "aj+js+jv|p", "aj+js|b", "aj+js|p", "aj+ws|p", "aj|b", "aj|p", "as+hd|p", "as+jj|b", "as+jj|p", "as|b", "as|p", "hd+js|p", "hd+ws|b", "hd+ws|p", "hd|b", "hd|p", "jj+js+jv|b", "jj+js+jv|p", "jj+js|p", "jj|p", "js+jv|b", "js+jv|p", "js|b", "js|p", "none|b", "none|p", "ws|b", "ws|p"]), base: ['hd', 'oj', 'ws'], own: 'oj', torso: ['body', 'walk-1', 'walk-2', 'hurt-body', 'panic-body'], up: true },
+    adrian: { keys: new Set(["as|b", "none|b", "none|p"]), base: ['aj', 'as'], own: 'aj', torso: ['body', 'body-swing-1', 'body-swing-2', 'hurt-body'], up: true },
     jerome: { keys: new Set(["js+jv|b", "js+jv|p", "js|b", "js|p", "none|b", "none|p"]), base: ['jj', 'js', 'jv'], own: 'jj', torso: ['body', 'hurt-body', 'panic-body'], up: false }
   };
   const OUTFIT_DROP = ['aj', 'jj', 'oj', 'jv', 'hd', 'as', 'js', 'ws'];      // when a mix has no drawing, leave these off first
@@ -1010,7 +1011,8 @@
     const g = c.getContext('2d'); g.drawImage(torso, 0, 0); if (eyes) g.drawImage(eyes, 0, 0);
     c.complete = true; c.naturalWidth = c.width; c.naturalHeight = c.height; return c;
   }
-  const OUTFIT_LEGS = { 'leg-l': 'bare-leg-l', 'leg-r': 'bare-leg-r', 'hurt-leg-l': 'bare-leg-l', 'hurt-leg-r': 'bare-leg-r', 'leg-l-up': 'bare-leg-l-up', 'leg-r-up': 'bare-leg-r-up' };
+  const OUTFIT_LEGS = { 'leg-l': 'bare-leg-l', 'leg-r': 'bare-leg-r', 'hurt-leg-l': 'bare-leg-l', 'hurt-leg-r': 'bare-leg-r', 'leg-l-b': 'bare-leg-l', 'leg-r-b': 'bare-leg-r',
+                        'leg-l-up': 'bare-leg-l-up', 'leg-r-up': 'bare-leg-r-up', 'hurt-leg-l-up': 'bare-leg-l-up', 'hurt-leg-r-up': 'bare-leg-r-up' };
   function applyOutfit(a, rig) {
     const def = OUTFIT_DEFS[rig.id]; if (!def) return;
     const ids = a === me ? (me.inv && me.inv.wear ? Object.values(me.inv.wear) : null) : a.wear;
