@@ -438,7 +438,7 @@
   function corridor(name = 'FLOOR ' + FL, ch = 'h') { room(name, 0, 14, 55, 18, ch, { corr: true }); }
 
   // ---- guest rooms: 7 per floor, numbered like 801…807 (top row 01–04, bottom row 05–07)
-  // Every room has a bathroom in the far corner. Room 01 is a single, even rooms are twins, odd rooms doubles.
+  // Every room has one bed and a bathroom in the far corner.
   function guestRoom(i, x0, x1, top) {
     const num = FL * 100 + i, id = String(num);
     room(id, x0, top ? 0 : 18, x1, top ? 14 : 32, 'r', { guest: true });
@@ -448,12 +448,10 @@
     const bx = x1 - 5;
     if (top) { fill(bx, 1, bx, 6, '#'); fill(bx, 6, x1 - 1, 6, '#'); fill(bx + 1, 1, x1 - 1, 5, 'q'); door(x1 - 3, 6, 2, 1, 'q'); }
     else { fill(bx, 26, bx, 31, '#'); fill(bx, 26, x1 - 1, 26, '#'); fill(bx + 1, 27, x1 - 1, 31, 'q'); door(x1 - 3, 26, 2, 1, 'q'); }
-    const kind = i === 1 ? 'single' : i % 2 ? 'double' : 'twin';
-    if (kind === 'single') add('bed', x0 + 1.8, Y(4.4, 4.05), 3.06, 4.05, 30, { art: 'bed-up' });
-    if (kind === 'twin') { add('bed', x0 + 1.1, Y(4.4, 4.05), 3.06, 4.05, 30, { art: 'bed-up' }); add('bed', x0 + 4.6, Y(4.4, 4.05), 3.06, 4.05, 30, { art: 'bed-up' }); }
-    if (kind === 'double') add('bed', x0 + 1.8, Y(5.2, 2.1), 4.12, 2.1, 30, { art: 'bed-side' });
+    // one bed, drawn side-on, against the left wall: the rest of the room stays open to walk through
+    add('bed', x0 + 1.2, Y(4.4, 2.1), 4.12, 2.1, 30, { art: 'bed-side' });
     add('tvdesk', x0 + 1.5, Y(1.1, 0.8), 3, 0.8, 40, { box: 'drawers', cname: 'TV desk', cid: id + '-tv' });
-    add('minibar', x0 + 5.2 + (kind === 'twin' ? 0.4 : 0), Y(1.1, 0.9), 1.4, 0.9, 60, { box: 'minibar', cname: 'Minibar', cid: id + '-mini' });
+    add('minibar', x0 + 5.2, Y(1.1, 0.9), 1.4, 0.9, 60, { box: 'minibar', cname: 'Minibar', cid: id + '-mini' });
     add('wardrobe', x1 - 2.9, Y(7.3, 1), 1.8, 1, 120, { box: 'wardrobe', cname: 'Wardrobe', cid: id + '-ward' });
     if (num % 3) add('luggage', x0 + 6.6, Y(10.5, 0.8), 1.4, 0.8, 44, { box: 'suitcase', cname: 'Suitcase', cid: id + '-case' });
     add('rtable', x1 - 3.6, Y(11, 1.4), 1.6, 1.4, 26);
