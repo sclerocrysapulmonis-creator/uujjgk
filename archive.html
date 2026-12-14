@@ -52,6 +52,7 @@
   .model canvas { position: absolute; inset: 0; display: block; }
   .nomodel { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; }
   .nomodel img { position: static; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+  .nomodel.flip img { height: 92%; }
 
   /* chibi ↔ seated picture */
   .pictoggle { position: absolute; top: 18px; right: 18px; display: flex; z-index: 2; }
@@ -215,6 +216,9 @@
         mk('span', null, 'SPEED'),
         ...[0.5, 1, 2].map((s) => mk('button', { 'aria-pressed': String(s === speed), 'data-s': s, onclick: () => setSpeed(s) }, s + '×')),
         mk('button', { id: 'pp', 'aria-pressed': String(!playing), onclick: togglePlay }, playing ? 'PAUSE' : 'PLAY'));
+    } else if (FLIP[id]) {
+      canvas = ctx = null;
+      showFlip(id, c, th);
     } else {
       canvas = ctx = null;
       $('model').replaceChildren(mk('div', { class: 'nomodel' }, mk('img', { src: c.chibiColor || c.chibi, alt: c.name + (c.chibiColor ? '' : ' sketch') })));
@@ -226,7 +230,10 @@
     const faces = a.faces ? mk('div', { class: 'strip' }, ...a.faces.map(([f, label]) => mk('figure', { class: 'face', style: 'margin:0' },
       mk('img', { src: `assets/portraits/${id}/${f}.png`, alt: c.name + ' · ' + label, loading: 'lazy' }), mk('span', null, label))))
       : mk('div', { class: 'empty' }, 'No expressions drawn yet.');
-    const parts = a.rig ? mk('div', { class: 'strip', id: 'frames' }) : mk('div', { class: 'empty' }, 'No animation parts yet.');
+    const parts = a.rig ? mk('div', { class: 'strip', id: 'frames' })
+      : FLIP[id] ? mk('div', { class: 'strip' }, ...[...new Set(Object.values(FLIP[id]).flatMap((v) => Object.values(v).flat().map(([f]) => f)))]
+          .map((f) => mk('figure', { class: 'frame', title: f, style: 'margin:0' }, mk('img', { src: `assets/archive/${id}/${f}.png`, alt: f, loading: 'lazy' }))))
+      : mk('div', { class: 'empty' }, 'No animation parts yet.');
     $('info').replaceChildren(
       mk('div', { class: 'head' },
         mk('div', { class: 'role' }, c.no + ' · ' + c.role),
@@ -249,6 +256,51 @@
       mk('div', null, mk('div', { class: 'label' }, L.faces), faces),
       mk('div', null, mk('div', { class: 'label', id: 'frameslabel' }, L.parts), parts));
     if (a.rig) renderParts();
+  }
+
+  // Survivors drawn as whole frames (no rig yet): a flipbook of the same frames the game uses, at full size.
+  // Each move: [frame, seconds] in order, looping.
+  const FLIP = {
+    christopher: {
+      front: { STAND: [['front', 1]], WALK: [['front_walk1', 0.22], ['front', 0.18], ['front_walk2', 0.22], ['front', 0.18]],
+               SHOOT: [['gun1', 0.15], ['gun2', 0.15], ['gun3', 0.15], ['gun4', 0.3], ['gun5', 0.2], ['gun3', 0.25], ['front', 0.8]] },
+      side: { STAND: [['side_l', 1]], WALK: [['walk_l', 0.22], ['side_l', 0.18], ['run2_l', 0.22], ['side_l', 0.18]],
+              RUN: [['run_l', 0.16], ['side_l', 0.1], ['walk_l', 0.16], ['side_l', 0.1]] }
+    }
+  };
+  let flip = { view: 'front', move: 'WALK', timer: null };
+  function showFlip(id, c, th) {
+    const set = FLIP[id];
+    if (!set[flip.view]) flip.view = 'front';
+    if (!set[flip.view][flip.move]) flip.move = 'WALK';
+    // preload every frame so switching moves never flashes
+    Object.values(set).forEach((v) => Object.values(v).flat().forEach(([f]) => { const im = new Image(); im.src = `assets/archive/${id}/${f}.png`; }));
+    const img = mk('img', { alt: c.name + ' model, animated' });
+    $('model').replaceChildren(mk('div', { class: 'nomodel flip' }, img));
+    const run = () => {
+      clearTimeout(flip.timer);
+      const seq = set[flip.view][flip.move]; let i = 0;
+      const step = () => {
+        if (cur !== id || pic !== 'model' || !img.isConnected) return;
+        const [f, dur] = seq[i % seq.length];
+        img.src = `assets/archive/${id}/${f}.png`;
+        img.style.transform = flip.view === 'side' && flip.face === 'r' ? 'scaleX(-1)' : '';
+        i++; flip.timer = setTimeout(step, dur * 1000 / speed);
+      };
+      step();
+    };
+    const L = th ? { front: 'ด้านหน้า', side: 'ด้านข้าง', STAND: 'ยืน', WALK: 'เดิน', RUN: 'วิ่ง', SHOOT: 'ยิงปืน' } : { front: 'FRONT', side: 'SIDE', STAND: 'STAND', WALK: 'WALK', RUN: 'RUN', SHOOT: 'SHOOT' };
+    const controls = () => {
+      $('controls').replaceChildren(
+        mk('div', { class: 'views', role: 'group', 'aria-label': 'View' }, ...Object.keys(set).map((v) => mk('button', { class: 'vbtn', 'aria-pressed': String(v === flip.view),
+          onclick: () => { flip.view = v; if (!set[v][flip.move]) flip.move = 'WALK'; controls(); run(); } }, L[v]))),
+        ...Object.keys(set[flip.view]).map((m) => mk('button', { class: 'anim', 'aria-pressed': String(m === flip.move),
+          onclick: () => { flip.move = m; controls(); run(); } }, L[m])),
+        ...(flip.view === 'side' ? [mk('button', { class: 'anim', onclick: () => { flip.face = flip.face === 'r' ? 'l' : 'r'; run(); } }, '⇄')] : []));
+    };
+    controls(); run();
+    $('row2').replaceChildren(mk('span', null, 'SPEED'),
+      ...[0.5, 1, 2].map((v) => mk('button', { 'aria-pressed': String(v === speed), onclick: () => { speed = v; showFlip(id, c, th); } }, v + '×')));
   }
 
   // Playground: the test room, offline on this device, as this survivor
