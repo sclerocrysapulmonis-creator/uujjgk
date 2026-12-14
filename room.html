@@ -108,6 +108,7 @@
   #emotebtn.on { display: block; } #emotebtn.active { background: #2E5A3A; }
   body.touch #emotebtn { right: 136px; bottom: 92px; width: 60px; height: 60px; padding: 0; border-radius: 50%; }
   body.touch #emotebtn kbd { display: none; }
+  body.touch.medic #emotebtn { right: 204px; }
   body.touch #smashbtn { right: 132px; bottom: 88px; width: 68px; height: 68px; padding: 0; border-radius: 50%; font-size: 12px; letter-spacing: 1px; }
   /* touch screens: attack in the right corner, run speeds stacked above it, the other buttons in a column beside it */
   body.touch #gait { left: auto; right: 24px; bottom: 134px; flex-direction: column; gap: 5px; }
@@ -972,7 +973,7 @@
     } else if (!lying) {
       const heldId = isMe ? (me.held && me.held.id) : a.held;
       const hold = !heldId ? null : ITEMS[heldId] && ITEMS[heldId].med ? 'hold-medkit' : ITEMS[heldId] && ITEMS[heldId].water && !ITEMS[heldId].food ? 'hold-water' : ITEMS[heldId] && ITEMS[heldId].food ? 'hold-choc' : null;
-      if (emote) key = EMOTES[a.char];
+      if (emote) { key = EMOTES[a.char]; clock = since; }     // plays from the start each time
       else if (knocked) { key = 'knocked'; clock = since; }
       else if (swinging) { key = atk; clock = sinceAtk * atkSpeed; }        // front attack
       else if (batStance) key = 'bat-ready';
@@ -2690,7 +2691,8 @@
     if (friendlyFire) others.forEach((o) => look(o, true));
     return best;
   }
-  const EMOTES = { oliver: 'emote-67' };
+  // photo emotes (M): Oliver's 67, and a pose for the camera for everyone else
+  const EMOTES = { oliver: 'emote-67', sofia: 'emote-pose', mina: 'emote-cute', adrian: 'emote-peace', jerome: 'emote-heart' };
   const EMOTE_LEN = 8;
   function toggleEmote() {
     if (!EMOTES[me.char] || me.act === 'dead' || me.sleeping) return;
@@ -3269,6 +3271,7 @@
     document.body.classList.toggle('medic', me.canHeal);
     $('punchbtn').textContent = WEAPON.verb;
     $('emotebtn').classList.toggle('on', !!EMOTES[charId]);
+    if (charId !== 'oliver') { $('emotebtn').firstChild.textContent = getLang() === 'th' ? 'โพส' : 'POSE'; $('emotebtn').setAttribute('aria-label', 'Emote: pose for a photo'); }
     if (FINISHERS[charId]) $('smashlbl').textContent = FINISHERS[charId].label;
     try { roomRow = await findRoom(code); } catch (e) {}
     // story and freestyle alike: everyone starts where their own story does, at 11:00 in the morning

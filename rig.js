@@ -218,6 +218,24 @@ window.Rig = (() => {
       sprint: { label: 'SPRINT', parts: ['sprint-1', 'sprint-2'], pose: (t, C = 0.5) => run(t, C, ['sprint-1', 'sprint-2'], 18, 0.014) }
     };
 
+    // Photo emotes: a whole drawing held for the camera, breathing a little and swaying on the hips
+    const photo = (part, under = () => []) => (t) => {
+      const b = wave((t / 2.6) % 1), sway = Math.sin(t * 1.3) * 0.012;
+      return { layers: [...under(t), { p: part, y: -b * 3, sy: 1 + b * 0.006, ay: GROUND, r: sway, rx: W / 2, ry: GROUND }], shadow: 1 };
+    };
+    if (cfg.kind === 'sofia') anims['emote-pose'] = { label: 'EMOTE: PRETTY POSE', parts: ['emote-pose'], pose: photo('emote-pose') };
+    if (cfg.kind === 'mina') anims['emote-cute'] = { label: 'EMOTE: CUTE POSE', parts: ['emote-cute'], pose: photo('emote-cute') };
+    if (cfg.kind === 'adrian') anims['emote-peace'] = { label: 'EMOTE: PEACE', parts: ['emote-peace'], pose: photo('emote-peace') };
+    if (cfg.kind === 'jerome') anims['emote-heart'] = {
+      // gets ready, makes a heart with his hands, then breaks into a grin (upper body drawings on his own legs)
+      label: 'EMOTE: HEART', parts: ['emote-heart-1', 'emote-heart-2', 'emote-heart-3', 'leg-l', 'leg-r'],
+      pose: (t) => {
+        const part = t < 0.55 ? 'emote-heart-1' : t < 1.5 ? 'emote-heart-2' : 'emote-heart-3';
+        const pop = t > 0.55 && t < 0.75 ? Math.sin((t - 0.55) / 0.2 * Math.PI) * 6 : 0;      // a little hop into the heart
+        return { layers: [leg('l', 0), leg('r', 0), body(part, t, { y: -pop })], shadow: 1 };
+      }
+    };
+
     // Adrian losing control (TEST, from sketches): grabs a friend, throws him down, and won't stop hitting
     if (cfg.kind === 'adrian') {
       const SK = (n) => 'sk-berserk-' + n;
