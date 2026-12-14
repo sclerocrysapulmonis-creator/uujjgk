@@ -204,7 +204,9 @@ window.Rig = (() => {
           if (d1 < win) arms = swap(A, B, (p - 0.5 + win) / (2 * win));
           else if (d0 < win) arms = swap(B, A, ((p + win) % 1) / (2 * win));
           else arms = [p < 0.5 ? A : B];
-          return { layers: [legShort('leg-l', ll), legShort('leg-r', lr), ...arms], shadow: 1 - Math.max(ll, lr) * 0.05 };
+          // bare legs (his outfit swapped in by the game) have a drawing of the foot stepping; trousers just shorten
+          const stepLeg = (sd, v) => imgs['leg-' + sd + '-up'] && v > 0.4 ? { p: 'leg-' + sd + '-up', x: 0, y: -(v - 0.4) * 12, a: 1 } : legShort('leg-' + sd, v);
+          return { layers: [stepLeg('l', ll), stepLeg('r', lr), ...arms], shadow: 1 - Math.max(ll, lr) * 0.05 };
         }
       },
       run:    { label: 'RUN', parts: ['run-1', 'run-2'], pose: (t, C = 0.56) => run(t, C, ['run-1', 'run-2'], 15, 0.012) },
@@ -819,7 +821,7 @@ window.Rig = (() => {
         ctx.restore();
       }
     }
-    return { id, W, H, ground: GROUND, waist: WAIST, anims, imgs, ready, drawLayers, pose: (k, t, C) => anims[k].pose(t, C) };
+    return { id, W, H, ground: GROUND, waist: WAIST, anims, imgs, ready, drawLayers, clearCache: () => cache.clear(), pose: (k, t, C) => anims[k].pose(t, C) };
   }
 
   return { W, H, has: (id) => !!CONFIG[id] && !CONFIG[id].archiveOnly, create };

@@ -24,6 +24,25 @@
   #info b { font-size: 14px; letter-spacing: 1px; }
   #info span { color: #A9A396; }
   #card { right: 12px; top: 12px; width: 330px; display: flex; gap: 10px; padding: 8px; }
+  #portrait { position: relative; cursor: pointer; }
+  #bodytag, #bleedtag { position: absolute; left: 0; right: 0; bottom: 0; font-size: 9px; font-weight: 700; letter-spacing: .08em; text-align: center; background: rgba(0,0,0,.6); color: #C9C2B4; padding: 1px 0; pointer-events: none; }
+  #bleedtag { bottom: auto; top: 0; background: #C8101A; color: #fff; animation: bleedPulse 1s infinite alternate; }
+  @keyframes bleedPulse { to { opacity: .55; } }
+  #bodyp { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 94vw); max-height: 86vh; overflow: auto; padding: 12px 14px; z-index: 40; }
+  #bodyp .bhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; letter-spacing: .12em; }
+  #bodyp .bx { background: none; border: 0; color: inherit; font-size: 18px; cursor: pointer; }
+  #bodyp .bgrid { display: grid; grid-template-columns: 130px 1fr; gap: 14px; }
+  #bodyp .bfig { width: 120px; height: 190px; }
+  #bodyp .blegend { display: flex; flex-direction: column; gap: 3px; font-size: 11px; margin-top: 6px; }
+  #bodyp .blegend span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; background: var(--c); border-radius: 2px; }
+  #bodyp h4 { margin: 4px 0 6px; font-size: 11px; letter-spacing: .14em; color: #A9A396; }
+  #bodyp .wrow, #bodyp .crow { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 13px; }
+  #bodyp .wrow.bleed .wkind { color: #FF7A7F; }
+  #bodyp .wpart, #bodyp .cslot { min-width: 78px; color: #A9A396; font-size: 12px; }
+  #bodyp .wkind, #bodyp .cname { flex: 1; }
+  #bodyp button[data-dress], #bodyp button[data-off], #bodyp button[data-on] { background: #2A2A30; color: #F2EFE8; border: 1px solid #55555E; border-radius: 6px; padding: 4px 9px; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+  #bodyp .bnone, #bodyp .bnote { font-size: 12px; color: #A9A396; margin: 4px 0; }
+  @media (max-width: 520px) { #bodyp .bgrid { grid-template-columns: 1fr; } #bodyp .bfig { margin: 0 auto; display: block; } }
   #portrait { width: 78px; height: 92px; flex-shrink: 0; background-color: #B3123A; background-repeat: no-repeat; background-size: cover; background-position: center 18%; }
   #portrait.dead { filter: grayscale(1) brightness(0.7); }
   #card .who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
@@ -337,7 +356,7 @@
   <button class="ph-home" id="ph-home" aria-label="Home screen"></button>
 </div>
 <section class="panel" id="card" aria-label="Your survivor">
-  <div id="portrait" role="img" aria-label="Portrait"></div>
+  <div id="portrait" role="button" tabindex="0" aria-label="Portrait: open your body and clothes (I)"><span id="bodytag">BODY · I</span><span id="bleedtag" hidden>BLEEDING</span></div>
   <div class="who">
     <div class="top"><span class="cname" id="cname">—</span><span class="pname" id="pname"></span></div>
     <div class="bar"><span>HEALTH</span><div class="track"><div class="fill" id="hpfill" style="background:#C8101A;width:100%"></div></div><span id="hpnum"></span></div>
@@ -349,7 +368,8 @@
   </div>
 </section>
 <div class="panel" id="online" aria-live="polite"></div>
-<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search / sleep · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal (Jerome) · <kbd>R</kbd> fire Glock (Christopher) · <kbd>V</kbd> push (Jerome) · <kbd>B</kbd> finish a downed zombie (Mia, Adrian) · <kbd>M</kbd> emote</div>
+<div class="panel" id="bodyp" hidden role="dialog" aria-label="Body and clothes"></div>
+<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search / sleep · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal (Jerome) · <kbd>R</kbd> fire Glock (Christopher) · <kbd>V</kbd> push (Jerome) · <kbd>B</kbd> finish a downed zombie (Mia, Adrian) · <kbd>M</kbd> emote · <kbd>I</kbd> body &amp; clothes</div>
 <div class="panel" id="net">Connecting…</div>
 <div id="reconnect" role="status" hidden>RECONNECTING… your survivor is safe</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
@@ -939,7 +959,63 @@
   function rigFor(a) {
     if (!window.Rig || !Rig.has(a.char)) return null;
     if (!a.rig || a.rig.id !== a.char) a.rig = Rig.create(a.char);   // one per actor so everyone blinks on their own
-    return a.rig.ready() ? a.rig : null;
+    if (!a.rig.ready()) return null;
+    applyOutfit(a, a.rig);
+    return a.rig;
+  }
+  // ---- Oliver's clothes: front drawings for each mix of tops, with trousers (p) or just his boxers (b).
+  // His default look (T-shirt + hoodie + his own jacket + trousers) is the original rig.
+  const OUTFIT_KEYS = new Set(["aj+as|b", "aj+as|p", "aj+js+jv|b", "aj+js+jv|p", "aj+js|b", "aj+js|p", "aj+ws|p", "aj|b", "aj|p", "as+hd|p", "as+jj|b", "as+jj|p", "as|b", "as|p", "hd+js|p", "hd+ws|b", "hd+ws|p", "hd|b", "hd|p", "jj+js+jv|b", "jj+js+jv|p", "jj+js|p", "jj|p", "js+jv|b", "js+jv|p", "js|b", "js|p", "none|b", "none|p", "ws|b", "ws|p"]);
+  const OUTFIT_DROP = ['aj', 'jj', 'jv', 'hd', 'as', 'js', 'ws'];      // when a mix has no drawing, leave these off first
+  function outfitOf(ids) {
+    const arts = new Set(); let legs = 'b';
+    ids.forEach((id) => { const it = ITEMS[id]; if (!it || !it.garment) return; if (it.garment === 'bottom') legs = 'p'; else if (it.art) arts.add(it.art); });
+    if (arts.has('oj')) {
+      if (arts.size === 3 && arts.has('ws') && arts.has('hd')) return { torso: 'default', legs };
+      arts.delete('oj');          // his own jacket is only drawn over the T-shirt and hoodie
+    }
+    let cur = [...arts];
+    const key = (list, b) => (list.length ? list.slice().sort().join('+') : 'none') + '|' + b;
+    for (;;) {
+      if (OUTFIT_KEYS.has(key(cur, legs))) return { torso: key(cur, legs), legs };
+      const other = key(cur, legs === 'p' ? 'b' : 'p');
+      if (OUTFIT_KEYS.has(other)) return { torso: other, legs };
+      if (!cur.length) return { torso: 'none|' + legs, legs };
+      const drop = OUTFIT_DROP.find((x) => cur.includes(x)); cur = cur.filter((x) => x !== drop);
+    }
+  }
+  const outfitImgs = {};
+  const outImg = (name) => outfitImgs[name] || (outfitImgs[name] = Object.assign(new Image(), { src: 'assets/outfit/oliver/' + name + '.png' }));
+  const imgReady = (im) => im.complete && im.naturalWidth;
+  function withEyes(torso, eyes) {
+    const c = document.createElement('canvas'); c.width = torso.naturalWidth; c.height = torso.naturalHeight;
+    const g = c.getContext('2d'); g.drawImage(torso, 0, 0); if (eyes) g.drawImage(eyes, 0, 0);
+    c.complete = true; c.naturalWidth = c.width; c.naturalHeight = c.height; return c;
+  }
+  const OUTFIT_TORSO = ['body', 'walk-1', 'walk-2', 'hurt-body', 'panic-body'];
+  const OUTFIT_LEGS = { 'leg-l': 'bare-leg-l', 'leg-r': 'bare-leg-r', 'hurt-leg-l': 'bare-leg-l', 'hurt-leg-r': 'bare-leg-r', 'leg-l-up': 'bare-leg-l-up', 'leg-r-up': 'bare-leg-r-up' };
+  const OUTFIT_OK = new Set(['idle', 'walk', 'creep', 'hurt-idle', 'hurt-walk', 'panic-idle', 'panic-walk']);   // front moves drawn from these parts
+  function applyOutfit(a, rig) {
+    if (rig.id !== 'oliver') return;
+    const ids = a === me ? (me.inv && me.inv.wear ? Object.values(me.inv.wear) : null) : a.wear;
+    if (!ids) return;
+    const o = outfitOf(ids), sig = o.torso + '/' + o.legs;
+    if (rig._outfit === sig) return;
+    const fileOf = (k) => k.replace('|', '_').replace(/\+/g, '-');
+    const need = [];
+    if (o.torso !== 'default') need.push(outImg(fileOf(o.torso)), outImg('eyes-half'), outImg('eyes-closed'));
+    if (o.legs === 'b') need.push(...Object.values(OUTFIT_LEGS).map(outImg));
+    if (!need.every(imgReady)) return;                // swap only once everything is loaded, so nothing flickers
+    rig._orig = rig._orig || { ...rig.imgs };
+    Object.keys(rig.imgs).forEach((k) => { if (k in rig._orig) rig.imgs[k] = rig._orig[k]; else delete rig.imgs[k]; });
+    if (o.torso !== 'default') {
+      const T = outImg(fileOf(o.torso)), open = withEyes(T);
+      OUTFIT_TORSO.forEach((k) => { if (k in rig._orig || k === 'body') rig.imgs[k] = open; });
+      rig.imgs['body-half'] = withEyes(T, outImg('eyes-half')); rig.imgs['body-closed'] = withEyes(T, outImg('eyes-closed'));
+    }
+    if (o.legs === 'b') Object.entries(OUTFIT_LEGS).forEach(([k, f]) => { if (k in rig._orig || k.endsWith('-up')) rig.imgs[k] = outImg(f); });
+    rig._outfit = sig; rig._custom = sig !== 'default/p';
+    if (rig.clearCache) rig.clearCache();          // resized copies were made from the old pictures
   }
   // which move to show this frame
   function colorPose(a, t, rig, isMe) {
@@ -1001,11 +1077,6 @@
       else key = armed && has('side-bat') ? 'side-bat' : a.w && has('side-guard') ? 'side-guard' : 'side-idle';
       if (rig.anims[key].oneShot) clock = since;
     } else if (!lying) {
-      if (isMe && me.puffUntil && performance.now() / 1000 < me.puffUntil) {      // pepper spray cloud
-      const k = 1 - (me.puffUntil - performance.now() / 1000) / 0.6, dirX = a.face === 'l' ? -1 : 1;
-      ctx.fillStyle = `rgba(230,150,60,${0.45 * (1 - k)})`;
-      for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(a.x + dirX * (50 + k * 110 + i * 16), a.y - 80 + Math.sin(i * 2.1) * 14, 14 + k * 22, 0, Math.PI * 2); ctx.fill(); }
-    }
     const heldId = isMe ? (me.held && me.held.id) : a.held;
       const hold = !heldId ? null : ITEMS[heldId] && ITEMS[heldId].med ? 'hold-medkit' : ITEMS[heldId] && ITEMS[heldId].water && !ITEMS[heldId].food ? 'hold-water' : ITEMS[heldId] && ITEMS[heldId].food ? 'hold-choc' : null;
       if (emote) { key = EMOTES[a.char]; clock = since; }     // plays from the start each time
@@ -1025,7 +1096,8 @@
       else if (a.w && has('guard')) key = armed && has('bat-ready') ? 'bat-ready' : 'guard';
       else if (hold && has(hold)) key = hold;
     } else clock = 0;
-    if (bag && has(key + '-bp')) key += '-bp';                       // the backpack version of this move
+    if (rig._custom && !side && !back && !lying && !OUTFIT_OK.has(key)) { if (a.motion) { key = 'walk'; C = (a.motion === 2 || a.motion === 3 ? 0.62 : 1.15) * 150 / sp.walk; } else key = 'idle'; clock = tt; }
+    if (bag && !rig._custom && has(key + '-bp')) key += '-bp';                       // the backpack version of this move
     const pose = rig.pose(key, clock, C);
     let layers = pose.layers;
     if (a.act === 'dead' || a.sleeping) layers = layers.map((L) => (L.p.startsWith('body') ? { ...L, p: 'body-closed', y: 0, sy: 1 } : L));
@@ -1089,6 +1161,11 @@
       ctx.globalAlpha = 1;
     }
     // gunshot: muzzle flash and tracer for a moment after firing
+    if (a === me && me.puffUntil && performance.now() / 1000 < me.puffUntil) {      // pepper spray cloud
+      const k = 1 - (me.puffUntil - performance.now() / 1000) / 0.6, dirX = a.face === 'l' ? -1 : 1;
+      ctx.fillStyle = `rgba(230,150,60,${0.45 * (1 - k)})`;
+      for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(a.x + dirX * (50 + k * 110 + i * 16), a.y - 80 + Math.sin(i * 2.1) * 14, 14 + k * 22, 0, Math.PI * 2); ctx.fill(); }
+    }
     const sp = a.act === 'shoot' ? shootPhase(a) : -1;
     if (sp >= GUN.fireAt && sp < GUN.fireAt + 0.12) {
       const dirX = a.face === 'l' ? -1 : 1, mx = a.x + dirX * 86, my = a.y - 140;
@@ -1461,6 +1538,7 @@
     if (k === 't') treatWithHeld();
     if (k === 'x') dropHeld();
     if (k === 'r') { if (me.act === 'dead') respawn(); else fireGlock(); }
+    if (k === 'i') toggleBody();
   });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
   addEventListener('blur', () => keys.clear());
@@ -1502,6 +1580,14 @@
   $('emotebtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) toggleEmote(); });
   $('healbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) heal(); });
   $('gunbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) fireGlock(); });
+  $('portrait').addEventListener('click', () => { if (me) toggleBody(); });
+  $('bodyp').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || !me) return;
+    if (b.dataset.close) toggleBody(false);
+    else if (b.dataset.dress != null) dressWound(+b.dataset.dress);
+    else if (b.dataset.off) takeOff(b.dataset.off);
+    else if (b.dataset.on != null) wearSlotItem(+b.dataset.on);
+  });
   $('pushbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (me) push(); });
   $('weaponbtn').addEventListener('click', () => toggleWeapon());
   $('prompt').addEventListener('click', () => interact());
@@ -2052,7 +2138,7 @@
              sl: me.slot, w: me.w ? 1 : 0, ex: me.exhausted ? 1 : 0, hi: me.held ? me.held.id : null,
              gv: me.gifts.length ? me.gifts.map(({ t, id, item, ex }) => ({ t, id, item, ex })) : null, ga: me.acks.length ? me.acks.map(({ id, ok }) => ({ id, ok })) : null,
              hl: me.heal && now < me.healUntil ? me.heal : null, hu: me.helpUp && now < me.helpUntil ? me.helpUp : null,
-             pu: me.push && now < me.pushUntil ? me.push : null, ps: me.spray && now < me.sprayUntil ? me.spray : null, sp: me.sleeping ? 1 : 0, hd: me.hidden ? 1 : 0, cr: me.crouch ? 1 : 0, bp: me.inv && me.inv.slots >= BAG_SLOTS ? 1 : 0, sy: me.say ? { id: me.say.id, k: me.say.k, v: me.say.v, x: me.say.x } : null, sn: me.mind || 0, wb: WEAPON === WEAPON_ITEMS.bat ? 1 : 0,
+             pu: me.push && now < me.pushUntil ? me.push : null, ps: me.spray && now < me.sprayUntil ? me.spray : null, sp: me.sleeping ? 1 : 0, hd: me.hidden ? 1 : 0, cr: me.crouch ? 1 : 0, bp: me.inv && me.inv.slots >= BAG_SLOTS ? 1 : 0, sy: me.say ? { id: me.say.id, k: me.say.k, v: me.say.v, x: me.say.x } : null, sn: me.mind || 0, wb: WEAPON === WEAPON_ITEMS.bat ? 1 : 0, wr: me.inv && me.inv.wear ? Object.values(me.inv.wear).join('.') : null,
              ...phonePayload(),
              z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx, s }) => ({ t, id, d, fx, s })) : null };
   }
@@ -2089,7 +2175,7 @@
     }
     const prevAi = o.actId;
     Object.assign(o, { userId: pr.userId, tx: meta.x, ty: meta.y, dir: meta.d || 'down', motion: meta.m || 0, char: meta.c || 'adrian', name: meta.n || 'Survivor', charName: charInfo ? charInfo.name : '', seen: Date.now(),
-                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null, tired: !!meta.ex, sleeping: !!meta.sp, hidden: !!meta.hd, crouch: !!meta.cr, bag: !!meta.bp, mind: meta.sn || 0, bat: !!meta.wb });
+                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null, tired: !!meta.ex, sleeping: !!meta.sp, hidden: !!meta.hd, crouch: !!meta.cr, bag: !!meta.bp, mind: meta.sn || 0, bat: !!meta.wb, wear: meta.wr ? meta.wr.split('.') : null });
     const now = performance.now() / 1000;
     if (meta.a === 'dead') { if (o.act !== 'dead') playDeath(volAt(o.x, o.y)); o.act = 'dead'; }
     else if (meta.ai && meta.ai !== prevAi && ['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'smash', 'eat', 'drink', 'emote', 'shoot'].includes(meta.a)) {
@@ -2264,7 +2350,28 @@
     clothes:      { name: 'Clean clothes', mind: 15, wear: true, icon: 'shirt', stack: 1 },
     pepper_spray: { name: 'Pepper spray', spray: true, uses: 3, icon: 'spray', stack: 1 },
     doctor_kit:   { name: "Jerome's first aid kit", kit: true, uses: 10, icon: 'medkit', stack: 1 },
-    glock:        { name: 'Glock', gun: true, ammo: 5, icon: 'gun', stack: 1 }
+    glock:        { name: 'Glock', gun: true, ammo: 5, icon: 'gun', stack: 1 },
+    // clothes you can take off, hand over (G) and put on. art = which of Oliver's outfit drawings it shows in
+    white_shirt:  { name: "Oliver's T-shirt", garment: 'inner', art: 'ws', icon: 'shirt', stack: 1 },
+    hoodie:       { name: "Oliver's hoodie", garment: 'mid', art: 'hd', icon: 'shirt', stack: 1 },
+    oli_jacket:   { name: "Oliver's jacket", garment: 'outer', art: 'oj', icon: 'jacket', stack: 1 },
+    oli_pants:    { name: "Oliver's trousers", garment: 'bottom', icon: 'pants', stack: 1 },
+    a_shirt:      { name: "Adrian's henley", garment: 'inner', art: 'as', icon: 'shirt', stack: 1 },
+    a_jacket:     { name: "Adrian's leather jacket", garment: 'outer', art: 'aj', icon: 'jacket', stack: 1 },
+    a_pants:      { name: "Adrian's trousers", garment: 'bottom', icon: 'pants', stack: 1 },
+    j_shirt:      { name: "Jerome's shirt", garment: 'inner', art: 'js', icon: 'shirt', stack: 1 },
+    j_vest:       { name: "Jerome's sweater vest", garment: 'mid', art: 'jv', icon: 'shirt', stack: 1 },
+    j_jacket:     { name: "Jerome's jacket", garment: 'outer', art: 'jj', icon: 'jacket', stack: 1 },
+    j_pants:      { name: "Jerome's trousers", garment: 'bottom', icon: 'pants', stack: 1 },
+    m_top:        { name: "Mia's top", garment: 'inner', icon: 'shirt', stack: 1 },
+    m_bottom:     { name: "Mia's bottoms", garment: 'bottom', icon: 'pants', stack: 1 },
+    s_top:        { name: "Sofia's top", garment: 'inner', icon: 'shirt', stack: 1 },
+    s_bottom:     { name: "Sofia's bottoms", garment: 'bottom', icon: 'pants', stack: 1 },
+    c_shirt:      { name: "Christopher's clerical shirt", garment: 'inner', icon: 'shirt', stack: 1 },
+    c_coat:       { name: "Christopher's coat", garment: 'outer', icon: 'jacket', stack: 1 },
+    c_pants:      { name: "Christopher's trousers", garment: 'bottom', icon: 'pants', stack: 1 },
+    k_shirt:      { name: "Kate's shirt", garment: 'inner', icon: 'shirt', stack: 1 },
+    k_pants:      { name: "Kate's trousers", garment: 'bottom', icon: 'pants', stack: 1 }
   };
   // items that carry their own count (uses or rounds) in the slot
   const usesOf = (s) => { const it = ITEMS[s.id]; return it.gun ? (s.a ?? it.ammo) : it.uses ? (s.u ?? it.uses) : null; };
@@ -2286,7 +2393,9 @@
     cloth: '<path d="M4 6h16v12H4z"/><path d="M4 10h16M8 6v12"/>',
     shirt: '<path d="M8 3l-5 4 3 3 2-1v12h8V9l2 1 3-3-5-4a4 4 0 0 1-8 0z"/>',
     spray: '<rect x="8" y="9" width="8" height="12" rx="1"/><path d="M10 9V6h4v3M14 6h3M19 4l2-1M19 7h3"/>',
-    gun: '<path d="M3 7h17v4H10l-1 2H7l-1 7H3l1-7z"/><path d="M9 13l2 3h2"/>'
+    gun: '<path d="M3 7h17v4H10l-1 2H7l-1 7H3l1-7z"/><path d="M9 13l2 3h2"/>',
+    jacket: '<path d="M8 3L3 7v13h5V10M16 3l5 4v13h-5V10M8 3l4 5 4-5M12 8v12"/>',
+    pants: '<path d="M6 3h12l1 18h-5l-2-11-2 11H5z"/>'
   };
   // What each kind of container can hold: [min items, max items, [item, weight], ...]
   const LOOT = {
@@ -2361,6 +2470,14 @@
     if (inv.items.length < inv.slots) { inv.items.push({ id, n: 1 }); return true; }
     return false;
   }
+  // what each survivor is wearing at the start
+  const START_WEAR = {
+    oliver: ['white_shirt', 'hoodie', 'oli_jacket', 'oli_pants'],
+    adrian: ['a_shirt', 'a_jacket', 'a_pants'],
+    jerome: ['j_shirt', 'j_vest', 'j_jacket', 'j_pants'],
+    mina: ['m_top', 'm_bottom'], sofia: ['s_top', 's_bottom'],
+    christopher: ['c_shirt', 'c_coat', 'c_pants'], kate: ['k_shirt', 'k_pants']
+  };
   // what each survivor has on them at the start (everything else is in their suitcase or out there)
   const START_KIT = {
     sofia:       [['chocolate']],
@@ -2372,9 +2489,28 @@
     const s = me.inv.items[i]; if (!s) return;
     if (--s.n <= 0) me.inv.items.splice(i, 1);
   }
+  const WEAR_SLOTS = ['outer', 'mid', 'inner', 'bottom'];
+  function wearSlotItem(i) {
+    const s = me.inv.items[i]; const it = s && ITEMS[s.id]; if (!it || !it.garment) return;
+    const old = me.inv.wear[it.garment];
+    me.inv.items.splice(i, 1); me.held = null;
+    me.inv.wear[it.garment] = s.id;
+    if (old) me.inv.items.splice(i, 0, { id: old, n: 1 });       // what you had on goes where the new one was
+    floatText(me.x, me.y + 40, (getLang() === 'th' ? 'ใส่ ' : 'Put on ') + it.name, '#F3D9A0');
+    afterWear();
+  }
+  function takeOff(slot) {
+    const id = me.inv.wear[slot]; if (!id || me.act === 'dead') return;
+    if (me.inv.items.length >= me.inv.slots) { floatText(me.x, me.y + 40, getLang() === 'th' ? 'กระเป๋าเต็ม ถอดไม่ได้' : 'No room in your pockets', '#E0A93A'); return; }
+    delete me.inv.wear[slot]; invAdd(id);
+    floatText(me.x, me.y + 40, (getLang() === 'th' ? 'ถอด ' : 'Took off ') + ITEMS[id].name, '#F3D9A0');
+    afterWear();
+  }
+  function afterWear() { invDirty = true; renderInventory(); renderBody(); saveSoon(); send(true); }
   function useSlot(i) {
     const s = me.inv.items[i]; if (!s || me.act === 'dead') return;
     const it = ITEMS[s.id]; if (!it) return;
+    if (it.garment) { wearSlotItem(i); return; }
     if (it.phone) { openPhone(); return; }
     if (it.gun) { fireGlock(); return; }
     if (it.spray) { sprayAhead(); return; }
@@ -2395,7 +2531,7 @@
       if (it.stamina) me.st = Math.min(me.maxSt, me.st + it.stamina);
       if (it.energy) me.energy = clamp(me.energy + it.energy);
       if (it.mind) me.sanity = clamp(me.sanity + it.mind);
-      if (it.hp) { const amt = it.hp * (me.canHeal ? 2 : 1); me.hp = Math.min(me.maxHp, me.hp + amt); floatText(me.x, me.y, '+' + amt, '#7BC47F'); }
+      if (it.hp) { const amt = it.hp * (me.canHeal ? 2 : 1); me.hp = Math.min(me.maxHp, me.hp + amt); floatText(me.x, me.y, '+' + amt, '#7BC47F'); if (it.med) bandageWorst(); }
       else floatText(me.x, me.y, it.water && !it.food ? 'Drank ' + it.name : 'Ate ' + it.name, '#F3D9A0');
       // survivors drawn with eating / drinking moves show them
       if (!it.hp && me.rig && me.rig.anims.eat && !me.act) startAct(it.water && !it.food ? 'drink' : 'eat', 1.9);
@@ -2450,6 +2586,7 @@
     if (it.spray) parts.push(it.uses + ' sprays · stops zombies in front of you for ' + SPRAY.stun + ' s');
     if (it.kit) parts.push(it.uses + ' treatments · H to heal');
     if (it.keep) parts.push('no use yet');
+    if (it.garment) parts.push('clothes · U to put on · I to see what you wear');
     return parts.length ? ' (' + parts.join(', ') + ')' : '';
   }
   const clamp = (v) => Math.max(0, Math.min(100, v));
@@ -2536,7 +2673,7 @@
     const it = ITEMS[s.id];
     const hurt = it.med ? mateNear(needsCare) : null;
     const mate = mateNear(canTake);
-    const useLabel = it.phone ? 'OPEN' : it.gun ? 'FIRE' : it.spray ? 'SPRAY' : it.kit ? 'TREAT' : it.bag || it.wear ? 'WEAR' : it.med ? 'USE ON ME' : it.water && !it.food || (it.water || 0) > (it.food || 0) ? 'DRINK' : 'EAT';
+    const useLabel = it.garment ? 'WEAR' : it.phone ? 'OPEN' : it.gun ? 'FIRE' : it.spray ? 'SPRAY' : it.kit ? 'TREAT' : it.bag || it.wear ? 'WEAR' : it.med ? 'USE ON ME' : it.water && !it.food || (it.water || 0) > (it.food || 0) ? 'DRINK' : 'EAT';
     const sig = [s.id, s.n, hurt && hurt.userId, hurt && hurt.act, mate && mate.userId, me.inv.slots].join('|');
     if (!force && sig === actSig && !box.hidden) return;
     actSig = sig;
@@ -2888,6 +3025,7 @@
   function takeHit(dmg, fromX, shove, byFriend, knock) {
     if (me.act === 'dead') return;
     if (me.sleeping) wake('Woke up!');
+    const fromZombie = !byFriend && dmg > 0;
     dmg = Math.max(1, Math.round(dmg * (me.armor || 1)));
     me.hp = Math.max(0, me.hp - dmg);
     { const t = performance.now() / 1000;              // badly hurt: shout for the doctor (not too often)
@@ -2902,6 +3040,7 @@
     } else {
       // floored: a heavy blow from a friend, a hit while already down, or sometimes a zombie's shove
       const wasDown = me.act === 'down';
+      if (fromZombie) addWound(wasDown);
       if (knock || wasDown || (shove && Math.random() < 0.3)) { startAct('down', DOWN_LEN); me.motion = 0; me.kb = (me.x >= fromX ? 1 : -1) * 200; if (!wasDown) floatText(me.x, me.y + 40, SANDBOX_MODE ? 'Knocked down! (E to get up — playground only)' : 'Knocked down! A friend must help you up', '#E0A93A'); }
       else if (shove) { startAct('pushed', 0.55); me.kb = (me.x >= fromX ? 1 : -1) * 520; floatText(me.x, me.y + 40, 'Shoved!', '#8C9BE0'); }
       else if (byFriend && me.rig && me.rig.anims.knocked) { startAct('knocked', 0.7); me.kb = (me.x >= fromX ? 1 : -1) * 320; }   // a teammate's punch sends you flying
@@ -2930,12 +3069,12 @@
     let best = null, bestD = 120;
     others.forEach((o) => { const d = Math.hypot(o.x - me.x, o.y - me.y); if (d < bestD && (o.act === 'dead' || o.hp < o.maxHp)) { best = o; bestD = d; } });
     if (!best) {
-      if (me.hp >= me.maxHp) { floatText(me.x, me.y + 40, 'No one to treat', '#A9A396'); return; }
+      if (me.hp >= me.maxHp && !me.wounds.some((w) => !w.bd)) { floatText(me.x, me.y + 40, 'No one to treat', '#A9A396'); return; }
       if (me.exhausted || me.st < SELF_HEAL.cost) { tooTired(); return; }
       spendStamina(SELF_HEAL.cost);
       me.nextHeal = now + SELF_HEAL.cd;
-      const amt = Math.min(SELF_HEAL.amt, me.maxHp - me.hp);
-      me.hp += amt; floatText(me.x, me.y, '+' + amt, '#7BC47F'); useKit(); updateCard(); send(true);
+      const amt = Math.max(0, Math.min(SELF_HEAL.amt, me.maxHp - me.hp));
+      me.hp += amt; floatText(me.x, me.y, '+' + amt, '#7BC47F'); bandageWorst(); useKit(); updateCard(); send(true);
       return;
     }
     const revive = best.act === 'dead';
@@ -2952,6 +3091,125 @@
   }
 
   const SELF_HEAL = { amt: 20, cost: 20, cd: 15 };
+  // ---- Body: wounds on each part, like Project Zomboid. A zombie's hit leaves a scratch, a laceration or a bite.
+  // Open wounds bleed until bandaged (a scratch stops by itself after a while); bandaged wounds close over time.
+  const BODY_PARTS = {
+    hd: ['Head', 'หัว'], nk: ['Neck', 'คอ'], ch: ['Torso', 'ลำตัว'],
+    la: ['Left arm', 'แขนซ้าย'], ra: ['Right arm', 'แขนขวา'], lh: ['Left hand', 'มือซ้าย'], rh: ['Right hand', 'มือขวา'],
+    ll: ['Left leg', 'ขาซ้าย'], rl: ['Right leg', 'ขาขวา'], lf: ['Left foot', 'เท้าซ้าย'], rf: ['Right foot', 'เท้าขวา']
+  };
+  const HIT_WEIGHT = { hd: 5, nk: 5, ch: 14, la: 13, ra: 13, lh: 9, rh: 9, ll: 10, rl: 10, lf: 6, rf: 6 };
+  const WOUND = {
+    s: { en: 'Scratch', th: 'แผลข่วน', bleed: 0.05, heal: 240, stops: 90 },
+    l: { en: 'Laceration', th: 'แผลฉีก', bleed: 0.15, heal: 480 },
+    b: { en: 'Bite', th: 'แผลกัด', bleed: 0.2, heal: 720 }
+  };
+  const MAX_WOUNDS = 8;
+  const isBleeding = (w) => !w.bd && !(WOUND[w.k].stops && w.a >= WOUND[w.k].stops);
+  // saved inside the inventory as "part.kind.bandaged.healed.age"
+  const packWounds = (list) => list.length ? list.map((w) => [w.p, w.k, w.bd ? 1 : 0, Math.floor(w.h), Math.min(999, Math.floor(w.a))].join('.')) : null;
+  function unpackWounds(v) {
+    if (!Array.isArray(v)) return [];
+    return v.map((x) => { const [p, k, bd, h, a] = String(x).split('.'); return BODY_PARTS[p] && WOUND[k] ? { p, k, bd: bd === '1', h: +h || 0, a: +a || 0 } : null; }).filter(Boolean).slice(0, MAX_WOUNDS);
+  }
+  function pickPart() {
+    let r = Math.random() * Object.values(HIT_WEIGHT).reduce((x, y) => x + y, 0);
+    for (const [p, w] of Object.entries(HIT_WEIGHT)) { if ((r -= w) <= 0) return p; }
+    return 'ch';
+  }
+  function addWound(floored) {
+    const r = Math.random(), k = r < (floored ? 0.3 : 0.12) ? 'b' : r < (floored ? 0.6 : 0.42) ? 'l' : 's';
+    const p = pickPart(), th = getLang() === 'th';
+    const same = me.wounds.find((w) => w.p === p && w.k === k);
+    if (same) { same.bd = false; same.h = Math.max(0, same.h - WOUND[k].heal * 0.3); same.a = 0; }      // reopened
+    else if (me.wounds.length < MAX_WOUNDS) me.wounds.push({ p, k, bd: false, h: 0, a: 0 });
+    floatText(me.x, me.y + 64, (th ? WOUND[k].th + 'ที่' + BODY_PARTS[p][1] : WOUND[k].en + ' · ' + BODY_PARTS[p][0].toLowerCase()), k === 'b' ? '#FF5A5F' : '#E0A93A');
+    woundsChanged();
+  }
+  // the worst open wound gets the bandage
+  function bandageWorst() {
+    const open = me.wounds.filter((w) => !w.bd).sort((x, y) => WOUND[y.k].bleed - WOUND[x.k].bleed);
+    if (!open.length) return false;
+    open[0].bd = true;
+    floatText(me.x, me.y + 64, getLang() === 'th' ? 'พันแผลแล้ว' : 'Bandaged', '#7BC47F');
+    woundsChanged(); return true;
+  }
+  // bandage one wound from the body panel with whatever dressing is in your pockets (cheapest first)
+  const DRESSINGS = ['cloth', 'bandage', 'medkit'];
+  function dressWound(i) {
+    const w = me.wounds[i]; if (!w || w.bd || me.act === 'dead') return;
+    const slot = DRESSINGS.map((id) => me.inv.items.findIndex((x) => x && x.id === id)).find((j) => j >= 0);
+    if (slot == null || slot < 0) { floatText(me.x, me.y + 40, getLang() === 'th' ? 'ไม่มีผ้าหรือผ้าพันแผล' : 'No cloth or bandage', '#A9A396'); return; }
+    const it = ITEMS[me.inv.items[slot].id];
+    w.bd = true;
+    if (it.hp) me.hp = Math.min(me.maxHp, me.hp + it.hp * (me.canHeal ? 2 : 1));
+    invRemoveAt(slot);
+    floatText(me.x, me.y + 64, (getLang() === 'th' ? 'พันแผลด้วย ' : 'Bandaged with ') + it.name.toLowerCase(), '#7BC47F');
+    invDirty = true; renderInventory(); updateCard(); woundsChanged(); send(true);
+  }
+  let woundsDirty = false, bleedAcc = 0, lastWoundSave = 0;
+  function woundsChanged() { woundsDirty = true; renderBody(); saveWounds(); }
+  function saveWounds() { me.inv.body = packWounds(me.wounds); lastWoundSave = performance.now(); woundsDirty = false; saveSoon(); }
+  setInterval(() => {
+    if (!me || !me.wounds || me.act === 'dead') return;
+    let bleed = 0, healed = null;
+    me.wounds.forEach((w) => {
+      w.a += 1;
+      if (isBleeding(w)) bleed += WOUND[w.k].bleed;
+      w.h += w.bd ? 1 : (w.k === 's' ? 0.5 : 0);
+      if (w.h >= WOUND[w.k].heal) healed = w;
+    });
+    if (healed) { me.wounds.splice(me.wounds.indexOf(healed), 1); floatText(me.x, me.y + 64, getLang() === 'th' ? 'แผลหายแล้ว' : 'A wound has healed', '#7BC47F'); woundsChanged(); }
+    me.bleeding = bleed > 0;
+    $('bleedtag').hidden = !me.bleeding;
+    bleedAcc += Math.min(0.5, bleed);
+    if (bleedAcc >= 1) {
+      const d = Math.floor(bleedAcc); bleedAcc -= d;
+      me.hp = Math.max(0, me.hp - d); updateCard();
+      if (me.hp <= 0) takeHit(0, me.x);
+    }
+    if (!$('bodyp').hidden) renderBody();
+    if (woundsDirty || performance.now() - lastWoundSave > 30000) saveWounds();
+  }, 1000);
+  // ---- the body panel (I): wounds and clothes
+  const BODY_SHAPES = {
+    hd: '<circle cx="60" cy="22" r="16"/>', nk: '<rect x="54" y="38" width="12" height="9" rx="3"/>',
+    ch: '<rect x="40" y="47" width="40" height="58" rx="8"/>',
+    // the figure faces you, so their left side is on your right
+    ra: '<rect x="25" y="49" width="13" height="50" rx="6"/>', la: '<rect x="82" y="49" width="13" height="50" rx="6"/>',
+    rh: '<circle cx="31" cy="107" r="7"/>', lh: '<circle cx="89" cy="107" r="7"/>',
+    rl: '<rect x="42" y="107" width="16" height="64" rx="7"/>', ll: '<rect x="62" y="107" width="16" height="64" rx="7"/>',
+    rf: '<ellipse cx="49" cy="178" rx="10" ry="6"/>', lf: '<ellipse cx="71" cy="178" rx="10" ry="6"/>'
+  };
+  function partColor(p) {
+    const ws = me.wounds.filter((w) => w.p === p);
+    if (!ws.length) return '#3A3A40';
+    if (ws.some(isBleeding)) return '#C8101A';
+    if (ws.some((w) => !w.bd)) return '#B8742A';
+    return '#C9C2B4';
+  }
+  function renderBody() {
+    const box = $('bodyp'); if (!box || box.hidden || !me) return;
+    const th = getLang() === 'th', L = (en, t2) => th ? t2 : en;
+    const fig = '<svg viewBox="0 0 120 190" class="bfig" aria-hidden="true">' + Object.entries(BODY_SHAPES).map(([p, sh]) => sh.replace('/>', ` fill="${partColor(p)}" stroke="#15151a" stroke-width="1.5"/>`)).join('') + '</svg>';
+    const wounds = me.wounds.length ? me.wounds.map((w, i) => {
+      const st = isBleeding(w) ? L('bleeding', 'เลือดออก') : w.bd ? L('bandaged', 'พันแล้ว') : L('not bleeding', 'เลือดหยุดแล้ว');
+      const pct = Math.round(w.h / WOUND[w.k].heal * 100);
+      return `<div class="wrow${isBleeding(w) ? ' bleed' : ''}"><span class="wpart">${L(BODY_PARTS[w.p][0], BODY_PARTS[w.p][1])}</span><span class="wkind">${L(WOUND[w.k].en, WOUND[w.k].th)} · ${st} · ${L('healed', 'หาย')} ${pct}%</span>${w.bd ? '' : `<button data-dress="${i}">${L('BANDAGE', 'พันแผล')}</button>`}</div>`;
+    }).join('') : `<p class="bnone">${L('No wounds.', 'ไม่มีบาดแผล')}</p>`;
+    const SLOT_L = { outer: L('Jacket', 'ชั้นนอก'), mid: L('Middle', 'ชั้นกลาง'), inner: L('Shirt', 'ชั้นใน'), bottom: L('Trousers', 'กางเกง') };
+    const wear = WEAR_SLOTS.map((k) => { const id = me.inv.wear[k];
+      return `<div class="crow"><span class="cslot">${SLOT_L[k]}</span><span class="cname">${id ? ITEMS[id].name : '<i>' + L('nothing', 'ไม่ได้ใส่') + '</i>'}</span>${id ? `<button data-off="${k}">${L('TAKE OFF', 'ถอด')}</button>` : ''}</div>`; }).join('');
+    const spare = me.inv.items.map((x, i) => x && ITEMS[x.id] && ITEMS[x.id].garment ? `<div class="crow"><span class="cslot">${L('In pocket', 'ในกระเป๋า')}</span><span class="cname">${ITEMS[x.id].name}</span><button data-on="${i}">${L('PUT ON', 'ใส่')}</button></div>` : '').join('');
+    box.innerHTML = `<div class="bhead"><b>${L('BODY', 'ร่างกาย')}</b><button class="bx" data-close="1" aria-label="Close">✕</button></div>
+      <div class="bgrid"><div>${fig}<div class="blegend"><span style="--c:#C8101A">${L('bleeding', 'เลือดออก')}</span><span style="--c:#C9C2B4">${L('bandaged', 'พันแล้ว')}</span></div></div>
+      <div><h4>${L('Wounds', 'บาดแผล')}</h4>${wounds}<h4>${L('Clothes', 'เสื้อผ้า')}</h4>${wear}${spare}
+      <p class="bnote">${L('Take clothes off to hand them to a friend with G.', 'ถอดเสื้อผ้าแล้วกด G เพื่อส่งให้เพื่อนได้')}</p></div></div>`;
+  }
+  function toggleBody(force) {
+    const box = $('bodyp'); box.hidden = force != null ? !force : !box.hidden;
+    if (!box.hidden) renderBody();
+  }
   // Pepper spray: zombies just in front of you stop where they are for a few seconds
   const SPRAY = { range: 170, stun: 4 };
   function sprayAhead() {
@@ -3099,11 +3357,14 @@
     if (me.act === 'dead') { me.act = ''; me.actId++; me.hp = Math.min(me.maxHp, h.amt); $('youdied').hidden = true; $('respawn').hidden = true; }
     else me.hp = Math.min(me.maxHp, me.hp + h.amt);
     floatText(me.x, me.y, '+' + h.amt, '#7BC47F');
+    bandageWorst();
     saveSoon(); send(true); updateCard(); renderOnline();
   }
 
+  if (SANDBOX_MODE) window.__body = { addWound, takeOff, toggleBody, bandageWorst, dressWound };   // playground tests only
   function respawn() {
     if (me.act !== 'dead') return;
+    me.wounds = []; me.inv.body = null; renderBody();
     me.hp = me.maxHp; me.st = me.maxSt; me.exhausted = false; me.sleeping = false; me.sanity = Math.max(me.sanity, 50); me.energy = Math.max(me.energy, 60); me.act = ''; me.actId++; me.x = me.spawn.x; me.y = me.spawn.y; me.dir = 'down';
     $('youdied').hidden = true; $('respawn').hidden = true;
     send(true); updateCard(); renderOnline(); saveSoon();
@@ -3561,6 +3822,10 @@
     me.inv.items = me.inv.items.filter((s) => s && ITEMS[s.id]);
     // everyone starts with their phone, part charged (Sofia's is full), and nothing else but what they brought
     if (!me.inv.phoneGiven) { me.inv.phoneGiven = 1; if (me.inv.items.length < me.inv.slots) me.inv.items.push({ id: 'phone', n: 1, b: charId === 'sofia' ? 100 : 30 + Math.round(Math.random() * 40) }); }
+    if (!me.inv.wear || typeof me.inv.wear !== 'object') me.inv.wear = {};
+    if (!me.inv.wearGiven) { me.inv.wearGiven = 1; (START_WEAR[charId] || []).forEach((id) => { me.inv.wear[ITEMS[id].garment] = id; }); }
+    Object.keys(me.inv.wear).forEach((k) => { if (!ITEMS[me.inv.wear[k]]) delete me.inv.wear[k]; });
+    me.wounds = unpackWounds(me.inv.body);
     if (!me.inv.kit) {
       me.inv.kit = 1;
       (START_KIT[charId] || []).forEach(([id, ex]) => { if (!me.inv.items.some((s) => s.id === id)) invAdd(id, ex); });
