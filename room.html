@@ -2843,8 +2843,11 @@
     me.sanity = clamp(me.sanity - n * mindK());
     if (why) floatText(me.x, me.y + 20, why, '#D98AB5');
   }
+  // Christopher: awake for a week on one sleep, but when he sleeps it is three days straight (72 game hours);
+  // and he needs to kill. Two game hours without a kill and his mind starts to fray.
+  const CHRIS = { awakeDays: 7, sleepHours: 72, killGap: 120, fray: 0.15 };
   function onKill() {
-    me.kills++;
+    me.kills++; me.lastKillAt = performance.now() / 1000;
     if (me.char === 'christopher') { me.sanity = clamp(me.sanity + 4); floatText(me.x, me.y + 20, '+sanity', '#D98AB5'); return; }   // a sadist: killing steadies him
     loseSanity(6, '-sanity');
   }
@@ -2856,10 +2859,20 @@
     me.preSleep = { x: me.x, y: me.y };                      // lie down on it; stand back up where you were
     me.x = spot.x + spot.w / 2; me.y = spot.kind === 'bed' ? spot.y + spot.h * 0.55 : spot.y + spot.h * 0.8;
     floatText(me.x, me.y, spot.kind === 'bed' ? 'Sleeping…' : 'Napping…', '#B9B0F0');
+    if (me.char === 'christopher') {
+      me.sleepUntil = performance.now() / 1000 + CHRIS.sleepHours * 3600 / TIME_SCALE;
+      floatText(me.x, me.y + 30, getLang() === 'th' ? 'หลับลึก 3 วัน' : 'Out cold for three days', '#B9B0F0');
+    }
     renderMoodles.last = null; send(true);
   }
-  function wake(msg) {
+  function wake(msg, force) {
     if (!me.sleeping) return;
+    const left = (me.sleepUntil || 0) - performance.now() / 1000;
+    if (me.char === 'christopher' && left > 0 && !force) {      // you can't rouse him early, only a blow does
+      if (!wake.nag || performance.now() - wake.nag > 2500) { wake.nag = performance.now(); floatText(me.x, me.y + 30, (getLang() === 'th' ? 'ยังหลับลึกอยู่ · อีก ' : 'Still out cold · ') + Math.ceil(left * TIME_SCALE / 3600) + (getLang() === 'th' ? ' ชม.' : ' h left'), '#B9B0F0'); }
+      return;
+    }
+    me.sleepUntil = 0;
     me.sleeping = false;
     if (me.preSleep) { me.x = me.preSleep.x; me.y = me.preSleep.y; me.preSleep = null; }
     if (msg) floatText(me.x, me.y, msg, '#B9B0F0');
@@ -2870,13 +2883,24 @@
     if (me.sleeping) {
       me.energy = clamp(me.energy + (me.sleepSpot === 'bed' ? 4 : 2.5) * dt);
       me.sanity = clamp(me.sanity + (me.sleepSpot === 'bed' ? 1.5 : 1) * dt);
-      if (me.energy >= 100 && me.sanity >= 100) wake('Rested');
+      if (me.char === 'christopher') { if (performance.now() / 1000 >= (me.sleepUntil || 0)) wake('Rested', true); }
+      else if (me.energy >= 100 && me.sanity >= 100) wake('Rested');
     } else {
-      me.energy = clamp(me.energy - ENERGY_PER_SEC * dt * (me.motion === 3 ? 2 : me.motion === 2 ? 1.5 : 1) * (me.char === 'christopher' ? 0.5 : 1));
+      // normal survivors last half a game day on a full night; Christopher lasts a week
+      const awake = me.char === 'christopher' ? 100 / (CHRIS.awakeDays * 24 * 3600 / TIME_SCALE) : ENERGY_PER_SEC;
+      me.energy = clamp(me.energy - awake * dt * (me.motion === 3 ? 2 : me.motion === 2 ? 1.5 : 1));
+      if (me.char === 'christopher') {
+        const now = performance.now() / 1000; if (me.lastKillAt == null) me.lastKillAt = now;
+        me.fraying = now - me.lastKillAt > CHRIS.killGap * 60 / TIME_SCALE;
+        if (me.fraying) {
+          me.sanity = clamp(me.sanity - CHRIS.fray * dt);
+          if (!updateMind.fray || now - updateMind.fray > 30) { updateMind.fray = now; floatText(me.x, me.y + 20, getLang() === 'th' ? 'ไม่ได้ฆ่ามานาน… สติเริ่มหลุด' : 'Too long without a kill…', '#D98AB5'); }
+        }
+      }
       let ds = 0;
       if (me.energy <= 0) ds = -1.2 * mindK();
       else if (me.energy < 25) ds = -0.45 * mindK();
-      else if (me.energy > 50 && me.food > 30 && me.water > 30 && ![...zombies.values()].some((z) => z.act !== 'dead' && Math.hypot(z.x - me.x, z.y - me.y) < 420)) ds = 0.12;
+      else if (me.energy > 50 && me.food > 30 && me.water > 30 && !me.fraying && ![...zombies.values()].some((z) => z.act !== 'dead' && Math.hypot(z.x - me.x, z.y - me.y) < 420)) ds = 0.12;
       me.sanity = clamp(me.sanity + ds * dt);
     }
     const st = me.sanity < 15 ? 2 : me.sanity < 40 ? 1 : 0;
@@ -3056,7 +3080,7 @@
   }
   function takeHit(dmg, fromX, shove, byFriend, knock) {
     if (me.act === 'dead') return;
-    if (me.sleeping) wake('Woke up!');
+    if (me.sleeping) wake('Woke up!', true);
     const fromZombie = !byFriend && dmg > 0;
     dmg = Math.max(1, Math.round(dmg * (me.armor || 1)));
     me.hp = Math.max(0, me.hp - dmg);
