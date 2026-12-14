@@ -69,6 +69,28 @@
   #gait button[data-g="4"].on { background: #2E4A5A; border-color: #7FB6D6; }
   #gait button:disabled { opacity: 0.35; cursor: default; }
   body.touch #gait kbd { display: none; }
+  /* shout for a friend: a round button, then a ring of names around the middle of the screen */
+  #callbtn { position: fixed; left: 24px; bottom: 24px; width: 64px; height: 64px; border-radius: 50%; background: rgba(10,10,10,0.72); border: 2px solid #F3D9A0; color: #F3D9A0; font-family: inherit; font-weight: 700; font-size: 12px; letter-spacing: 1px; z-index: 4; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; touch-action: manipulation; }
+  #callbtn kbd { font-family: inherit; font-size: 9px; color: #8F897E; letter-spacing: 0; }
+  #callbtn.cool { opacity: 0.45; }
+  body.touch #callbtn { left: 40px; bottom: 184px; width: 56px; height: 56px; }
+  body.touch #callbtn kbd { display: none; }
+  #callwheel { position: fixed; inset: 0; z-index: 60; display: none; background: rgba(0,0,0,0.35); }
+  #callwheel.open { display: block; }
+  #callwheel .ring { position: absolute; left: 50%; top: 50%; width: 270px; height: 270px; margin: -135px 0 0 -135px; border-radius: 50%; border: 2px solid rgba(243,217,160,0.35); background: rgba(10,10,10,0.35); pointer-events: none; }
+  #callwheel .cap { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); color: #F3D9A0; font: 700 13px Inter, Sarabun, sans-serif; letter-spacing: 2px; text-align: center; white-space: nowrap; text-shadow: 0 2px 8px #000; }
+  #callwheel .cap small { display: block; color: #E0A0A0; font-weight: 600; font-size: 11px; letter-spacing: 1px; margin-top: 4px; }
+  #callwheel .opt { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; background: rgba(12,12,14,0.94); border: 2px solid rgba(230,225,214,0.45); color: #EDE6D8; font: 600 13px Inter, sans-serif; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; overflow: hidden; padding: 0; touch-action: manipulation; }
+  #callwheel .opt img { width: 50px; height: 50px; object-fit: cover; object-position: 50% 0; }
+  #callwheel .opt kbd { font-family: inherit; font-size: 9px; color: #8F897E; }
+  #callwheel .opt:hover, #callwheel .opt:focus-visible { border-color: #F3D9A0; background: #3A2A1A; outline: none; }
+  #callwheel .mid { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: rgba(10,10,10,0.85); border: 2px solid rgba(230,225,214,0.35); color: #A9A396; font: 700 20px Inter, sans-serif; cursor: pointer; }
+  body.touch #callwheel kbd { display: none; }
+  @media (max-height: 500px) {
+    #callwheel .ring { width: 220px; height: 220px; margin: -110px 0 0 -110px; }
+    #callwheel .opt { width: 76px; height: 76px; margin: -38px 0 0 -38px; font-size: 12px; }
+    #callwheel .opt img { width: 38px; height: 38px; }
+  }
   #punchbtn { position: fixed; right: 24px; bottom: 24px; width: 100px; height: 100px; border-radius: 50%; background: rgba(200,16,26,0.75); border: 2px solid #C8101A; color: #fff; font-family: inherit; font-weight: 600; letter-spacing: 1px; display: none; }
   body.touch #stick, body.touch #punchbtn, body.touch #weaponbtn { display: block; }
   #healbtn { position: fixed; right: 136px; bottom: 92px; width: 60px; height: 60px; border-radius: 50%; background: rgba(60,140,80,0.8); border: 2px solid #5FBF77; color: #fff; font-family: inherit; font-weight: 600; display: none; }
@@ -283,7 +305,7 @@
 <canvas id="c"></canvas>
 <div id="panicfx" aria-hidden="true"></div>
 
-<div class="panel" id="info"><b>TEST ROOM · <span id="code" style="color:#E6E1D6"></span></b><span>Hotel floor · 5 rooms · 8 zombies</span><span id="speed"></span><span id="weapon"></span></div>
+<div class="panel" id="info"><b>TEST ROOM · <span id="code" style="color:#E6E1D6"></span></b><span id="where">The Grand Meridian</span><span id="speed"></span><span id="weapon"></span></div>
 <div id="tl">
 <button id="leave">← LOBBY</button>
 <button id="ffbtn" aria-pressed="false">Friendly fire: OFF</button>
@@ -318,6 +340,8 @@
   <button data-g="2" aria-pressed="false">RUN<kbd>Shift</kbd></button>
   <button data-g="3" aria-pressed="false">SPRINT<kbd>Z</kbd></button>
 </div>
+<button id="callbtn" aria-label="Call a friend">CALL<kbd>Y</kbd></button>
+<div id="callwheel" role="dialog" aria-label="Call a friend"></div>
 <button id="punchbtn">PUNCH</button>
 <button id="healbtn">HEAL</button>
 <button id="pushbtn" aria-label="Push">PUSH</button>
@@ -342,96 +366,368 @@
   const cv = $('c'), ctx = cv.getContext('2d');
 
   // ------------------------------------------------------------ world
-  // Test map: five rooms off a corridor, plus the lobby.
-  //   # wall/void  h corridor  c lobby carpet  . lobby tiles  k kitchen  w restaurant  s storage  r guest room  b staff room
+  // The Grand Meridian: 20 floors. Every floor is a 56×38 block of tiles; the blocks sit one under another in a
+  // single grid, FH rows apart, so floor f starts at tile row (f - 1) * FH. The stairs carry you between blocks.
+  //   # wall/void  h corridor  c lobby carpet  . lobby tiles  k kitchen  w restaurant/bar  s storage  r guest room
+  //   b staff room  q bathroom  t stairs  o lift hall/office  m ballroom  g gym  p pool deck  v spa  l laundry
+  //   e garden  x roof concrete
   const T = 64;
-  const COLS = 56, ROWS = 38;
+  const COLS = 56, FH = 40, FLOORS = 20, ROWS = FH * FLOORS;
   const GRID = Array.from({ length: ROWS }, () => Array(COLS).fill('#'));
-  const ROOMS_DEF = [
-    { name: 'KITCHEN',    x0: 0,  y0: 0,  x1: 18, y1: 15, ch: 'k' },
-    { name: 'RESTAURANT', x0: 18, y0: 0,  x1: 38, y1: 15, ch: 'w' },
-    { name: 'STORAGE',    x0: 38, y0: 0,  x1: 55, y1: 15, ch: 's' },
-    { name: '',           x0: 0,  y0: 15, x1: 55, y1: 19, ch: 'h' },
-    { name: 'LOBBY',      x0: 0,  y0: 19, x1: 28, y1: 37, ch: '.' },
-    { name: 'GUEST ROOM', x0: 28, y0: 19, x1: 42, y1: 31, ch: 'r' },
-    { name: 'STAFF ROOM', x0: 42, y0: 19, x1: 55, y1: 31, ch: 'b' }
-  ];
-  ROOMS_DEF.forEach((r) => { for (let y = r.y0 + 1; y < r.y1; y++) for (let x = r.x0 + 1; x < r.x1; x++) GRID[y][x] = r.ch; });
-  for (let y = 22; y <= 30; y++) for (let x = 5; x <= 22; x++) GRID[y][x] = 'c';
-  // doorways
-  [[8, 15, 2, 1, 'h'], [18, 6, 1, 2, 'w'], [27, 15, 3, 1, 'h'], [46, 15, 2, 1, 'h'], [12, 19, 4, 1, 'h'], [34, 19, 2, 1, 'h'], [48, 19, 2, 1, 'h']]
-    .forEach(([x, y, w, h, ch]) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) GRID[y + j][x + i] = ch; });
+  const oyOf = (f) => (f - 1) * FH;                                    // first tile row of floor f
+  const floorAt = (y) => Math.max(1, Math.min(FLOORS, 1 + Math.floor(y / T / FH)));
+  const FLOOR_NAMES = { 1: 'LOBBY', 2: 'CONFERENCE', 3: 'FITNESS & SPA', 4: 'SERVICE', 18: 'SUITES', 19: 'SKY LOUNGE', 20: 'ROOFTOP' };
+  const FLOOR_NAMES_TH = { 1: 'ล็อบบี้', 2: 'ห้องประชุม', 3: 'ฟิตเนสและสปา', 4: 'ฝ่ายบริการ', 18: 'ห้องสวีท', 19: 'สกายเลานจ์', 20: 'ดาดฟ้า' };
+  const floorName = (f) => getLang() === 'th' ? 'ชั้น ' + f + ' · ' + (FLOOR_NAMES_TH[f] || 'ห้องพัก') : f + 'F · ' + (FLOOR_NAMES[f] || 'GUEST ROOMS');
+  const ROOMS_DEF = [];    // named rooms (labels on the floor and the phone map)
+  const PROPS = [];
+  const STAIRS = {};       // floor → stairwell rectangle (tiles, absolute rows)
+  const ZSPAWN = {};       // floor → zombie spawn points (world px)
+  const ZCOUNT = {};       // floor → how many zombies live there
+  const SPAWNS = {};       // story mode: where each survivor starts
+  const WALL_CLOCKS = new Set();
+  let FL = 1, OY = 0;     // the floor being built
+
+  function room(name, x0, y0, x1, y1, ch, extra) {
+    const r = { name, x0, y0: y0 + OY, x1, y1: y1 + OY, ch, f: FL, ...extra };
+    ROOMS_DEF.push(r);
+    for (let y = r.y0 + 1; y < r.y1; y++) for (let x = x0 + 1; x < x1; x++) GRID[y][x] = ch;
+    return r;
+  }
+  function fill(x0, y0, x1, y1, ch) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) GRID[y + OY][x] = ch; }
+  function door(x, y, w, h, ch = 'h') { fill(x, y, x + w - 1, y + h - 1, ch); }
+  function clock(x, y) { WALL_CLOCKS.add(x + ',' + (y + OY)); }
+  // Furniture: x, y, w, h = footprint (collides); tall = drawn height above it.
+  // `box` marks a container you can search (E); its loot is rolled from `box` below, the same for everyone in the room.
+  // `noSolid` things lie on the floor and can be walked over; `flat` things are drawn with the floor but still block.
+  const P = (kind, x, y, w, h, tall, extra) => {
+    const o = { kind, x: x * T, y: (y + OY) * T, w: w * T, h: h * T, tall, f: FL, ...extra };
+    if (o.sortY) o.sortY = (o.sortY + OY) * T;
+    return o;
+  };
+  const add = (...a) => { const p = P(...a); PROPS.push(p); return p; };
+  const zs = (n, pts) => { ZCOUNT[FL] = n; ZSPAWN[FL] = pts.map(([x, y]) => ({ x: x * T, y: (y + OY) * T })); };
+
+  // Stairwell and lift hall, in the same spot on every floor (the bottom row, x 28–42).
+  // Left half of the stairs goes up, right half goes down: walk onto the steps at the far end.
+  function core(top) {
+    const y0 = top, y1 = top === 19 ? 31 : 32;
+    const s = room('STAIRS', 28, y0, 35, y1, 't'); door(31, y0, 2, 1);
+    STAIRS[FL] = s;
+    const base = y1 - 4.4;
+    if (FL < FLOORS) add('steps', 29, base, 3, 4.4, 0, { noSolid: true, up: true, label: '▲ ' + (FL + 1) + 'F' });
+    else add('block', 29.2, y1 - 2.2, 2.6, 1, 40, { col: '#5A524A', lid: '#6E655B', label: 'ROOF' });
+    if (FL > 1) add('steps', 32, base, 3, 4.4, 0, { noSolid: true, up: false, label: '▼ ' + (FL - 1) + 'F' });
+    else add('block', 32.2, y1 - 2.2, 2.6, 1, 40, { col: '#5A524A', lid: '#6E655B', label: 'NO EXIT' });
+    add('rail', 31.85, base, 0.3, 4.4, 34);
+    if (FL === FLOORS) {
+      room('LIFT MACHINES', 35, y0, 42, y1, 's'); door(37, y0, 2, 1);
+      add('block', 36.3, y0 + 3, 2.4, 2, 70, { col: '#4C5560', lid: '#66717E', label: 'MOTOR' });
+      add('block', 39.2, y0 + 3, 2.4, 2, 70, { col: '#4C5560', lid: '#66717E', label: 'MOTOR' });
+      add('crate', 36.4, y1 - 2.4, 1.4, 1.2, 50, { box: 'toolbox', cname: 'Toolbox', cid: '20-lmtool' });
+      return;
+    }
+    room('LIFTS', 35, y0, 42, y1, 'o'); door(37, y0, 3, 1);
+    clock(40, y0);
+    add('lift', 36.2, y1 - 1.6, 2.5, 0.6, 150);
+    add('lift', 39.2, y1 - 1.6, 2.5, 0.6, 150);
+    add('plant', 40.9, y0 + 1.3, 0.7, 0.7, 70);
+  }
+  // The corridor every floor shares, from the left wall to the right.
+  function corridor(name = 'FLOOR ' + FL, ch = 'h') { room(name, 0, 14, 55, 18, ch, { corr: true }); }
+
+  // ---- guest rooms: 7 per floor, numbered like 801…807 (top row 01–04, bottom row 05–07)
+  // Every room has a bathroom in the far corner. Room 01 is a single, even rooms are twins, odd rooms doubles.
+  function guestRoom(i, x0, x1, top) {
+    const num = FL * 100 + i, id = String(num);
+    room(id, x0, top ? 0 : 18, x1, top ? 14 : 32, 'r', { guest: true });
+    door(x0 + 2, top ? 14 : 18, 2, 1);
+    // top rooms are drawn as laid out; bottom rooms are their mirror image (row r ↔ 32 − r)
+    const Y = (y, h) => top ? y : 33 - y - h;
+    const bx = x1 - 5;
+    if (top) { fill(bx, 1, bx, 6, '#'); fill(bx, 6, x1 - 1, 6, '#'); fill(bx + 1, 1, x1 - 1, 5, 'q'); door(x1 - 3, 6, 2, 1, 'q'); }
+    else { fill(bx, 26, bx, 31, '#'); fill(bx, 26, x1 - 1, 26, '#'); fill(bx + 1, 27, x1 - 1, 31, 'q'); door(x1 - 3, 26, 2, 1, 'q'); }
+    const kind = i === 1 ? 'single' : i % 2 ? 'double' : 'twin';
+    if (kind === 'single') add('bed', x0 + 1.8, Y(4.4, 4.05), 3.06, 4.05, 30, { art: 'bed-up' });
+    if (kind === 'twin') { add('bed', x0 + 1.1, Y(4.4, 4.05), 3.06, 4.05, 30, { art: 'bed-up' }); add('bed', x0 + 4.6, Y(4.4, 4.05), 3.06, 4.05, 30, { art: 'bed-up' }); }
+    if (kind === 'double') add('bed', x0 + 1.8, Y(5.2, 2.1), 4.12, 2.1, 30, { art: 'bed-side' });
+    add('tvdesk', x0 + 1.5, Y(1.1, 0.8), 3, 0.8, 40, { box: 'drawers', cname: 'TV desk', cid: id + '-tv' });
+    add('minibar', x0 + 5.2 + (kind === 'twin' ? 0.4 : 0), Y(1.1, 0.9), 1.4, 0.9, 60, { box: 'minibar', cname: 'Minibar', cid: id + '-mini' });
+    add('wardrobe', x1 - 2.9, Y(7.3, 1), 1.8, 1, 120, { box: 'wardrobe', cname: 'Wardrobe', cid: id + '-ward' });
+    if (num % 3) add('luggage', x0 + 6.6, Y(10.5, 0.8), 1.4, 0.8, 44, { box: 'suitcase', cname: 'Suitcase', cid: id + '-case' });
+    add('rtable', x1 - 3.6, Y(11, 1.4), 1.6, 1.4, 26);
+    // bathroom
+    add('tub', x1 - 3.9, Y(1.1, 1.4), 3.8, 1.4, 26);
+    add('toilet', x1 - 0.95, Y(3.0, 0.8), 0.8, 0.8, 34);
+    add('sink', x1 - 3.95, Y(3.0, 0.7), 1.0, 0.7, 46, { box: 'cabinet', cname: 'Bathroom cabinet', cid: id + '-cab' });
+    return { x0, x1, top };
+  }
+  function guestFloor() {
+    guestRoom(1, 0, 14, true); guestRoom(2, 14, 28, true); guestRoom(3, 28, 42, true); guestRoom(4, 42, 55, true);
+    corridor();
+    guestRoom(5, 0, 14, false); guestRoom(6, 14, 28, false); guestRoom(7, 42, 55, false);
+    core(18);
+    add('vending', 52.6, 14.6, 1.6, 0.8, 110, { box: 'vending', cname: 'Vending machine', cid: FL + '-vend' });
+    add('plant', 1.2, 15.2, 0.7, 0.7, 70);
+    const corr = [[8, 16.5], [20, 16.5], [46, 16.5], [52, 16.5]], rooms = [[7, 24], [21, 24], [48, 24], [35, 9], [48, 9], [7, 9], [21, 9]];
+    zs(2, [...corr, ...rooms]);
+  }
+
+  // ================================================================ 1F LOBBY (as before; the guest room became the stairs and lifts)
+  FL = 1; OY = 0;
+  room('KITCHEN', 0, 0, 18, 15, 'k'); room('RESTAURANT', 18, 0, 38, 15, 'w'); room('STORAGE', 38, 0, 55, 15, 's');
+  room('', 0, 15, 55, 19, 'h');
+  room('LOBBY', 0, 19, 28, 37, '.'); room('STAFF ROOM', 42, 19, 55, 31, 'b');
+  fill(5, 22, 22, 30, 'c');
+  [[8, 15, 2, 1, 'h'], [18, 6, 1, 2, 'w'], [27, 15, 3, 1, 'h'], [46, 15, 2, 1, 'h'], [12, 19, 4, 1, 'h'], [48, 19, 2, 1, 'h']].forEach((d) => door(...d));
+  core(19);
+  ['18,19', '9,0', '50,19'].forEach((k) => WALL_CLOCKS.add(k));
+  // painted columns (lobby art): the base near the carpet is solid; the column is drawn reaching toward the wall
+  add('artpillar', 6.79, 25.3, 1.95, 0.7, 0, { art: 'top', ax: 6.79, ay: 19.27, aw: 1.95, ah: 6.72 });
+  add('artpillar', 20.26, 25.3, 1.95, 0.7, 0, { art: 'top', ax: 20.26, ay: 19.27, aw: 1.95, ah: 6.72 });
+  add('artpillar', 6.79, 36.3, 1.95, 0.7, 0, { art: 'top', ax: 6.79, ay: 30.28, aw: 1.95, ah: 6.72 });
+  add('artpillar', 20.26, 36.3, 1.95, 0.7, 0, { art: 'top', ax: 20.26, ay: 30.28, aw: 1.95, ah: 6.72 });
+  add('sofa', 9.3, 28.6, 3, 1, 36, { art: 'sofa-front' }); add('table', 13.05, 28.9, 3, 1.2, 24); add('sofa', 16.8, 28.6, 3, 1, 36, { art: 'sofa-front' });
+  add('sofa', 13.05, 31.3, 3, 1, 36, { art: 'sofa-back' });
+  // a baseball bat lying next to the red sofa; only Mia can take it for now
+  add('batspot', 19.9, 29.75, 1.1, 0.6, 0, { box: 'batspot', cname: 'Baseball bat', cid: 'lobby-bat', only: 'mina', noSolid: true });
+  add('plant', 1.3, 20.3, 0.7, 0.7, 70); add('plant', 26, 20.3, 0.7, 0.7, 70); add('plant', 1.3, 35.6, 0.7, 0.7, 70); add('plant', 26, 35.6, 0.7, 0.7, 70);
+  add('desk', 9, 34.2, 10, 1.1, 40, { label: 'RECEPTION', box: 'desk', cname: 'Reception desk', cid: 'lobby-desk' });
+  add('luggage', 23.6, 33, 1.4, 0.8, 44, { box: 'luggage', cname: 'Luggage', cid: 'lobby-luggage' });
+  // kitchen
+  add('counter', 1.2, 1, 4, 1.1, 50, { box: 'cupboard', cname: 'Cupboard', cid: 'k-cup1' });
+  add('counter', 5.4, 1, 4, 1.1, 50, { box: 'cupboard', cname: 'Cupboard', cid: 'k-cup2' });
+  add('stove', 9.6, 1, 2.4, 1.1, 50);
+  add('fridge', 14.6, 1, 2, 1.1, 120, { box: 'fridge', cname: 'Fridge', cid: 'k-fridge' });
+  add('counter', 5, 7, 6, 1.4, 44, { box: 'drawers', cname: 'Prep counter drawers', cid: 'k-island' });
+  add('fridge', 1.2, 12, 2, 1.1, 120, { box: 'fridge', cname: 'Cold store', cid: 'k-cold' });
+  // restaurant
+  add('bar', 20, 2, 10, 1.2, 46, { box: 'bar', cname: 'Bar', cid: 'r-bar' });
+  add('vending', 35, 1.1, 1.6, 1, 120, { box: 'vending', cname: 'Vending machine', cid: 'r-vend' });
+  add('rtable', 21, 7, 2, 2, 26); add('rtable', 26, 7, 2, 2, 26); add('rtable', 31, 7, 2, 2, 26);
+  add('rtable', 21, 11, 2, 2, 26); add('rtable', 31, 11, 2, 2, 26);
+  // storage
+  add('shelf', 40, 3, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf1' }); add('shelf', 48, 3, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf2' });
+  add('shelf', 40, 8, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf3' }); add('shelf', 48, 8, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf4' });
+  add('crate', 51, 12, 1.4, 1.2, 50, { box: 'crate', cname: 'Crate', cid: 's-crate1' }); add('crate', 39.5, 12.4, 1.4, 1.2, 50, { box: 'crate', cname: 'Crate', cid: 's-crate2' });
+  // staff room
+  add('locker', 43.4, 20.3, 1.6, 0.9, 120, { box: 'locker', cname: 'Locker', cid: 'st-locker1' });
+  add('locker', 45.2, 20.3, 1.6, 0.9, 120, { box: 'locker', cname: 'Locker', cid: 'st-locker2' });
+  add('firstaid', 52.4, 20.3, 1.4, 0.7, 70, { box: 'firstaid', cname: 'First-aid cabinet', cid: 'st-firstaid' });
+  add('rtable', 47, 25, 3, 2, 26);
+  zs(4, [[3, 34], [24, 35], [14, 9], [28, 5], [47, 6], [50, 28.6], [6, 17.5], [40, 17.5]]);
+
+  // ================================================================ 2F CONFERENCE
+  FL = 2; OY = oyOf(2);
+  room('BALLROOM', 0, 0, 28, 14, 'm'); door(5, 14, 2, 1); door(20, 14, 2, 1);
+  room('MEETING ROOM A', 28, 0, 42, 14, 'o'); door(33, 14, 2, 1);
+  room('BUSINESS CENTRE', 42, 0, 55, 14, 'o'); door(47, 14, 2, 1);
+  corridor('CONFERENCE');
+  room('CLOAKROOM', 0, 18, 14, 32, 'b'); door(5, 18, 2, 1);
+  room('CATERING PANTRY', 14, 18, 28, 32, 'k'); door(19, 18, 2, 1);
+  room('MEETING ROOM B', 42, 18, 55, 32, 'o'); door(47, 18, 2, 1);
+  core(18);
+  clock(14, 0);
+  add('block', 9, 1.2, 10, 2, 22, { col: '#5A2A30', lid: '#7A3A42', label: 'STAGE' });
+  add('bar', 1.4, 1.2, 5, 1, 46, { box: 'bar', cname: 'Buffet table', cid: '2-buffet' });
+  [[3, 6], [8, 6], [13, 6], [18, 6], [23, 6], [5, 10], [11, 10], [17, 10], [22, 10]].forEach(([x, y]) => add('rtable', x, y, 2, 2, 26));
+  add('table', 30, 5, 10, 2.4, 26);
+  add('desk', 30, 1.2, 4, 0.9, 40, { label: 'AV', box: 'desk', cname: 'AV desk', cid: '2-av' });
+  add('desk', 43.4, 1.2, 5, 0.9, 40, { label: 'PCs', box: 'desk', cname: 'Computer desk', cid: '2-pc1' });
+  add('desk', 49, 1.2, 5, 0.9, 40, { label: 'PCs', box: 'desk', cname: 'Computer desk', cid: '2-pc2' });
+  add('block', 44, 7, 3, 1, 60, { col: '#C9C6BE', lid: '#E2DFD7', label: 'PRINTER' });
+  add('shelf', 1.4, 19.3, 6, 0.8, 110, { box: 'suitcase', cname: 'Coat rack', cid: '2-coats1' });
+  add('shelf', 1.4, 25, 6, 0.8, 110, { box: 'suitcase', cname: 'Coat rack', cid: '2-coats2' });
+  add('counter', 15.2, 19.3, 5, 1.1, 50, { box: 'cupboard', cname: 'Pantry cupboard', cid: '2-cup' });
+  add('fridge', 25, 19.3, 2, 1.1, 120, { box: 'fridge', cname: 'Catering fridge', cid: '2-fridge' });
+  add('crate', 15.5, 29, 1.4, 1.2, 50, { box: 'crate', cname: 'Catering crate', cid: '2-crate' });
+  add('table', 44, 24, 9, 2.4, 26);
+  zs(3, [[6, 8], [20, 11], [10, 16.5], [46, 16.5], [34, 9], [48, 29], [21, 26]]);
+
+  // ================================================================ 3F FITNESS & SPA
+  FL = 3; OY = oyOf(3);
+  room('GYM', 0, 0, 20, 14, 'g'); door(9, 14, 2, 1);
+  room('POOL', 20, 0, 42, 14, 'p'); door(30, 14, 3, 1);
+  room('SPA', 42, 0, 55, 14, 'v'); door(47, 14, 2, 1);
+  corridor('FITNESS & SPA');
+  room('LOCKER ROOMS', 0, 18, 14, 32, 'q'); door(5, 18, 2, 1);
+  room('JUICE BAR', 14, 18, 28, 32, 'w'); door(19, 18, 2, 1);
+  room('MASSAGE', 42, 18, 55, 32, 'v'); door(47, 18, 2, 1);
+  core(18);
+  clock(10, 0);
+  [2, 5, 8].forEach((x, i) => add('block', x, 1.3, 2, 1.2, 60, { col: '#3A3D42', lid: '#55595F', label: i ? '' : 'RUN' }));
+  add('block', 12, 1.3, 6, 0.8, 70, { col: '#4A4D52', lid: '#6A6E74', label: 'WEIGHTS' });
+  add('block', 3, 7, 3, 1.5, 40, { col: '#3A3D42', lid: '#55595F' }); add('block', 10, 7, 3, 1.5, 40, { col: '#3A3D42', lid: '#55595F' });
+  add('pool', 23, 2.4, 16, 7.6, 0, { flat: true });
+  add('block', 21.4, 11.4, 2.4, 0.9, 20, { col: '#E8E2D2', lid: '#F4F0E6' }); add('block', 36.6, 11.4, 2.4, 0.9, 20, { col: '#E8E2D2', lid: '#F4F0E6' });
+  add('locker', 43.4, 1.2, 1.6, 0.9, 120, { box: 'linen', cname: 'Towel cupboard', cid: '3-towel' });
+  add('block', 47, 5, 4, 2, 30, { col: '#9C7B4E', lid: '#B8955F', label: 'SAUNA' });
+  for (let i = 0; i < 4; i++) add('locker', 1.3 + i * 1.8, 19.3, 1.6, 0.9, 120, { box: 'locker', cname: 'Locker', cid: '3-lock' + i });
+  add('block', 2, 25, 6, 0.8, 30, { col: '#8A6A50', lid: '#A0805F' });
+  add('bar', 15.4, 19.3, 7, 1.2, 46, { box: 'bar', cname: 'Juice bar', cid: '3-juice' });
+  add('fridge', 25, 19.3, 2, 1.1, 120, { box: 'fridge', cname: 'Fridge', cid: '3-fridge' });
+  add('rtable', 17, 25, 2, 2, 26); add('rtable', 22, 25, 2, 2, 26);
+  add('block', 44, 22, 2, 4, 30, { col: '#D8CBB8', lid: '#EAE0D0' }); add('block', 49, 22, 2, 4, 30, { col: '#D8CBB8', lid: '#EAE0D0' });
+  add('firstaid', 52.4, 19.3, 1.4, 0.7, 70, { box: 'firstaid', cname: 'First-aid cabinet', cid: '3-firstaid' });
+  zs(3, [[10, 10], [26, 12], [40, 12], [8, 16.5], [46, 16.5], [6, 28], [48, 28]]);
+
+  // ================================================================ 4F SERVICE (staff only)
+  FL = 4; OY = oyOf(4);
+  room('LAUNDRY', 0, 0, 20, 14, 'l'); door(9, 14, 2, 1);
+  room('LINEN STORE', 20, 0, 36, 14, 's'); door(27, 14, 2, 1);
+  room('HOUSEKEEPING', 36, 0, 55, 14, 'b'); door(45, 14, 2, 1);
+  corridor('SERVICE');
+  room('MAINTENANCE', 0, 18, 14, 32, 's'); door(5, 18, 2, 1);
+  room('STAFF CANTEEN', 14, 18, 28, 32, 'b'); door(19, 18, 2, 1);
+  room('ELECTRICAL', 42, 18, 55, 32, 'x'); door(47, 18, 2, 1);
+  core(18);
+  clock(19, 18);
+  for (let i = 0; i < 5; i++) add('block', 1.4 + i * 3.6, 1.2, 2.6, 1.3, 60, { col: '#D7DCDD', lid: '#EEF1F1' });
+  add('block', 3, 8, 12, 1.2, 40, { col: '#8E9A9A', lid: '#C9D1D0', label: 'FOLDING' });
+  add('shelf', 21.4, 2, 6, 0.8, 110, { box: 'linen', cname: 'Linen shelf', cid: '4-linen1' }); add('shelf', 28.6, 2, 6, 0.8, 110, { box: 'linen', cname: 'Linen shelf', cid: '4-linen2' });
+  add('shelf', 21.4, 7, 6, 0.8, 110, { box: 'shelf', cname: 'Supply shelf', cid: '4-sup1' }); add('shelf', 28.6, 7, 6, 0.8, 110, { box: 'shelf', cname: 'Supply shelf', cid: '4-sup2' });
+  add('block', 38, 3, 3, 1.4, 50, { col: '#6A7686', lid: '#8693A4', label: 'CART' }); add('block', 42, 3, 3, 1.4, 50, { col: '#6A7686', lid: '#8693A4', label: 'CART' });
+  add('desk', 47, 8, 6, 1, 40, { label: 'KEYS', box: 'desk', cname: 'Housekeeping desk', cid: '4-hk' });
+  add('locker', 52.6, 1.2, 1.6, 0.9, 120, { box: 'locker', cname: 'Locker', cid: '4-lock' });
+  add('block', 1.4, 19.3, 5, 1.1, 50, { col: '#5E5A52', lid: '#7A746A', label: 'BENCH' });
+  add('crate', 8, 19.4, 1.4, 1.2, 50, { box: 'toolbox', cname: 'Toolbox', cid: '4-tool1' }); add('crate', 2, 28, 1.4, 1.2, 50, { box: 'toolbox', cname: 'Toolbox', cid: '4-tool2' });
+  add('counter', 15.2, 19.3, 5, 1.1, 50, { box: 'cupboard', cname: 'Cupboard', cid: '4-cup' });
+  add('fridge', 21.4, 19.3, 2, 1.1, 120, { box: 'fridge', cname: 'Staff fridge', cid: '4-fridge' });
+  add('vending', 25, 19.3, 1.6, 1, 120, { box: 'vending', cname: 'Vending machine', cid: '4-vend' });
+  add('rtable', 16, 25, 3, 2, 26); add('rtable', 22, 25, 3, 2, 26);
+  add('block', 43.4, 19.3, 10, 1, 110, { col: '#5A6470', lid: '#77828F', label: 'MAIN BREAKER · OFF' });
+  add('block', 44, 26, 3, 2, 80, { col: '#4A4E54', lid: '#62676E', label: 'GENERATOR' });
+  add('firstaid', 52.4, 26, 1.4, 0.7, 70, { box: 'firstaid', cname: 'First-aid cabinet', cid: '4-firstaid' });
+  zs(2, [[10, 11], [28, 11], [45, 11], [8, 16.5], [46, 16.5], [20, 28]]);
+
+  // ================================================================ 5F–17F GUEST ROOMS
+  for (let f = 5; f <= 17; f++) { FL = f; OY = oyOf(f); guestFloor(); }
+  // 8F: Adrian and Jerome's floor. Keep the zombies away from 801 and 802 at the start.
+  FL = 8; OY = oyOf(8); zs(2, [[46, 16.5], [52, 16.5], [48, 24], [21, 24], [35, 9], [48, 9]]);
+  // 10F: Oliver, Sofia and Mia's floor. Keep them clear of 1002–1004.
+  FL = 10; OY = oyOf(10); zs(2, [[6, 16.5], [7, 24], [21, 24], [48, 24], [7, 9]]);
+  // 12F: where it started (1204). More of them.
+  FL = 12; OY = oyOf(12); zs(4, [[48, 9], [46, 16.5], [20, 16.5], [7, 24], [21, 24], [35, 9], [8, 16.5]]);
+
+  // ================================================================ 18F SUITES
+  FL = 18; OY = oyOf(18);
+  function suite(num, x0, x1, top) {
+    const id = String(num), Y = (y, h) => top ? y : 33 - y - h;
+    room('SUITE ' + id, x0, top ? 0 : 18, x1, top ? 14 : 32, 'r', { guest: true });
+    door(x0 + 3, top ? 14 : 18, 2, 1);
+    // bathroom in the far corner, a bigger one
+    const bx = x1 - 7;
+    if (top) { fill(bx, 1, bx, 6, '#'); fill(bx, 6, x1 - 1, 6, '#'); fill(bx + 1, 1, x1 - 1, 5, 'q'); door(x1 - 4, 6, 2, 1, 'q'); }
+    else { fill(bx, 26, bx, 31, '#'); fill(bx, 26, x1 - 1, 26, '#'); fill(bx + 1, 27, x1 - 1, 31, 'q'); door(x1 - 4, 26, 2, 1, 'q'); }
+    add('bed', x1 - 12, Y(1.6, 2.1), 4.12, 2.1, 30, { art: 'bed-side' });
+    add('sofa', x0 + 2, Y(8, 1), 3, 1, 36, { art: top ? 'sofa-front' : 'sofa-back' }); add('table', x0 + 2, Y(10, 1.2), 3, 1.2, 24);
+    add('rtable', x0 + 8, Y(9, 2), 2, 2, 26);
+    add('block', x0 + 1.4, Y(1.2, 1.4), 3, 1.4, 60, { col: '#1E1C1A', lid: '#3A3631', label: 'PIANO' });
+    add('minibar', x0 + 5.4, Y(1.1, 0.9), 1.4, 0.9, 60, { box: 'minibar', cname: 'Minibar', cid: id + '-mini' });
+    add('bar', x1 - 12, Y(12, 1), 4, 1, 46, { box: 'bar', cname: 'Wet bar', cid: id + '-bar' });
+    add('wardrobe', x1 - 3, Y(8, 1), 1.8, 1, 120, { box: 'wardrobe', cname: 'Walk-in wardrobe', cid: id + '-ward' });
+    add('tub', x1 - 5.9, Y(1.1, 1.4), 3.8, 1.4, 26);
+    add('toilet', x1 - 0.95, Y(3.0, 0.8), 0.8, 0.8, 34);
+    add('sink', x1 - 5.95, Y(3.2, 0.7), 1.0, 0.7, 46, { box: 'cabinet', cname: 'Bathroom cabinet', cid: id + '-cab' });
+  }
+  suite(1801, 0, 28, true); suite(1802, 28, 55, true);
+  corridor('SUITES');
+  suite(1803, 0, 28, false);
+  room('BUTLER PANTRY', 42, 18, 55, 32, 'k'); door(47, 18, 2, 1);
+  add('counter', 43.4, 19.3, 5, 1.1, 50, { box: 'cupboard', cname: 'Pantry cupboard', cid: '18-cup' });
+  add('fridge', 50, 19.3, 2, 1.1, 120, { box: 'fridge', cname: 'Fridge', cid: '18-fridge' });
+  add('firstaid', 52.4, 26, 1.4, 0.7, 70, { box: 'firstaid', cname: 'First-aid cabinet', cid: '18-firstaid' });
+  core(18);
+  zs(2, [[12, 9], [40, 9], [12, 24], [8, 16.5], [46, 16.5], [48, 26]]);
+
+  // ================================================================ 19F SKY LOUNGE
+  FL = 19; OY = oyOf(19);
+  room('SKY BAR', 0, 0, 20, 14, 'w'); door(9, 14, 2, 1);
+  room('SKY RESTAURANT', 20, 0, 42, 14, 'w'); door(25, 14, 2, 1); door(36, 14, 2, 1);
+  room('SKY KITCHEN', 42, 0, 55, 14, 'k'); door(47, 14, 2, 1);
+  corridor('SKY LOUNGE');
+  room('WINE CELLAR', 0, 18, 14, 32, 's'); door(5, 18, 2, 1);
+  room('PRIVATE DINING', 14, 18, 28, 32, 'w'); door(19, 18, 2, 1);
+  room('STAFF ROOM', 42, 18, 55, 32, 'b'); door(47, 18, 2, 1);
+  core(18);
+  clock(30, 0);
+  add('bar', 1.4, 1.2, 12, 1.2, 46, { box: 'bar', cname: 'Sky bar', cid: '19-bar' });
+  add('rtable', 3, 6, 2, 2, 26); add('rtable', 9, 6, 2, 2, 26); add('rtable', 14, 9, 2, 2, 26); add('rtable', 4, 10, 2, 2, 26);
+  [[23, 3], [28, 3], [33, 3], [38, 3], [23, 8], [28, 8], [33, 8], [38, 8]].forEach(([x, y]) => add('rtable', x, y, 2, 2, 26));
+  add('counter', 43.4, 1, 4, 1.1, 50, { box: 'cupboard', cname: 'Cupboard', cid: '19-cup' });
+  add('stove', 47.8, 1, 2.4, 1.1, 50);
+  add('fridge', 52, 1, 2, 1.1, 120, { box: 'fridge', cname: 'Fridge', cid: '19-fridge' });
+  add('counter', 45, 7, 6, 1.4, 44, { box: 'drawers', cname: 'Prep counter drawers', cid: '19-prep' });
+  add('shelf', 1.4, 19.3, 6, 0.8, 110, { box: 'bar', cname: 'Wine rack', cid: '19-wine1' }); add('shelf', 1.4, 24, 6, 0.8, 110, { box: 'bar', cname: 'Wine rack', cid: '19-wine2' });
+  add('table', 17, 23, 8, 2.4, 26);
+  add('locker', 43.4, 19.3, 1.6, 0.9, 120, { box: 'locker', cname: 'Locker', cid: '19-lock1' }); add('locker', 45.2, 19.3, 1.6, 0.9, 120, { box: 'locker', cname: 'Locker', cid: '19-lock2' });
+  add('firstaid', 52.4, 19.3, 1.4, 0.7, 70, { box: 'firstaid', cname: 'First-aid cabinet', cid: '19-firstaid' });
+  zs(3, [[8, 9], [30, 11], [48, 10], [10, 16.5], [46, 16.5], [21, 28], [6, 28]]);
+
+  // ================================================================ 20F ROOFTOP (open air; the stairs come up into the roof hut)
+  FL = 20; OY = oyOf(20);
+  room('ROOFTOP GARDEN', 0, 0, 28, 14, 'e'); door(5, 14, 3, 1, 'x'); door(19, 14, 3, 1, 'x');
+  room('HELIPAD', 28, 0, 55, 14, 'x'); door(33, 14, 4, 1, 'x'); door(47, 14, 4, 1, 'x');
+  corridor('ROOF', 'x');
+  room('WATER TANKS', 0, 18, 14, 32, 'x'); door(5, 18, 3, 1, 'x');
+  room('GREENHOUSE', 14, 18, 28, 32, 'e'); door(19, 18, 2, 1, 'e');
+  room('PLANT ROOM', 42, 18, 55, 32, 'x'); door(47, 18, 2, 1, 'x');
+  core(18);
+  [[2, 2], [8, 2], [14, 2], [20, 2], [2, 7], [8, 7], [14, 7], [20, 7]].forEach(([x, y], i) => add('planter', x, y, 4, 1.4, 34, { box: 'garden', cname: 'Planter', cid: '20-plant' + i }));
+  add('crate', 25, 11, 1.4, 1.2, 50, { box: 'toolbox', cname: 'Garden shed box', cid: '20-shed' });
+  add('helipad', 34, 2, 15, 10, 0, { noSolid: true });
+  add('tank', 2, 21, 3, 3, 120); add('tank', 8, 21, 3, 3, 120); add('tank', 2, 27, 3, 3, 120);
+  [[16, 21], [16, 26], [22, 21], [22, 26]].forEach(([x, y], i) => add('planter', x, y, 4, 1.4, 34, { box: 'garden', cname: 'Seed bed', cid: '20-green' + i }));
+  add('block', 44, 21, 4, 3, 90, { col: '#5A6470', lid: '#77828F', label: 'AC' }); add('block', 49, 21, 4, 3, 90, { col: '#5A6470', lid: '#77828F', label: 'AC' });
+  add('crate', 44, 28, 1.4, 1.2, 50, { box: 'toolbox', cname: 'Toolbox', cid: '20-tool' });
+  zs(1, [[12, 11], [52, 12], [10, 28], [50, 28]]);
+
+  // ---- story mode: where each survivor is when the story opens (11:00)
+  {
+    const at = (f, x, y, extra) => ({ x: x * T, y: (y + oyOf(f)) * T, f, ...extra });
+    SPAWNS.adrian = at(8, 3.4, 10.4, { dir: 'down', room: '801' });                         // his single room
+    SPAWNS.jerome = at(8, 17.6, 10.4, { dir: 'down', room: '802' });                        // stayed in while his friends went to eat
+    SPAWNS.oliver = at(10, 26.0, 8.6, { dir: 'down', room: '1002', hide: true });           // hiding in the wardrobe
+    SPAWNS.sofia = at(10, 40.0, 4.3, { dir: 'down', room: '1003' });                        // in the bathroom
+    SPAWNS.mina = at(10, 45.0, 3.6, { dir: 'up', room: '1004' });                           // staring at the dead TV
+  }
+
+  FL = 1; OY = 0;
   const MAP = GRID.map((r) => r.join(''));
   const W = COLS * T, H = ROWS * T;
   const FLOOR = { h: ['#C9BFAE', '#C3B8A6'], '.': ['#EDE6D8', '#E6DECD'], c: ['#D9C7A6', '#D9C7A6'], k: ['#E4E8E6', '#D5DBD8'],
-                  w: ['#B98E66', '#B08560'], s: ['#B9B6AE', '#B1AEA6'], r: ['#C9B7C9', '#C9B7C9'], b: ['#C7CDB8', '#BEC4AF'] };
+                  w: ['#B98E66', '#B08560'], s: ['#B9B6AE', '#B1AEA6'], r: ['#C9B7C9', '#C9B7C9'], b: ['#C7CDB8', '#BEC4AF'],
+                  q: ['#DCE3E6', '#CFD8DC'], t: ['#9A9184', '#928979'], o: ['#C2BCB0', '#BBB5A9'], m: ['#7A3A44', '#743640'],
+                  g: ['#5E6268', '#595D63'], p: ['#D8E6E8', '#CFDFE2'], v: ['#D9CDBA', '#D2C6B2'], l: ['#CDD2D6', '#C5CACF'],
+                  e: ['#6F8A4E', '#68834A'], x: ['#8F8D88', '#8A8883'] };
   const isWall = (tx, ty) => tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS || MAP[ty][tx] === '#';
 
-  // Furniture: x, y, w, h = footprint (collides); tall = drawn height above it.
-  // `box` marks a container you can search (E); its loot is rolled from `box` below, the same for everyone in the room.
-  const P = (kind, x, y, w, h, tall, extra) => {
-    const o = { kind, x: x * T, y: y * T, w: w * T, h: h * T, tall, ...extra };
-    if (o.sortY) o.sortY *= T;
-    return o;
-  };
   // painted lobby (artwork at 2× world size)
   const LOBBY_ART = {};
   ['floor', 'wall', 'carpet', 'pillar-top', 'sofa-front', 'sofa-back'].forEach((n) => { const im = new Image(); im.src = `assets/lobby/${n}.png`; LOBBY_ART[n] = im; });
   const LOBBY = { x0: 0, y0: 19, x1: 28, y1: 37 };
   const inLobby = (tx, ty) => tx >= LOBBY.x0 && tx <= LOBBY.x1 && ty >= LOBBY.y0 && ty <= LOBBY.y1;
   let floorPattern = null;
-  // painted guest room
+  // painted guest rooms: every 'r' tile (all guest rooms and suites)
   const GUEST_ART = {};
   ['floor', 'wall', 'bed-up', 'bed-side'].forEach((n) => { const im = new Image(); im.src = `assets/guest/${n}.png`; GUEST_ART[n] = im; });
-  const GUEST = { x0: 28, y0: 19, x1: 42, y1: 31 };
-  const inGuest = (tx, ty) => tx > GUEST.x0 && tx < GUEST.x1 && ty > GUEST.y0 && ty < GUEST.y1;
+  const inGuest = (tx, ty) => ty >= 0 && ty < ROWS && tx >= 0 && tx < COLS && MAP[ty][tx] === 'r';
   const ready = (im) => im && im.complete && im.naturalWidth;
   let guestPattern = null;
-  const PROPS = [
-    // lobby (offset 19 rows down)
-    // painted columns (lobby art): the base near the carpet is solid; the column is drawn reaching toward the wall
-    P('artpillar', 6.79, 25.3, 1.95, 0.7, 0, { art: 'top', ax: 6.79, ay: 19.27, aw: 1.95, ah: 6.72 }),
-    P('artpillar', 20.26, 25.3, 1.95, 0.7, 0, { art: 'top', ax: 20.26, ay: 19.27, aw: 1.95, ah: 6.72 }),
-    P('artpillar', 6.79, 36.3, 1.95, 0.7, 0, { art: 'top', ax: 6.79, ay: 30.28, aw: 1.95, ah: 6.72 }),
-    P('artpillar', 20.26, 36.3, 1.95, 0.7, 0, { art: 'top', ax: 20.26, ay: 30.28, aw: 1.95, ah: 6.72 }),
-    P('sofa', 9.3, 28.6, 3, 1, 36, { art: 'sofa-front' }), P('table', 13.05, 28.9, 3, 1.2, 24), P('sofa', 16.8, 28.6, 3, 1, 36, { art: 'sofa-front' }),
-    P('sofa', 13.05, 31.3, 3, 1, 36, { art: 'sofa-back' }),
-    // a baseball bat lying next to the red sofa; only Mia can take it for now
-    P('batspot', 19.9, 29.75, 1.1, 0.6, 0, { box: 'batspot', cname: 'Baseball bat', cid: 'lobby-bat', only: 'mina', noSolid: true }),
-    P('plant', 1.3, 20.3, 0.7, 0.7, 70), P('plant', 26, 20.3, 0.7, 0.7, 70), P('plant', 1.3, 35.6, 0.7, 0.7, 70), P('plant', 26, 35.6, 0.7, 0.7, 70),
-    P('desk', 9, 34.2, 10, 1.1, 40, { label: 'RECEPTION', box: 'desk', cname: 'Reception desk', cid: 'lobby-desk' }),
-    P('luggage', 23.6, 33, 1.4, 0.8, 44, { box: 'luggage', cname: 'Luggage', cid: 'lobby-luggage' }),
-    // kitchen
-    P('counter', 1.2, 1, 4, 1.1, 50, { box: 'cupboard', cname: 'Cupboard', cid: 'k-cup1' }),
-    P('counter', 5.4, 1, 4, 1.1, 50, { box: 'cupboard', cname: 'Cupboard', cid: 'k-cup2' }),
-    P('stove', 9.6, 1, 2.4, 1.1, 50),
-    P('fridge', 14.6, 1, 2, 1.1, 120, { box: 'fridge', cname: 'Fridge', cid: 'k-fridge' }),
-    P('counter', 5, 7, 6, 1.4, 44, { box: 'drawers', cname: 'Prep counter drawers', cid: 'k-island' }),
-    P('fridge', 1.2, 12, 2, 1.1, 120, { box: 'fridge', cname: 'Cold store', cid: 'k-cold' }),
-    // restaurant
-    P('bar', 20, 2, 10, 1.2, 46, { box: 'bar', cname: 'Bar', cid: 'r-bar' }),
-    P('vending', 35, 1.1, 1.6, 1, 120, { box: 'vending', cname: 'Vending machine', cid: 'r-vend' }),
-    P('rtable', 21, 7, 2, 2, 26), P('rtable', 26, 7, 2, 2, 26), P('rtable', 31, 7, 2, 2, 26),
-    P('rtable', 21, 11, 2, 2, 26), P('rtable', 31, 11, 2, 2, 26),
-    // storage
-    P('shelf', 40, 3, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf1' }), P('shelf', 48, 3, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf2' }),
-    P('shelf', 40, 8, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf3' }), P('shelf', 48, 8, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf4' }),
-    P('crate', 51, 12, 1.4, 1.2, 50, { box: 'crate', cname: 'Crate', cid: 's-crate1' }), P('crate', 39.5, 12.4, 1.4, 1.2, 50, { box: 'crate', cname: 'Crate', cid: 's-crate2' }),
-    // guest room
-    P('bed', 30, 21, 3.06, 4.05, 30, { art: 'bed-up' }),
-    P('bed', 33.9, 22.4, 4.12, 2.1, 30, { art: 'bed-side' }),
-    P('minibar', 38.4, 20.3, 1.4, 0.9, 60, { box: 'minibar', cname: 'Minibar', cid: 'g-minibar' }),
-    P('wardrobe', 39.6, 25, 1.8, 1, 120, { box: 'wardrobe', cname: 'Wardrobe', cid: 'g-wardrobe' }),
-    P('luggage', 33, 28, 1.4, 0.8, 44, { box: 'suitcase', cname: 'Suitcase', cid: 'g-suitcase' }),
-    // staff room
-    P('locker', 43.4, 20.3, 1.6, 0.9, 120, { box: 'locker', cname: 'Locker', cid: 'st-locker1' }),
-    P('locker', 45.2, 20.3, 1.6, 0.9, 120, { box: 'locker', cname: 'Locker', cid: 'st-locker2' }),
-    P('firstaid', 52.4, 20.3, 1.4, 0.7, 70, { box: 'firstaid', cname: 'First-aid cabinet', cid: 'st-firstaid' }),
-    P('rtable', 47, 25, 3, 2, 26)
-  ];
+
+  // per floor: props, the solid ones, containers and places to rest
+  const byFloor = (list) => { const o = {}; for (let f = 1; f <= FLOORS; f++) o[f] = []; list.forEach((p) => o[p.f].push(p)); return o; };
+  const PROPS_F = byFloor(PROPS);
   const CONTAINERS = PROPS.filter((p) => p.box);
-  const SOLIDS = PROPS.filter((p) => !p.noSolid).map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h }));
-  MAP.forEach((row, ty) => [...row].forEach((ch, tx) => { if (ch === '#') SOLIDS.push({ x: tx * T, y: ty * T, w: T, h: T }); }));
+  const CONTAINERS_F = byFloor(CONTAINERS);
+  const SOLIDS_F = byFloor(PROPS.filter((p) => !p.noSolid).map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, f: p.f })));
+  // the room (by name) that a point is in
+  function roomAt(x, y) {
+    const tx = x / T, ty = y / T;
+    let best = null;
+    ROOMS_DEF.forEach((r) => { if (r.name && tx > r.x0 && tx < r.x1 && ty > r.y0 && ty < r.y1 && (!best || (r.x1 - r.x0) * (r.y1 - r.y0) < (best.x1 - best.x0) * (best.y1 - best.y0))) best = r; });
+    return best;
+  }
 
   // clear line between two points (walls only), used by zombies
   function lineOfSight(ax, ay, bx, by) {
@@ -891,7 +1187,8 @@
   function viewTiles() {
     const vw = innerWidth / zoom, vh = innerHeight / zoom;
     return { x0: Math.max(0, Math.floor((cam.x - vw / 2) / T) - 1), x1: Math.min(COLS - 1, Math.ceil((cam.x + vw / 2) / T) + 1),
-             y0: Math.max(0, Math.floor((cam.y - vh / 2) / T) - 1), y1: Math.min(ROWS - 1, Math.ceil((cam.y + vh / 2) / T) + 3) };
+             y0: Math.max(oyOf(curFloor), Math.floor((cam.y - vh / 2) / T) - 1), y1: Math.min(oyOf(curFloor) + FH - 1, Math.ceil((cam.y + vh / 2) / T) + 3),
+             yMax: oyOf(curFloor) + FH - 1 };
   }
   function drawFloor() {
     const v = viewTiles();
@@ -907,17 +1204,17 @@
       } else { const pal = FLOOR[ch] || FLOOR['.']; ctx.fillStyle = pal[(tx + ty) % 2]; }
       ctx.fillRect(tx * T - 0.5, ty * T - 0.5, T + 1, T + 1);
     }
-    if (LOBBY_ART.carpet.complete && LOBBY_ART.carpet.naturalWidth) ctx.drawImage(LOBBY_ART.carpet, 8.54 * T, 25.75 * T, 12.02 * T, 7.67 * T);
+    if (curFloor === 1 && LOBBY_ART.carpet.complete && LOBBY_ART.carpet.naturalWidth) ctx.drawImage(LOBBY_ART.carpet, 8.54 * T, 25.75 * T, 12.02 * T, 7.67 * T);
     // room names on the floor
     ctx.font = '700 22px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(40,30,20,0.16)';
-    ROOMS_DEF.forEach((r) => { if (r.name) ctx.fillText(r.name, (r.x0 + r.x1) / 2 * T, (r.y1 - 1.3) * T); });
+    ROOMS_DEF.forEach((r) => { if (r.name && r.f === curFloor) ctx.fillText(r.name, (r.x0 + r.x1) / 2 * T, (r.y1 - 1.3) * T); });
   }
   // Walls are tall blocks seen from the front: a dark top, and on the side facing a room a face WALL_H high.
   // They are depth-sorted with people, so a wall hides whoever is behind it; the bit right in front of you turns see-through.
   const WALL_H = 176;
   function wallItems(items) {
     const v = viewTiles();
-    for (let ty = v.y0; ty <= Math.min(ROWS - 1, v.y1 + 4); ty++) for (let tx = v.x0; tx <= v.x1; tx++) {
+    for (let ty = v.y0; ty <= Math.min(v.yMax, v.y1 + 4); ty++) for (let tx = v.x0; tx <= v.x1; tx++) {
       if (MAP[ty][tx] !== '#') continue;
       const x = tx * T, y = ty * T, base = y + T;
       const face = !isWall(tx, ty + 1);
@@ -1019,6 +1316,45 @@
       case 'minibar': box('#3D3A36', '#5C5852'); break;
       case 'wardrobe': box('#6B4F3A', '#866449'); ctx.fillStyle = '#4E3A2B'; ctx.fillRect(p.x + p.w / 2 - 1, top + 16, 2, p.h + p.tall - 20); break;
       case 'locker': box('#6E7F8E', '#8A9BAA'); ctx.fillStyle = '#4C5A66'; ctx.fillRect(p.x + 8, top + 20, p.w - 16, 3); ctx.fillRect(p.x + 8, top + 30, p.w - 16, 3); break;
+      case 'block':
+        box(p.col || '#6E655B', p.lid || '#8A8072');
+        if (p.label) { ctx.fillStyle = 'rgba(240,235,225,0.85)'; ctx.font = '600 12px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.label, p.x + p.w / 2, p.y + p.h - 12); }
+        break;
+      case 'steps': {      // a flight of stairs seen from above: lighter treads toward the top
+        const n = 8;
+        for (let i = 0; i < n; i++) { const k = p.up ? i / n : 1 - i / n; ctx.fillStyle = `rgb(${120 + 60 * k},${112 + 56 * k},${100 + 50 * k})`; ctx.fillRect(p.x, p.y + i * p.h / n, p.w, p.h / n - 3); }
+        ctx.fillStyle = 'rgba(30,24,20,0.85)'; ctx.font = '700 18px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(p.label, p.x + p.w / 2, p.y + 26);
+        break;
+      }
+      case 'rail': box('#4A3E34', '#6A5A4C'); break;
+      case 'lift':
+        box('#8D9298', '#A9AEB4');
+        ctx.fillStyle = '#6E737A'; ctx.fillRect(p.x + p.w / 2 - 1, top + 12, 2, p.h + p.tall - 14);
+        ctx.fillStyle = '#C8101A'; ctx.font = '700 10px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('OUT OF ORDER', p.x + p.w / 2, top + 26);
+        break;
+      case 'tvdesk':
+        box('#5A4637', '#76604D');
+        ctx.fillStyle = '#141414'; ctx.fillRect(p.x + p.w * 0.18, top - 46, p.w * 0.64, 44);   // the TV: dark, no power
+        ctx.fillStyle = '#2A2A2A'; ctx.fillRect(p.x + p.w * 0.46, top - 4, p.w * 0.08, 6);
+        break;
+      case 'tub': box('#E9ECEE', '#FFFFFF'); ctx.fillStyle = '#CFE0E8'; ctx.fillRect(p.x + 8, top + 8, p.w - 16, p.h + p.tall - 16); break;
+      case 'toilet': box('#EEF0F1', '#FFFFFF'); ctx.fillStyle = '#D5DADD'; ctx.beginPath(); ctx.ellipse(p.x + p.w / 2, top + 30, p.w * 0.32, 12, 0, 0, 7); ctx.fill(); break;
+      case 'sink': box('#B7AFA4', '#E9ECEE'); ctx.fillStyle = '#CFE0E8'; ctx.fillRect(p.x + 10, top + 4, p.w - 20, 10); break;
+      case 'pool':
+        ctx.fillStyle = '#E8E2D2'; ctx.fillRect(p.x - 10, p.y - 10, p.w + 20, p.h + 20);
+        ctx.fillStyle = '#3F8FB0'; ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 3;
+        for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(p.x, p.y + i * p.h / 5); ctx.lineTo(p.x + p.w, p.y + i * p.h / 5); ctx.stroke(); }
+        break;
+      case 'helipad':
+        ctx.strokeStyle = '#E8D24A'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(p.x + p.w / 2, p.y + p.h / 2, Math.min(p.w, p.h) * 0.42, 0, 7); ctx.stroke();
+        ctx.fillStyle = 'rgba(240,240,232,0.9)'; ctx.font = '900 200px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('H', p.x + p.w / 2, p.y + p.h / 2 + 10);
+        break;
+      case 'planter': box('#6E4E34', '#8A6446'); ctx.fillStyle = '#4E7A3A'; for (let i = 0; i < p.w / 40; i++) { ctx.beginPath(); ctx.arc(p.x + 20 + i * 40, top + 8, 14, 0, 7); ctx.fill(); } break;
+      case 'tank': box('#7E868C', '#A3ABB1'); ctx.fillStyle = '#5E666C'; [0.3, 0.7].forEach((f) => ctx.fillRect(p.x, top + (p.h + p.tall) * f, p.w, 4)); break;
       case 'firstaid': box('#F0EEEA', '#FFFFFF'); ctx.fillStyle = '#C8101A'; ctx.fillRect(p.x + p.w / 2 - 4, top + 14, 8, 28); ctx.fillRect(p.x + p.w / 2 - 14, top + 24, 28, 8); break;
     }
     if (p.box && p.kind !== 'batspot' && searchedBoxes.has(p.cid) && !boxItems(p).length) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(p.x, top, p.w, p.h + p.tall); }
@@ -1033,6 +1369,13 @@
     keys.add(e.key.toLowerCase());
     if (!me || e.repeat) return;
     const k = e.key.toLowerCase();
+    if (callOpen()) {
+      e.preventDefault();
+      if (/^[1-4]$/.test(k)) { const id = callTargets()[+k - 1]; if (id) callFriend(id); }
+      else if (k === 'escape' || k === 'y') closeCallWheel();
+      return;
+    }
+    if (k === 'y') { openCallWheel(); return; }
     if (k === ' ' || k === 'f') attack();
     if (k === 'q') toggleWeapon();
     if (k === 'e') interact();
@@ -1118,7 +1461,38 @@
   const HIT = { w: 30, h: 14 };
   function blocked(x, y) {
     const l = x - HIT.w / 2, t = y - HIT.h, r = x + HIT.w / 2, b = y;
-    return SOLIDS.some((s) => l < s.x + s.w && r > s.x && t < s.y + s.h && b > s.y);
+    for (let ty = Math.floor(t / T); ty <= Math.ceil(b / T) - 1; ty++) for (let tx = Math.floor(l / T); tx <= Math.ceil(r / T) - 1; tx++) if (isWall(tx, ty)) return true;
+    return SOLIDS_F[floorAt(y)].some((s) => l < s.x + s.w && r > s.x && t < s.y + s.h && b > s.y);
+  }
+
+  let curFloor = 1;        // the floor you are on (what gets drawn)
+  // Stairs: walk down onto the steps at the far end of the stairwell. Left flight goes up a floor, right flight down.
+  let stairLock = 0;
+  function checkStairs(now) {
+    if (me.act === 'dead' || me.hidden || storyBusy || now < stairLock) return;
+    const f = floorAt(me.y), s = STAIRS[f]; if (!s) return;
+    const tx = me.x / T, ty = me.y / T;
+    if (tx <= s.x0 + 1 || tx >= s.x1 || ty < s.y1 - 2.6 || ty >= s.y1) return;
+    const nf = f + (tx < (s.x0 + s.x1) / 2 ? 1 : -1);
+    if (nf < 1 || nf > FLOORS) return;
+    const d = STAIRS[nf];
+    me.x = (d.x0 + d.x1) / 2 * T; me.y = (d.y0 + 3.6) * T; me.dir = 'down'; me.lookTo = Math.PI / 2; me.kb = 0; me.kby = 0;
+    curFloor = nf; cam.x = me.x; cam.y = me.y; stairLock = now + 0.8;
+    if (openBox) closeLoot();
+    if (phone.mapView) { phone.mapView.cx = me.x / T; phone.mapView.cy = me.y / T; }
+    floatText(me.x, me.y - 150, floorName(nf), '#F3D9A0');
+    updateWhere(); send(true); saveSoon();
+  }
+  // Oliver starts the story hiding in his wardrobe: unseen, and the zombies don't know he's there. Moving climbs out.
+  function leaveHiding() {
+    if (!me.hidden) return;
+    me.hidden = false;
+    floatText(me.x, me.y - 120, getLang() === 'th' ? 'ออกมาจากตู้เสื้อผ้า' : 'Climbed out of the wardrobe', '#EDE6D6');
+    send(true);
+  }
+  function updateWhere() {
+    const r = roomAt(me.x, me.y);
+    $('where').textContent = floorName(curFloor) + (r && !r.corr ? ' · ' + r.name : '');
   }
 
   let me = null;           // local actor
@@ -1126,6 +1500,7 @@
 
   function update(dt) {
     const now = performance.now() / 1000;
+    curFloor = floorAt(me.y);
     if (['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote'].includes(me.act) && now > me.actUntil) { me.act = ''; send(true); }
     updateSmash(now); updateSmashBtn();
     if ((punchHeld || keys.has(' ') || keys.has('f')) && !me.act && now >= me.nextPunch && !me.sleeping && !(openBox)) attack();
@@ -1144,13 +1519,14 @@
     others.forEach((o) => { if (['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote'].includes(o.act) && now > o.actUntil) o.act = ''; });
     let ix = 0, iy = 0;
     const canCrawl = me.act === 'down' && !storyBusy;           // floored: drag yourself along, very slowly, until someone helps you up
-    const frozen = (me.act !== '' && me.act !== 'eat' && me.act !== 'drink' && me.act !== 'emote' && !canCrawl) || me.sleeping || storyBusy;   // eating doesn't stop you walking
+    const frozen = (me.act !== '' && me.act !== 'eat' && me.act !== 'drink' && me.act !== 'emote' && !canCrawl) || me.sleeping || storyBusy || me.hidden;   // eating doesn't stop you walking
     if (keys.has('a') || keys.has('arrowleft')) ix -= 1;
     if (keys.has('d') || keys.has('arrowright')) ix += 1;
     if (keys.has('w') || keys.has('arrowup')) iy -= 1;
     if (keys.has('s') || keys.has('arrowdown')) iy += 1;
     if (stick.id !== null && Math.hypot(stick.x, stick.y) > 0.15) { ix = stick.x; iy = stick.y; }
     const len = Math.hypot(ix, iy);
+    if (me.hidden && len > 0.3 && !storyBusy) leaveHiding();
     if (me.sleeping && len > 0.3) wake('Woke up');
     const crit = isCritical(me);
     let gait = wantedGait();
@@ -1176,12 +1552,14 @@
     // stamina: running drains it, resting refills it at this survivor's own rate
     if (running) spendStamina(me.stamina.runDrain * (gait === GAIT.SPRINT ? 2.1 : 1) * dt);
     else if (now > me.stPause && me.act !== 'dead') me.st = Math.min(me.maxSt, me.st + me.stamina.regen * dt * (me.motion === GAIT.SLOW ? 0.9 : me.motion ? 0.6 : 1) * needsFactor());
+    checkStairs(now);
     updateGaitButtons(crit);
+    updateSay(now);
     updateNeeds(dt);
     updateMind(dt);
     findNearBox();
     updateClock(dt);
-    if (now - (update.lastHud || 0) > 0.5) { update.lastHud = now; renderMoodles(); updateCard(); }
+    if (now - (update.lastHud || 0) > 0.5) { update.lastHud = now; renderMoodles(); updateCard(); updateWhere(); }
     if (now - (update.lastAct || 0) > 0.25) { update.lastAct = now; renderActions(false); }
     if (me.exhausted && me.st >= me.maxSt * 0.25) me.exhausted = false;
     updateStaminaBar();
@@ -1209,7 +1587,8 @@
   function render(t, dt) {
     const vw = innerWidth / zoom, vh = innerHeight / zoom;
     const tx = Math.min(Math.max(me.x, vw / 2), Math.max(vw / 2, W - vw / 2));
-    const ty = Math.min(Math.max(me.y - 40, vh / 2), Math.max(vh / 2, H - vh / 2));
+    const fTop = oyOf(curFloor) * T, fBot = fTop + (curFloor === 1 ? 38 : 33) * T;
+    const ty = Math.min(Math.max(me.y - 40, fTop + vh / 2), Math.max(fTop + vh / 2, fBot - vh / 2));
     const k = 1 - Math.exp(-dt * 8);
     cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
 
@@ -1224,25 +1603,30 @@
     zombies.forEach((z) => bleedCheck(z, false));
     updateBlood(dt);
     // depth-sort props and actors by their feet
-    PROPS.forEach((p) => { if (p.noSolid) drawProp(p); });          // things lying on the floor go under everyone
-    const items = PROPS.filter((p) => !p.noSolid).map((p) => ({ y: p.sortY || p.y + p.h, draw: () => drawProp(p) }));
+    const here = PROPS_F[curFloor];
+    here.forEach((p) => { if (p.noSolid || p.flat) drawProp(p); });          // things lying on the floor go under everyone
+    const items = here.filter((p) => !p.noSolid && !p.flat).map((p) => ({ y: p.sortY || p.y + p.h, draw: () => drawProp(p) }));
     const sortY = (a) => a.sleeping && a.act !== 'dead' ? a.y + 300 : a.y;   // lying on furniture: drawn on top of it
-    others.forEach((o) => items.push({ y: sortY(o), draw: () => drawActor(o, t, false) }));
-    zombies.forEach((z) => { if (canSee(z.x, z.y - 30)) items.push({ y: z.act === 'dead' ? z.y - 40 : z.y, draw: () => drawZombie(z, t) }); });
-    items.push({ y: sortY(me), draw: () => drawActor(me, t, true) });
+    others.forEach((o) => { if (!o.hidden && floorAt(o.y) === curFloor) items.push({ y: sortY(o), draw: () => drawActor(o, t, false) }); });
+    zombies.forEach((z) => { if (floorAt(z.y) === curFloor && canSee(z.x, z.y - 30)) items.push({ y: z.act === 'dead' ? z.y - 40 : z.y, draw: () => drawZombie(z, t) }); });
+    if (!me.hidden) items.push({ y: sortY(me), draw: () => drawActor(me, t, true) });
     wallItems(items);
     items.sort((a, b) => a.y - b.y).forEach((i) => i.draw());
     drawDrops();
     drawVision();
     drawFloats();
+    drawBubbles();
   }
 
   // ------------------------------------------------------------ time of day
   // One in-game minute per real second (a day is 24 real minutes). Every room starts at 05:00, just before dawn,
   // counted from when the room was made, so everyone in it shares the same clock.
-  const TIME_SCALE = 60, START_HOUR = 5;
+  // Story mode opens at 11:00 in the morning instead (set at boot, once the room is known).
+  const TIME_SCALE = 60;
+  let START_HOUR = 5;
   let clockStart = Date.now();
-  { const hq = new URLSearchParams(location.search).get('hour'); if (hq) clockStart = Date.now() - (parseFloat(hq) - START_HOUR) * 3600000 / TIME_SCALE; }
+  function hourParam() { const hq = new URLSearchParams(location.search).get('hour'); if (hq) clockStart = Date.now() - (parseFloat(hq) - START_HOUR) * 3600000 / TIME_SCALE; return !!hq; }
+  hourParam();
   function gameHour() { return ((START_HOUR + (Date.now() - clockStart) / 1000 * TIME_SCALE / 3600) % 24 + 24) % 24; }
   const fmtTime = (h) => String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor((h % 1) * 60)).padStart(2, '0');
   // how dark it is (0 bright day … 1 deep night), by hour
@@ -1256,7 +1640,6 @@
   // a warm glow around dawn and dusk
   const glowAt = (h) => Math.max(0, 1 - Math.abs(h - 6.4) / 1.4) + Math.max(0, 1 - Math.abs(h - 18.2) / 1.2) * 0.8;
   // wall clocks: tile of the wall they hang on
-  const WALL_CLOCKS = new Set(['18,19', '9,0', '50,19', '35,19']);
   const CLOCK_SPOTS = [...WALL_CLOCKS].map((k) => { const [tx, ty] = k.split(',').map(Number); return { x: (tx + 0.5) * T, y: (ty + 1) * T }; });
   function drawWallClock(cx, cy) {
     const h = gameHour(), r = 17;
@@ -1391,19 +1774,21 @@
   function loadNotes() { try { return localStorage.getItem(notesKey()) || ''; } catch (e) { return ''; } }
   function saveNotes(v) { try { localStorage.setItem(notesKey(), v); } catch (e) {} }
   // --- map: drawn once from the floor plan, then panned and zoomed (drag, wheel, pinch, buttons)
-  function buildMapImage() {
-    const P = 10, c = document.createElement('canvas'); c.width = COLS * P; c.height = ROWS * P;
+  function buildMapImage(f) {
+    const P = 10, oy = oyOf(f), c = document.createElement('canvas'); c.width = COLS * P; c.height = FH * P;
     const g = c.getContext('2d');
     g.fillStyle = '#121114'; g.fillRect(0, 0, c.width, c.height);
-    const tint = { k: '#5E6B66', w: '#7A5E44', s: '#66635C', h: '#6E665A', '.': '#8A8276', r: '#7A6878', b: '#66705C', c: '#8A7656' };
-    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-      const ch = MAP[y][x]; if (ch === '#') { g.fillStyle = '#2A2826'; g.fillRect(x * P, y * P, P, P); continue; }
-      g.fillStyle = tint[GRID[y] && GRID[y][x]] || tint[ch] || '#77706A'; g.fillRect(x * P, y * P, P, P);
+    const tint = { k: '#5E6B66', w: '#7A5E44', s: '#66635C', h: '#6E665A', '.': '#8A8276', r: '#7A6878', b: '#66705C', c: '#8A7656',
+                   q: '#6E7C82', t: '#9A8A5A', o: '#77736C', m: '#6E3A42', g: '#55595F', p: '#5E8A96', v: '#8A7E6C', l: '#7C8288', e: '#55703E', x: '#6A6964' };
+    for (let y = 0; y < FH; y++) for (let x = 0; x < COLS; x++) {
+      const ch = MAP[y + oy][x]; if (ch === '#') { g.fillStyle = '#2A2826'; g.fillRect(x * P, y * P, P, P); continue; }
+      g.fillStyle = tint[ch] || '#77706A'; g.fillRect(x * P, y * P, P, P);
     }
-    g.fillStyle = 'rgba(0,0,0,0.25)'; PROPS.forEach((p) => { if (!p.noSolid) g.fillRect(p.x / T * P, p.y / T * P, p.w / T * P, p.h / T * P); });
+    g.fillStyle = 'rgba(0,0,0,0.25)'; PROPS_F[f].forEach((p) => { if (!p.noSolid) g.fillRect(p.x / T * P, (p.y / T - oy) * P, p.w / T * P, p.h / T * P); });
     g.font = '700 13px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,0.75)';
-    ROOMS_DEF.forEach((r) => { if (r.name) g.fillText(r.name, (r.x0 + r.x1) / 2 * P, (r.y0 + r.y1) / 2 * P); });
-    return { img: c, P };
+    ROOMS_DEF.forEach((r) => { if (r.name && r.f === f) g.fillText(r.name, (r.x0 + r.x1) / 2 * P, ((r.y0 + r.y1) / 2 - oy) * P); });
+    g.font = '800 16px Inter, sans-serif'; g.textAlign = 'left'; g.fillStyle = '#F3D9A0'; g.fillText(floorName(f), 8, (FH - 4) * P);
+    return { img: c, P, oy };
   }
   function mountMap(screen) {
     const cvm = el('canvas', { id: 'ph-map' });
@@ -1428,17 +1813,17 @@
     const cvm = phone.map; if (!cvm || !cvm.isConnected) return;
     const r = cvm.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
     if (cvm.width !== Math.round(r.width * d) || cvm.height !== Math.round(r.height * d)) { cvm.width = Math.round(r.width * d); cvm.height = Math.round(r.height * d); }
-    const g = cvm.getContext('2d'), v = phone.mapView, M = phone.mapImg || (phone.mapImg = buildMapImage());
+    const g = cvm.getContext('2d'), v = phone.mapView, maps = phone.mapImgs || (phone.mapImgs = {}), M = maps[curFloor] || (maps[curFloor] = buildMapImage(curFloor));
     g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#0B0B0C'; g.fillRect(0, 0, r.width, r.height);
     const ox = r.width / 2 - v.cx * v.s, oy = r.height / 2 - v.cy * v.s;
-    g.imageSmoothingEnabled = v.s < M.P; g.drawImage(M.img, ox, oy, COLS * v.s, ROWS * v.s);
+    g.imageSmoothingEnabled = v.s < M.P; g.drawImage(M.img, ox, oy + M.oy * v.s, COLS * v.s, FH * v.s);
     const dot = (x, y, c, ang) => {
       const sx = ox + x / T * v.s, sy = oy + y / T * v.s;
       if (ang != null) { g.fillStyle = c + '55'; g.beginPath(); g.moveTo(sx, sy); g.arc(sx, sy, 22, ang - 0.6, ang + 0.6); g.fill(); }
       g.fillStyle = '#fff'; g.beginPath(); g.arc(sx, sy, 6, 0, Math.PI * 2); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(sx, sy, 4.5, 0, Math.PI * 2); g.fill();
     };
     const mate = phone.call && phone.call.st === 'talk' ? others.get(phone.call.t) : null;
-    if (mate) dot(mate.x, mate.y, '#3F8CE0');
+    if (mate && floorAt(mate.y) === curFloor) dot(mate.x, mate.y, '#3F8CE0');
     dot(me.x, me.y, '#C8101A', me.look);
   }
   // --- screens
@@ -1586,7 +1971,7 @@
              sl: me.slot, w: me.w ? 1 : 0, ex: me.exhausted ? 1 : 0, hi: me.held ? me.held.id : null,
              gv: me.gifts.length ? me.gifts.map(({ t, id, item }) => ({ t, id, item })) : null, ga: me.acks.length ? me.acks.map(({ id, ok }) => ({ id, ok })) : null,
              hl: me.heal && now < me.healUntil ? me.heal : null, hu: me.helpUp && now < me.helpUntil ? me.helpUp : null,
-             pu: me.push && now < me.pushUntil ? me.push : null, sp: me.sleeping ? 1 : 0, sn: me.mind || 0, wb: WEAPON === WEAPON_ITEMS.bat ? 1 : 0,
+             pu: me.push && now < me.pushUntil ? me.push : null, sp: me.sleeping ? 1 : 0, hd: me.hidden ? 1 : 0, sy: me.say ? { id: me.say.id, k: me.say.k, v: me.say.v } : null, sn: me.mind || 0, wb: WEAPON === WEAPON_ITEMS.bat ? 1 : 0,
              ...phonePayload(),
              z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx, s }) => ({ t, id, d, fx, s })) : null };
   }
@@ -1623,7 +2008,7 @@
     }
     const prevAi = o.actId;
     Object.assign(o, { userId: pr.userId, tx: meta.x, ty: meta.y, dir: meta.d || 'down', motion: meta.m || 0, char: meta.c || 'adrian', name: meta.n || 'Survivor', charName: charInfo ? charInfo.name : '', seen: Date.now(),
-                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null, tired: !!meta.ex, sleeping: !!meta.sp, mind: meta.sn || 0, bat: !!meta.wb });
+                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null, tired: !!meta.ex, sleeping: !!meta.sp, hidden: !!meta.hd, mind: meta.sn || 0, bat: !!meta.wb });
     const now = performance.now() / 1000;
     if (meta.a === 'dead') { if (o.act !== 'dead') playDeath(volAt(o.x, o.y)); o.act = 'dead'; }
     else if (meta.ai && meta.ai !== prevAi && ['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'smash', 'eat', 'drink', 'emote'].includes(meta.a)) {
@@ -1633,6 +2018,7 @@
     } else if (!meta.a && o.act === 'dead') o.act = '';
     if (o.act === 'down' && meta.a !== 'down') o.act = '';            // helped back up
     phoneFrom(pr.userId, meta, o);
+    if (meta.sy && (!o.say || o.say.id !== meta.sy.id)) heard(o, meta.sy, meta.x, meta.y);
     // a friend helped me up
     if (meta.hu && meta.hu.t === user.$id && !seenHits.has(meta.hu.id)) { seenHits.add(meta.hu.id); if (me.act === 'down') getUp('Helped up by ' + (meta.n || 'a friend')); }
     // Did this player land a punch on me?
@@ -1820,7 +2206,11 @@
     firstaid: [2, 3, ['bandage', 3], ['medkit', 2]],
     desk:     [1, 2, ['water_bottle', 2], ['chocolate', 2]],
     luggage:  [1, 2, ['chips', 2], ['juice', 2], ['apple', 1]],
-    batspot:  [1, 1, ['baseball_bat', 1]]
+    batspot:  [1, 1, ['baseball_bat', 1]],
+    cabinet:  [0, 2, ['bandage', 3], ['medkit', 1], ['water_bottle', 1]],
+    garden:   [1, 3, ['apple', 5], ['water_bottle', 1]],
+    toolbox:  [0, 2, ['energy_bar', 2], ['bandage', 1], ['water_bottle', 1]],
+    linen:    [0, 2, ['backpack', 1], ['bandage', 2]]
   };
   // The same container rolls the same items for everyone in a room code.
   function seeded(str) {
@@ -2059,6 +2449,12 @@
   let nearDowned = null;
   function findNearBox() {
     nearDowned = null;
+    if (me.hidden) {
+      nearBox = null; nearRest = null;
+      $('prompt').hidden = !!openBox || storyBusy;
+      $('prompt-text').textContent = getLang() === 'th' ? 'ซ่อนอยู่ในตู้เสื้อผ้า · ขยับเพื่อออกมา' : 'Hiding in the wardrobe · move to climb out';
+      return;
+    }
     if (me.act !== 'down' && me.act !== 'dead') {
       let dd = 95; others.forEach((o) => { if (o.act !== 'down') return; const d = Math.hypot(o.x - me.x, o.y - me.y); if (d < dd) { nearDowned = o; dd = d; } });
     }
@@ -2069,10 +2465,10 @@
       return;
     }
     let best = null, bd = 70;
-    CONTAINERS.forEach((p) => { if (p.only && p.only !== me.char) return; if (p.box === 'batspot' && !boxItems(p).length) return; const d = boxDistance(p); if (d < bd) { best = p; bd = d; } });
+    CONTAINERS_F[curFloor].forEach((p) => { if (p.only && p.only !== me.char) return; if (p.box === 'batspot' && !boxItems(p).length) return; const d = boxDistance(p); if (d < bd) { best = p; bd = d; } });
     nearBox = best;
     nearRest = null;
-    if (!best) { let rd = 60; RESTS.forEach((p) => { const d = boxDistance(p); if (d < rd) { nearRest = p; rd = d; } }); }
+    if (!best) { let rd = 60; RESTS_F[curFloor].forEach((p) => { const d = boxDistance(p); if (d < rd) { nearRest = p; rd = d; } }); }
     $('prompt').hidden = (!best && !nearRest) || !!openBox || me.act === 'dead';
     if (best) $('prompt-text').textContent = (best.box === 'batspot' ? 'Pick up ' : 'Search ') + best.cname;
     else if (nearRest) $('prompt-text').textContent = me.sleeping ? 'Wake up' : (nearRest.kind === 'bed' ? 'Sleep in bed' : 'Nap on sofa');
@@ -2080,6 +2476,7 @@
   }
   function interact() {
     if (storyBusy) return;
+    if (me.hidden) { leaveHiding(); return; }
     if (openBox) { closeLoot(); return; }
     if (nearDowned) { helpUp(nearDowned); return; }
     if (me.act === 'down') { if (SANDBOX_MODE) getUp('Got up'); return; }
@@ -2148,7 +2545,7 @@
     if (why) floatText(me.x, me.y + 20, why, '#D98AB5');
   }
   function onKill() { me.kills++; loseSanity(6, '-sanity'); }
-  const RESTS = PROPS.filter((p) => p.kind === 'bed' || p.kind === 'sofa');
+  const RESTS = PROPS.filter((p) => p.kind === 'bed' || p.kind === 'sofa'), RESTS_F = byFloor(RESTS);
   let nearRest = null;
   function startSleep(spot) {
     if (me.act === 'dead' || me.sleeping) return;
@@ -2231,7 +2628,7 @@
 
   function attack() {
     const now = performance.now() / 1000;
-    if (storyBusy || me.act === 'dead' || me.act === 'hit' || me.act === 'knocked' || me.act === 'down' || now < me.nextPunch) return;
+    if (storyBusy || me.hidden || me.act === 'dead' || me.act === 'hit' || me.act === 'knocked' || me.act === 'down' || now < me.nextPunch) return;
     if (me.sleeping) { wake('Woke up'); return; }
     if (me.exhausted || me.st < WEAPON.cost) { tooTired(); return; }
     me.w = true;                                   // attacking draws your weapon
@@ -2358,6 +2755,8 @@
     if (me.sleeping) wake('Woke up!');
     dmg = Math.max(1, Math.round(dmg * (me.armor || 1)));
     me.hp = Math.max(0, me.hp - dmg);
+    { const t = performance.now() / 1000;              // badly hurt: shout for the doctor (not too often)
+      if (me.hp > 0 && me.hp <= me.maxHp * 0.5 && t > (me.nextHurtCall || 0)) { me.nextHurtCall = t + 30; say('hurt.' + me.char, 'hurt'); } }
     me.face = fromX > me.x ? 'r' : 'l';           // turn toward the attacker
     me.lookTo = me.face === 'r' ? 0 : Math.PI;
     floatText(me.x, me.y, '-' + dmg, '#C8101A');
@@ -2506,7 +2905,9 @@
 
   // ------------------------------------------------------------ zombies
   // One player (the lowest slot online) runs the zombies and shares them; if they leave, the next one takes over.
-  const ZOMBIE_SPAWNS = [[3, 34], [25, 34], [14, 9], [28, 5], [47, 6], [36, 23], [50, 27], [6, 17.5], [40, 17.5]].map(([x, y]) => ({ x: x * T, y: y * T }));
+  const ZLIST = [];
+  for (let f = 1; f <= FLOORS; f++) for (let i = 0; i < (ZCOUNT[f] || 0); i++) ZLIST.push({ id: 'z' + f + '-' + i, at: ZSPAWN[f][(i * 2 + 1) % ZSPAWN[f].length] });
+  const occupiedFloors = () => { const s = new Set([floorAt(me.y)]); others.forEach((o) => s.add(floorAt(o.y))); return s; };
   const ZOMBIE = { hp: 70, walk: 34, chase: 82, sight: 430, reach: 50, dmg: 9, cd: 1.3, respawn: 15, down: 4.5 };
   const zombies = new Map();
   let zHits = [], zombieOwner = null;
@@ -2517,10 +2918,10 @@
     return best.id === user.$id;
   }
   function spawnZombie(id, at) {
-    zombies.set(id, { id, x: at.x, y: at.y, tx: at.x, ty: at.y, face: 'r', dir: 'down', motion: 0, act: '', actUntil: 0,
+    zombies.set(id, { id, home: floorAt(at.y), x: at.x, y: at.y, tx: at.x, ty: at.y, face: 'r', dir: 'down', motion: 0, act: '', actUntil: 0,
                       hp: ZOMBIE.hp, maxHp: ZOMBIE.hp, nextAtk: 0, wander: null, wanderUntil: 0, respawnAt: 0, phase: Math.random() * 3 });
   }
-  function ensureZombies() { if (!zombies.size) ['z1', 'z2', 'z3', 'z4', 'z5', 'z6', 'z7', 'z8'].forEach((id, i) => spawnZombie(id, ZOMBIE_SPAWNS[i + 1])); }
+  function ensureZombies() { if (!zombies.size) ZLIST.forEach(({ id, at }) => spawnZombie(id, at)); }
 
   function damageZombie(z, dmg, fromX, id, knock) {
     if (z.act === 'dead') return;
@@ -2537,8 +2938,8 @@
 
   function livingPlayers() {
     const list = [];
-    if (me.act !== 'dead') list.push({ id: user.$id, x: me.x, y: me.y, self: true, quiet: me.motion === 4 });
-    others.forEach((o, id) => { if (o.act !== 'dead') list.push({ id, x: o.x, y: o.y, quiet: o.motion === 4 }); });
+    if (me.act !== 'dead' && !me.hidden) list.push({ id: user.$id, x: me.x, y: me.y, self: true, quiet: me.motion === 4 });
+    others.forEach((o, id) => { if (o.act !== 'dead' && !o.hidden) list.push({ id, x: o.x, y: o.y, quiet: o.motion === 4 }); });
     return list;
   }
 
@@ -2563,6 +2964,7 @@
     const host = amHost();
     if (host) ensureZombies();
     zHits = zHits.filter((h) => now < h.until);
+    const busy = host ? occupiedFloors() : null;
     zombies.forEach((z) => {
       if ((z.act === 'hit' || z.act === 'attack') && now > z.actUntil) z.act = '';
       if (!host) { // follow what the host shares
@@ -2570,10 +2972,11 @@
         z.x += (z.tx - z.x) * k; z.y += (z.ty - z.y) * k;
         return;
       }
+      if (z.act !== 'dead' && !busy.has(floorAt(z.y))) { z.motion = 0; return; }     // nobody on this floor: it stands still
       if (z.act === 'dead') {
         if (now > z.respawnAt) {
           const players = livingPlayers();
-          const far = ZOMBIE_SPAWNS.map((p) => ({ p, d: Math.min(...players.map((q) => Math.hypot(q.x - p.x, q.y - p.y)), 1e9) })).sort((a, b) => b.d - a.d)[0].p;
+          const far = (ZSPAWN[z.home || floorAt(z.y)] || [{ x: z.x, y: z.y }]).map((p) => ({ p, d: Math.min(...players.map((q) => Math.hypot(q.x - p.x, q.y - p.y)), 1e9) })).sort((a, b) => b.d - a.d)[0].p;
           Object.assign(z, { x: far.x, y: far.y, tx: far.x, ty: far.y, hp: z.maxHp, act: '', motion: 0 });
         }
         return;
@@ -2592,7 +2995,9 @@
       z.target = target && td < ZOMBIE.sight ? target.id : null;
       let gx, gy, speed;
       if (target && td < ZOMBIE.sight) { gx = target.x; gy = target.y; speed = ZOMBIE.chase; }
+      else if (z.noise && now < z.noise.until && Math.hypot(z.noise.x - z.x, z.noise.y - z.y) > 50) { gx = z.noise.x; gy = z.noise.y; speed = ZOMBIE.chase * 0.8; }
       else {
+        if (z.noise) z.noise = null;
         if (!z.wander || now > z.wanderUntil) { z.wander = { x: z.x + (Math.random() - 0.5) * 500, y: z.y + (Math.random() - 0.5) * 400 }; z.wanderUntil = now + 3 + Math.random() * 3; }
         gx = z.wander.x; gy = z.wander.y; speed = ZOMBIE.walk;
       }
@@ -2629,7 +3034,8 @@
 
   const ZACT = ['', 'attack', 'hit', 'dead', 'down'];
   function packZombies() {
-    return [...zombies.values()].map((z) => [z.id, Math.round(z.x), Math.round(z.y), z.face, ZACT.indexOf(z.act), Math.max(0, Math.round(z.hp)), z.motion, z.dir[0]]);
+    const occ = occupiedFloors();       // only the floors someone is on
+    return [...zombies.values()].filter((z) => occ.has(floorAt(z.y))).map((z) => [z.id, Math.round(z.x), Math.round(z.y), z.face, ZACT.indexOf(z.act), Math.max(0, Math.round(z.hp)), z.motion, z.dir[0]]);
   }
   const DIRS = { u: 'up', d: 'down', l: 'left', r: 'right' };
   function unpackZombies(list) {
@@ -2707,6 +3113,125 @@
     if (me.energy != null) { $('energyfill').style.width = me.energy.toFixed(1) + '%'; $('sanfill').style.width = me.sanity.toFixed(1) + '%'; }
   }
 
+  // ------------------------------------------------------------ speech bubbles, calling for help, shouting
+  // A line is said by one survivor and drawn over their head as white text ("Adrian: อะไรนะ..").
+  // Friends on the same floor hear it if they are close enough; a shout carries further, and zombies hear it too.
+  const HEAR = { talk: 7.5 * T, hurt: 12 * T, shout: 18 * T };
+  const ZOMBIE_EAR = 14 * T, CALL_CD = 3;
+  let sayId = 0, callReady = 0;
+  const sayQueue = [];
+  const sayDur = (k) => 2.2 + Math.min(4, Story.text(k).length * 0.06);
+  function say(k, vol = 'talk') {
+    if (!window.Story || !Story.line(k) || !me) return;
+    const now = performance.now() / 1000;
+    me.say = { id: user.$id.slice(-4) + '-' + Date.now().toString(36) + '-' + (++sayId), k, v: vol, t0: now, until: now + sayDur(k) };
+    if (vol === 'shout' && amHost()) hearNoise(me.x, me.y);
+    send(true);
+  }
+  // a few lines in a row (the story opening), each after the one before has been read
+  function sayLines(keys, delay = 0) { sayQueue.push(...keys); sayQueue.nextAt = performance.now() / 1000 + delay; }
+  function updateSay(now) {
+    if (me.say && now > me.say.until + 0.3) { me.say = null; send(true); }
+    if (sayQueue.length && now >= (sayQueue.nextAt || 0) && !me.say && me.act !== 'dead') {
+      const k = sayQueue.shift(); say(k); sayQueue.nextAt = now + sayDur(k) + 0.5;
+    }
+    $('callbtn').classList.toggle('cool', now < callReady);
+  }
+  function heard(o, sy, x, y) {
+    const now = performance.now() / 1000;
+    o.say = { ...sy, t0: now, until: now + sayDur(sy.k) };
+    if (sy.v === 'shout' && amHost()) hearNoise(x, y);
+  }
+  // zombies within earshot of a shout (same floor) go to where it came from
+  function hearNoise(x, y) {
+    const f = floorAt(y), until = performance.now() / 1000 + 8;
+    zombies.forEach((z) => { if (z.act !== 'dead' && floorAt(z.y) === f && Math.hypot(z.x - x, z.y - y) < ZOMBIE_EAR) z.noise = { x, y, until }; });
+  }
+  // words broken into lines that fit (Thai has no spaces, so split by word where the browser can)
+  const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'word' }) : null;
+  const wrapCache = new Map();
+  function wrapText(str, maxW) {
+    const key = ctx.font + '|' + maxW + '|' + str;
+    if (wrapCache.has(key)) return wrapCache.get(key);
+    const parts = seg ? [...seg.segment(str)].map((p) => p.segment) : str.split(/(\s+)/);
+    const out = []; let line = '';
+    parts.forEach((w) => {
+      const t = line + w;
+      if (line && ctx.measureText(t).width > maxW) { out.push(line.trimEnd()); line = w.trimStart(); }
+      else line = t;
+      while (ctx.measureText(line).width > maxW && line.length > 1) {          // one word wider than the bubble
+        let n = line.length; while (n > 1 && ctx.measureText(line.slice(0, n)).width > maxW) n--;
+        out.push(line.slice(0, n)); line = line.slice(n);
+      }
+    });
+    if (line.trim()) out.push(line);
+    wrapCache.set(key, out);
+    return out;
+  }
+  function drawBubbles() {
+    if (!window.Story) return;
+    const now = performance.now() / 1000;
+    if (me.say && now < me.say.until) drawBubble(me, me.say, now);
+    others.forEach((o) => {
+      if (o.say && now < o.say.until && floorAt(o.y) === curFloor && Math.hypot(o.x - me.x, o.y - me.y) < (HEAR[o.say.v] || HEAR.talk)) drawBubble(o, o.say, now);
+    });
+  }
+  function drawBubble(a, s, now) {
+    const L = Story.line(s.k); if (!L) return;
+    const c = CHARACTERS.find((x) => x.id === L[0]);
+    const name = (c ? c.name : L[0]) + ': ', body = Story.text(s.k);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, (now - s.t0) / 0.15, (s.until - now) / 0.4));
+    const big = s.v === 'shout';
+    ctx.font = (big ? '700 17px' : '600 15px') + ' Inter, Sarabun, system-ui, sans-serif';
+    const lines = wrapText(name + body, 250), lh = big ? 22 : 20;
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 22, h = lines.length * lh + 14;
+    const head = a.act === 'dead' ? a.y - 70 : a.act === 'down' ? a.y - 130 : a.hidden ? a.y - 150 : a.y - SPR_H * SPR_SCALE * FEET - 36;
+    // keep it on screen, below the top panels
+    const vw = innerWidth / zoom, vh = innerHeight / zoom, pad = (innerHeight <= 500 ? 50 : 106) / zoom;
+    const x = Math.round(Math.min(Math.max(a.x - w / 2, cam.x - vw / 2 + 8), cam.x + vw / 2 - w - 8));
+    const y = Math.round(Math.min(Math.max(head - h - 10, cam.y - vh / 2 + pad), cam.y + vh / 2 - h - 8));
+    ctx.fillStyle = 'rgba(8,8,10,0.72)';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 10) : ctx.rect(x, y, w, h); ctx.fill();
+    if (y + h < a.y - 40 && a.x > x + 12 && a.x < x + w - 12) { ctx.beginPath(); ctx.moveTo(a.x - 8, y + h); ctx.lineTo(a.x, y + h + 10); ctx.lineTo(a.x + 8, y + h); ctx.fill(); }   // the tail
+    if (big) { ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 10) : ctx.rect(x, y, w, h); ctx.stroke(); }
+    ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    lines.forEach((l, i) => ctx.fillText(l, x + 11, y + 7 + lh * (i + 0.5)));
+    ctx.restore();
+  }
+
+  // ---- the CALL ring: shout for one of the other survivors
+  const callTargets = () => Story.ORDER.filter((id) => id !== me.char);
+  const callOpen = () => $('callwheel').classList.contains('open');
+  function openCallWheel() {
+    if (!me || me.act === 'dead' || !window.Story) return;
+    const th = getLang() === 'th', R = innerHeight <= 500 ? 96 : 118;
+    const ring = el('div', { class: 'ring' });
+    const cap = el('div', { class: 'cap' }, th ? 'ตะโกนเรียกเพื่อน' : 'SHOUT FOR A FRIEND', el('small', null, th ? 'ซอมบี้ได้ยินด้วยนะ' : 'Zombies will hear you'));
+    const opts = callTargets().map((id, i) => {
+      const c = CHARACTERS.find((x) => x.id === id) || { name: id };
+      const a = -Math.PI / 2 + i * Math.PI / 2;            // top, right, bottom, left
+      const img = el('img', { src: c.chibiColor || c.chibi || '', alt: '' });
+      return el('button', { class: 'opt', type: 'button', style: `left:calc(50% + ${Math.round(Math.cos(a) * R)}px);top:calc(50% + ${Math.round(Math.sin(a) * R)}px)`,
+        'aria-label': (th ? 'เรียก ' : 'Call ') + c.name, onclick: (e) => { e.stopPropagation(); callFriend(id); } }, img, c.name, el('kbd', null, String(i + 1)));
+    });
+    const mid = el('button', { class: 'mid', type: 'button', 'aria-label': th ? 'ปิด' : 'Close', onclick: (e) => { e.stopPropagation(); closeCallWheel(); } }, '✕');
+    $('callwheel').replaceChildren(ring, cap, ...opts, mid);
+    $('callwheel').classList.add('open');
+    opts[0].focus({ preventScroll: true });
+  }
+  function closeCallWheel() { $('callwheel').classList.remove('open'); if (document.activeElement && $('callwheel').contains(document.activeElement)) document.activeElement.blur(); }
+  function callFriend(id) {
+    closeCallWheel();
+    const now = performance.now() / 1000;
+    if (now < callReady || !me || me.act === 'dead') return;
+    callReady = now + CALL_CD;
+    sayQueue.length = 0;                                 // a shout cuts off whatever you were muttering
+    say('call.' + me.char + '.' + id, 'shout');
+  }
+  $('callbtn').addEventListener('click', () => (callOpen() ? closeCallWheel() : openCallWheel()));
+  $('callwheel').addEventListener('click', (e) => { if (e.target === $('callwheel')) closeCallWheel(); });
+
   // ------------------------------------------------------------ boot
   let user;
   function overlay(title, html) { $('overlay').hidden = false; $('overlay').querySelector('h1').textContent = title; $('overlay').querySelector('p').innerHTML = html || ''; }
@@ -2742,7 +3267,19 @@
     $('emotebtn').classList.toggle('on', !!EMOTES[charId]);
     if (FINISHERS[charId]) $('smashlbl').textContent = FINISHERS[charId].label;
     try { roomRow = await findRoom(code); } catch (e) {}
-    if (roomRow && roomRow.$createdAt && !new URLSearchParams(location.search).get('hour')) clockStart = Date.parse(roomRow.$createdAt) || clockStart;
+    // story and freestyle alike: everyone starts where their own story does, at 11:00 in the morning
+    {
+      START_HOUR = 11;
+      const s = SPAWNS[charId];
+      if (s) {
+        me.x = s.x; me.y = s.y; me.spawn = { x: s.x, y: s.y }; me.dir = s.dir || 'down';
+        me.lookTo = me.look = s.dir === 'up' ? -Math.PI / 2 : Math.PI / 2; me.hidden = !!s.hide;
+      }
+    }
+    // playground only: ?floor=N starts you at the top of that floor's stairs
+    { const fq = window.SANDBOX && parseInt(new URLSearchParams(location.search).get('floor'), 10); const d = fq && STAIRS[fq];
+      if (d) { me.x = (d.x0 + d.x1) / 2 * T; me.y = (d.y0 + 3.6) * T; me.spawn = { x: me.x, y: me.y }; me.hidden = false; } }
+    if (!hourParam() && roomRow && roomRow.$createdAt) clockStart = Date.parse(roomRow.$createdAt) || clockStart;
     applyFriendlyFire(roomRow && roomRow.friendlyFire);
     applyZombies(!(roomRow && roomRow.noZombies));
     $('zbtn').disabled = !(roomRow && roomRow.hostId === user.$id);
@@ -2751,7 +3288,7 @@
     me.rowId = row.$id;
     // Coming back after a reload or a dropped connection: pick up where we left off.
     if (typeof row.hp === 'number') me.hp = Math.min(me.maxHp, Math.max(0, row.hp));
-    if (typeof row.x === 'number' && typeof row.y === 'number' && !blocked(row.x, row.y)) { me.x = row.x; me.y = row.y; }
+    if (typeof row.x === 'number' && typeof row.y === 'number' && !blocked(row.x, row.y)) { me.x = row.x; me.y = row.y; me.hidden = false; }
     if (me.hp <= 0) { me.act = 'dead'; $('youdied').hidden = false; $('respawn').hidden = false; }
     me.food = typeof row.food === 'number' ? row.food / 10 : 85;
     me.water = typeof row.water === 'number' ? row.water / 10 : 80;
@@ -2766,7 +3303,7 @@
     setupCard(row.name || profile.name);
     $('speed').textContent = 'Speed ' + me.speed.spd + '/10 · ' + me.maxHp + ' HP · stamina regen ' + me.stamina.regen + '/s';
     $('weapon').textContent = WEAPON.name + ' · ' + me.dmg + ' damage' + (me.canHeal ? ' · H to heal' : '');
-    cam.x = me.x; cam.y = me.y;
+    curFloor = floorAt(me.y); cam.x = me.x; cam.y = me.y; updateWhere();
     CHARACTERS.forEach((c) => loadChar(c.id));
     $('overlay').hidden = true;
     setTimeout(() => { $('hint').style.transition = 'opacity 1s'; $('hint').style.opacity = '0'; }, 25000);
@@ -2783,22 +3320,20 @@
     }
     requestAnimationFrame(frame);
 
-    // story mode: an opening scene written for exactly this group of survivors
+    // story mode: a chapter card, then the survivor thinks out loud (speech bubbles; you can move the whole time).
+    // Once per room code on this device.
     STORY_MODE = !!(roomRow && roomRow.mode === 'story') && !!window.Story;
     if (STORY_MODE) {
       $('info').querySelector('b').append(' · STORY');
-      const q = new URLSearchParams(location.search);
-      const cast = window.SANDBOX ? [charId, ...(q.get('friends') || '').split(',').filter(Boolean)] : players.map((p) => p.character).filter(Boolean);
-      const key = 'uujjgk_story_' + code + '_' + Story.keyFor(cast);
+      const key = 'uujjgk_open_' + code + '_' + charId;
       let seen = false; try { seen = !window.SANDBOX && localStorage.getItem(key) === '1'; } catch (e) {}
-      const lines = Story.scene(cast);
-      if (lines && !seen) {
-        storyBusy = true;
-        Story.play(lines, { kicker: 'THE GRAND MERIDIAN', title: getLang() === 'th' ? 'บทที่ 1' : 'CHAPTER 1' }).then(() => {
-          storyBusy = false; try { localStorage.setItem(key, '1'); } catch (e) {}
-        });
+      if (!seen) {
+        Story.title({ kicker: 'THE GRAND MERIDIAN · 11:00', title: getLang() === 'th' ? 'บทที่ 1' : 'CHAPTER 1' });
+        sayLines(Story.opening(charId), 2.0);
+        try { localStorage.setItem(key, '1'); } catch (e) {}
       }
     }
+    $('callbtn').firstChild.textContent = getLang() === 'th' ? 'เรียก' : 'CALL';
   })();
 
   function layoutHUD() {
@@ -2818,6 +3353,7 @@
   setInterval(layoutHUD, 400);
   setTimeout(layoutHUD, 50);
 
+  if (window.SANDBOX) window.__world = { buildMapImage, say, T, FH, FLOORS, MAP, STAIRS, SPAWNS, ZSPAWN, ZLIST, PROPS_F, blocked, floorAt, roomAt, get me() { return me; }, zombies };
   $('leave').addEventListener('click', () => { location.href = window.SANDBOX ? 'archive.html#' + (me ? me.char : '') : 'lobby.html'; });
 })();
 </script>
