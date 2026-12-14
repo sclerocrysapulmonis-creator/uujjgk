@@ -15,7 +15,8 @@ window.Rig = (() => {
     adrian: { cw: 560, ch: 836, k: 1000 / 763, cx: 280, feet: 828, hip: [265, 445], shoulder: [305, 300], waist: 540 },
     jerome: { cw: 1167, ch: 1507, k: 0.75, x0: -290 * 0.75, y0: -100 * 0.75, hip: [577, 825], shoulder: [607, 565], waist: 925 },
     oliver: { cw: 1167, ch: 1507, k: 0.75, x0: -290 * 0.75, y0: -63, hip: [565, 800], shoulder: [600, 565], waist: 880 },
-    mina:   { cw: 1167, ch: 1507, k: 0.75, x0: -290 * 0.75, y0: -97, hip: [585, 815], shoulder: [606, 630], waist: 885 }
+    mina:   { cw: 1167, ch: 1507, k: 0.75, x0: -290 * 0.75, y0: -97, hip: [585, 815], shoulder: [606, 630], waist: 885 },
+    sofia:  { cw: 1167, ch: 1507, k: 0.75, x0: -290 * 0.75, y0: -110 * 0.75, hip: [575, 860], shoulder: [612, 668], waist: 900 }
   };
   function sideFrame(id, ground) {
     const sd = SIDE[id]; if (!sd) return null;
@@ -27,7 +28,9 @@ window.Rig = (() => {
     adrian: { ground: 1007, waist: 630, kind: 'adrian' },
     jerome: { ground: 1027, waist: 658, kind: 'jerome' },
     oliver: { ground: 998, waist: 600, kind: 'oliver' },
-    mina:   { ground: 990, waist: 540, kind: 'mina' }     // Mia: in the Archive only for now, not in the game
+    mina:   { ground: 990, waist: 540, kind: 'mina' },
+    // Sofia: front parts are her 1167×1507 drawings cut at (290, 110) and shrunk to 0.75; walk/run/sprint are whole drawings
+    sofia:  { ground: 1019, waist: 555, kind: 'sofia' }
   };
 
   // change from one drawing to the next with a clean cut halfway through the change window.
@@ -241,7 +244,8 @@ window.Rig = (() => {
       adrian: ['back-body', 'hurt-body', 'hs-body'],
       jerome: ['back-body', 'hurt-body', 'side-hurt-body'],
       oliver: ['back-body', 'hurt-body', 'side-hurt-body'],
-      mina: ['back-body']
+      mina: ['back-body'],
+      sofia: ['back-body']
     };
     const NO_RAISED = id === 'oliver';
     const HAS_PANIC = id === 'oliver' || id === 'jerome';
@@ -488,6 +492,17 @@ window.Rig = (() => {
           }
         });
       }
+      if (cfg.kind === 'sofia') {
+        // run: the leaning torso with both fists up front, as in her run guide; sprint tips the whole upper body further forward
+        const LEAN = -0.2;
+        const sprintArm = (sw, ex) => ({ p: 'side-run-arm', r: LEAN + 0.22 * sw, ...HIP, ...ex });
+        Object.assign(anims, {
+          'side-run': { view: 'side', label: 'RUN', parts: ['side-run-torso', 'side-run-arm', 'side-leg', 'side-leg-kick'],
+            pose: (t, C = 0.5) => runPose(t, C, 'side-run-torso', (sw, ex) => armL('side-run-arm', 0.3 * sw, ex), 0) },
+          'side-sprint': { view: 'side', label: 'SPRINT', parts: ['side-run-torso', 'side-run-arm', 'side-leg', 'side-leg-kick'],
+            pose: (t, C = 0.42) => runPose(t, C, 'side-run-torso', sprintArm, LEAN) }
+        });
+      }
       if (cfg.kind === 'jerome') Object.assign(anims, {
         'side-run': {
           view: 'side', label: 'RUN', parts: ['side-body', 'side-arm', 'side-leg', 'side-leg-kick'],
@@ -586,6 +601,17 @@ window.Rig = (() => {
           } }
         });
       }
+      if (cfg.kind === 'sofia') anims['back-run'] = {
+        // from behind, four beats: one foot down and the other kicked up, then in the air with one knee coming
+        // forward (drawn shorter) and the other kicked back, then the same on the other side
+        view: 'back', label: 'RUN', parts: ['back-body', 'back-leg-l', 'back-leg-r', 'back-leg-l-fwd', 'back-leg-r-fwd', 'back-leg-l-kick', 'back-leg-r-kick'],
+        pose: (t, C = 0.52) => {
+          const p = (t / C) % 1, k = Math.floor(p * 4) % 4, air = Math.abs(Math.sin(TAU * p * 2));
+          const beats = [['back-leg-l', 'back-leg-r-kick'], ['back-leg-l-kick', 'back-leg-r-fwd'], ['back-leg-l-kick', 'back-leg-r'], ['back-leg-l-fwd', 'back-leg-r-kick']];
+          const fly = k % 2 ? -14 : 0, y = fly - air * 6;
+          return { layers: [{ p: beats[k][0], y }, { p: beats[k][1], y }, body('back-body', t, { x: Math.sin(TAU * p) * 5, y, breath: 0 })], shadow: 1 - (k % 2 ? 0.12 : 0) };
+        }
+      };
       if (cfg.kind === 'mina') Object.assign(anims, {
         // from behind with the bat over her shoulder
         'back-bat-idle': { view: 'back', label: 'IDLE WITH BAT', parts: ['back-bat-body', 'back-leg-l', 'back-leg-r'],
