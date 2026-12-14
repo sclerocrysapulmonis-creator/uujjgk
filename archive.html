@@ -53,6 +53,12 @@
   .nomodel { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; }
   .nomodel img { position: static; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
 
+  /* chibi ↔ seated picture */
+  .pictoggle { position: absolute; top: 18px; right: 18px; display: flex; z-index: 2; }
+  .pictoggle button { height: 34px; padding: 2px 14px 0; background: rgba(10,10,11,0.82); color: var(--paper); border: 1px solid #3A3A3F; font-family: var(--bebas); font-size: 17px; letter-spacing: 2px; cursor: pointer; }
+  .pictoggle button + button { border-left: 0; }
+  .pictoggle button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
+  .seated img { object-position: bottom center; }
   .controls { position: relative; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; z-index: 1; }
   .anim { height: 38px; padding: 2px 14px 0; background: rgba(10,10,11,0.88); color: var(--paper); border: 1px solid #3A3A3F; font-family: var(--bebas); font-size: 19px; letter-spacing: 2px; }
   .anim:hover { border-color: var(--paper); }
@@ -128,6 +134,7 @@
 <main>
   <section class="stage" aria-label="Model preview">
     <div class="bigname" id="bigname"></div>
+    <div class="pictoggle" id="pictoggle" role="group" aria-label="Picture"></div>
     <div class="model" id="model"></div>
     <div class="controls" id="controls" role="group" aria-label="Animation"></div>
     <div class="row2" id="row2"></div>
@@ -174,6 +181,7 @@
   }
 
   document.getElementById('langslot').replaceWith(langToggle(() => show(cur)));
+  let pic = 'model';                         // 'model' (the chibi model) or 'seated' (the select-screen picture)
   function show(id) {
     cur = id;
     const c = localize(CHARACTERS.find((x) => x.id === id)), a = ARCHIVE[id] || {};
@@ -185,7 +193,17 @@
     $('bigname').textContent = c.name;
     document.title = c.name + ' · Character Archive — UUJJGK';
 
-    if (a.rig) {
+    const seatedSrc = (CHARACTERS.find((x) => x.id === id).select || {}).src;
+    $('pictoggle').replaceChildren(...[['model', th ? 'จิบิ' : 'CHIBI'], ['seated', th ? 'ภาพนั่ง' : 'SEATED']].map(([k, label]) =>
+      mk('button', { type: 'button', 'aria-pressed': String(pic === k), ...(k === 'seated' && !seatedSrc ? { disabled: '' } : {}),
+        onclick: () => { if (pic !== k) { pic = k; show(cur); } } }, label)));
+    if (pic === 'seated' && seatedSrc) {
+      if (a.rig) { rig = Rig.create(id); ANIMS = rig.anims; GROUND = rig.ground; if (!ANIMS[anim]) { anim = 'walk'; view = 'front'; } }
+      canvas = ctx = null;
+      $('model').replaceChildren(mk('div', { class: 'nomodel seated' }, mk('img', { src: seatedSrc, alt: c.name + (th ? ' นั่งเก้าอี้' : ' seated') })));
+      $('controls').replaceChildren();
+      $('row2').replaceChildren();
+    } else if (a.rig) {
       rig = Rig.create(id); ANIMS = rig.anims; GROUND = rig.ground;
       if (!ANIMS[anim]) { anim = 'walk'; view = 'front'; }
       canvas = mk('canvas', { role: 'img', 'aria-label': c.name + ' model, front view, animated' });
