@@ -3,7 +3,8 @@
 // Every line: [speaker, English, Thai]. Lines are found by key:
 //   open.<id>.<n>      the opening, when the story starts at 11:00 (everyone alone, in their own room)
 //   hurt.<id>          badly hurt: everyone calls for Jerome
-//   call.<from>.<to>   shouting for a friend (the CALL wheel); zombies hear it too
+//   call.<from>.<to>.<action>   shouting to a friend to follow, say where they are, help, run, or share food/water
+//                               (the CALL ring); zombies hear it too. call.<from>.<to> is the older plain call.
 (() => {
   const ORDER = ['adrian', 'sofia', 'oliver', 'jerome', 'mina'];
   const A = 'adrian', S = 'sofia', O = 'oliver', J = 'jerome', M = 'mina';
@@ -80,8 +81,41 @@
       jerome: 'Mr. Jerome! Please!|คุณ Jerome คะ!' }
   };
 
+  const LINES_ASK = {};
+  // ---------------------------------------------------------------- calling a friend to do something (CALL ring, step two)
+  // key: call.<from>.<to>.<action>. {n} = how the caller says the friend's name (Thai adds คุณ/พี่ where the caller would)
+  const ACTIONS = ['follow', 'where', 'help', 'flee', 'food', 'water'];
+  const ACTION_LABEL = {
+    follow: ['Follow me', 'ตามมา'], where: ['Where are you?', 'อยู่ไหน'], help: ['Help!', 'ช่วยด้วย'],
+    flee: ['Run!', 'หนีไปก่อน'], food: ['Food?', 'ขออาหาร'], water: ['Water?', 'ขอน้ำ']
+  };
+  const NAME = { adrian: 'Adrian', sofia: 'Sofia', oliver: 'Oliver', jerome: 'Jerome', mina: 'Mia' };
+  const ADDR_TH = {
+    oliver: { adrian: 'คุณ Adrian', jerome: 'คุณ Jerome', sofia: 'พี่ Sofia', mina: 'พี่ Mia' },
+    mina:   { adrian: 'คุณ Adrian', jerome: 'คุณ Jerome', sofia: 'คุณ Sofia' }
+  };
+  const ASK = {
+    adrian: { follow: '{n}. On me.|{n} ตามมา', where: '{n}! Where are you?|{n}! อยู่ไหน', help: '{n}... need a hand here.|{n}... มาช่วยหน่อย',
+              flee: '{n}, go! Don\'t wait for me.|{n} หนีไปก่อน! ไม่ต้องรอ', food: '{n}, got any food?|{n} มีอะไรกินไหม', water: '{n}, water?|{n} มีน้ำไหม' },
+    sofia:  { follow: '{n}, this way! Keep up!|{n} ทางนี้! ตามมาเร็ว!', where: '{n}! Where are you?!|{n}! อยู่ไหน!', help: '{n}! Help me!|{n}! ช่วยด้วย!',
+              flee: '{n}, run! Go, go!|{n} หนีไปก่อน! ไปเร็ว!', food: '{n}, anything to eat?|{n} มีอะไรกินบ้างไหม', water: '{n}, I need water...|{n} ขอน้ำหน่อย...' },
+    oliver: { follow: '{n}, f-follow me!|{n} ตามผมมาครับ!', where: '{n}! Where are you?!|{n}! อยู่ไหนครับ!', help: '{n}!! Help!!|{n}!! ช่วยด้วยครับ!!',
+              flee: '{n}, run! I\'ll catch up!|{n} หนีไปก่อนเลยครับ!', food: '{n}... can I have some food?|{n}... ขออาหารหน่อยได้ไหมครับ', water: '{n}, water please...|{n} ขอน้ำหน่อยครับ...' },
+    jerome: { follow: '{n}, stay with me.|{n} ตามผมมา', where: '{n}! Tell me where you are!|{n}! อยู่ตรงไหน บอกผมที!', help: '{n}, I need help over here!|{n} มาช่วยผมหน่อย!',
+              flee: '{n}, get out of here. Now.|{n} หนีไปก่อน เดี๋ยวนี้!', food: '{n}, spare any food?|{n} มีอาหารเหลือไหม', water: '{n}, any water?|{n} มีน้ำไหม' },
+    mina:   { follow: '{n}, come with me!|{n} ตามมาค่ะ!', where: '{n}! Where are you?|{n}! อยู่ไหนคะ!', help: '{n}! Please help!|{n}! ช่วยด้วยค่ะ!',
+              flee: '{n}, run! Don\'t wait!|{n} หนีไปก่อนค่ะ! ไม่ต้องรอ!', food: '{n}, could I have some food?|{n} ขออาหารหน่อยได้ไหมคะ', water: '{n}, could I have some water?|{n} ขอน้ำหน่อยได้ไหมคะ' }
+  };
+  Object.entries(ASK).forEach(([from, acts]) => Object.keys(NAME).forEach((to) => {
+    if (to === from) return;
+    Object.entries(acts).forEach(([act, str]) => {
+      const [en, th] = str.split('|');
+      LINES_ASK[`call.${from}.${to}.${act}`] = [from, en.replace('{n}', NAME[to]), th.replace('{n}', (ADDR_TH[from] || {})[to] || NAME[to])];
+    });
+  }));
+
   // ---------------------------------------------------------------- lookups
-  const LINES = {};
+  const LINES = Object.assign({}, LINES_ASK);
   Object.entries(OPENING).forEach(([id, list]) => list.forEach((l, i) => { LINES[`open.${id}.${i}`] = l; }));
   Object.entries(HURT).forEach(([id, l]) => { LINES[`hurt.${id}`] = l; });
   Object.entries(CALL).forEach(([from, to]) => Object.entries(to).forEach(([t, s]) => { const [en, th] = s.split('|'); LINES[`call.${from}.${t}`] = [from, en, th]; }));
@@ -103,5 +137,6 @@
     setTimeout(() => el.remove(), (opts.ms || 3200) + 1100);
   }
 
-  window.Story = { ORDER, line, text, opening, title, OPENING, HURT, CALL };
+  const actionLabel = (a) => (ACTION_LABEL[a] || [a, a])[th() ? 1 : 0];
+  window.Story = { ORDER, line, text, opening, title, OPENING, HURT, CALL, ACTIONS, actionLabel };
 })();

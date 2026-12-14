@@ -75,6 +75,17 @@
   #callbtn.cool { opacity: 0.45; }
   body.touch #callbtn { left: 40px; bottom: 184px; width: 56px; height: 56px; }
   body.touch #callbtn kbd { display: none; }
+  /* speak out loud (no phone needed): only survivors close by see it */
+  #talkbtn { position: fixed; left: 24px; bottom: 100px; width: 64px; height: 44px; border-radius: 22px; background: rgba(10,10,10,0.72); border: 2px solid rgba(230,225,214,0.55); color: #EDE6D8; font-family: inherit; font-weight: 700; font-size: 12px; letter-spacing: 1px; z-index: 4; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; touch-action: manipulation; }
+  #talkbtn kbd { font-family: inherit; font-size: 9px; color: #8F897E; letter-spacing: 0; }
+  body.touch #talkbtn { left: 40px; bottom: 250px; width: 56px; height: 40px; }
+  body.touch #talkbtn kbd { display: none; }
+  #talkbox { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%); width: min(520px, calc(100vw - 24px)); z-index: 61; display: none; gap: 6px; background: rgba(8,8,10,0.92); border: 1px solid #3A3A40; padding: 8px; }
+  #talkbox.open { display: flex; }
+  #talkbox input { flex: 1; min-width: 0; background: #16161A; border: 1px solid #3A3A40; color: #FFF; font: 16px Inter, Sarabun, system-ui, sans-serif; padding: 8px 10px; outline: none; }
+  #talkbox button { background: #2E2A26; border: 1px solid #5A514A; color: #F3D9A0; font: 700 13px Inter, Sarabun, sans-serif; padding: 0 14px; cursor: pointer; }
+  #talkbox small { position: absolute; left: 10px; top: -20px; color: #A9A396; font: 600 11px Inter, Sarabun, sans-serif; text-shadow: 0 1px 4px #000; }
+  #callwheel .opt.act { width: 104px; height: 64px; margin: -32px 0 0 -52px; border-radius: 32px; font-size: 13px; gap: 0; }
   #callwheel { position: fixed; inset: 0; z-index: 60; display: none; background: rgba(0,0,0,0.35); }
   #callwheel.open { display: block; }
   #callwheel .ring { position: absolute; left: 50%; top: 50%; width: 270px; height: 270px; margin: -135px 0 0 -135px; border-radius: 50%; border: 2px solid rgba(243,217,160,0.35); background: rgba(10,10,10,0.35); pointer-events: none; }
@@ -87,6 +98,8 @@
   #callwheel .mid { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: rgba(10,10,10,0.85); border: 2px solid rgba(230,225,214,0.35); color: #A9A396; font: 700 20px Inter, sans-serif; cursor: pointer; }
   body.touch #callwheel kbd { display: none; }
   @media (max-height: 500px) {
+    #callwheel .opt.act { width: 92px; height: 52px; margin: -26px 0 0 -46px; font-size: 12px; }
+    #talkbox { bottom: auto; top: 8px; }
     #callwheel .ring { width: 220px; height: 220px; margin: -110px 0 0 -110px; }
     #callwheel .opt { width: 76px; height: 76px; margin: -38px 0 0 -38px; font-size: 12px; }
     #callwheel .opt img { width: 38px; height: 38px; }
@@ -341,6 +354,8 @@
   <button data-g="2" aria-pressed="false">RUN<kbd>Shift</kbd></button>
   <button data-g="3" aria-pressed="false">SPRINT<kbd>Z</kbd></button>
 </div>
+<button id="talkbtn" aria-label="Say something">SAY<kbd>Enter</kbd></button>
+<div id="talkbox"><small></small><input id="talkin" maxlength="90" autocomplete="off" enterkeyhint="send"><button id="talksend" type="button">SAY</button></div>
 <button id="callbtn" aria-label="Call a friend">CALL<kbd>Y</kbd></button>
 <div id="callwheel" role="dialog" aria-label="Call a friend"></div>
 <button id="punchbtn">PUNCH</button>
@@ -1381,11 +1396,12 @@
     const k = e.key.toLowerCase();
     if (callOpen()) {
       e.preventDefault();
-      if (/^[1-4]$/.test(k)) { const id = callTargets()[+k - 1]; if (id) callFriend(id); }
+      if (/^[1-6]$/.test(k)) callPick(+k - 1);
       else if (k === 'escape' || k === 'y') closeCallWheel();
       return;
     }
     if (k === 'y') { openCallWheel(); return; }
+    if (k === 'enter') { e.preventDefault(); openTalk(); return; }
     if (k === ' ' || k === 'f') attack();
     if (k === 'q') toggleWeapon();
     if (k === 'e') interact();
@@ -1663,7 +1679,7 @@
     ctx.lineCap = 'butt';
   }
   // what tells you the time: a phone with battery left, or a wall clock you can see
-  const PHONE_DRAIN = 1 / 40;     // % per real second (a full phone lasts about an hour)
+  const PHONE_DRAIN = 1 / 120;    // % per real second (a full phone sitting idle lasts over three hours)
   function myPhone() { return me && me.inv ? me.inv.items.find((s) => s && s.id === 'phone' && (s.b ?? 0) > 0) : null; }
   function nearClock() { return me && CLOCK_SPOTS.some((c) => Math.hypot(c.x - me.x, c.y - me.y) < 5 * T && me.y > c.y - 10 && canSee(c.x, c.y + 24)); }
   function updateClock(dt) {
@@ -1682,7 +1698,7 @@
   // ------------------------------------------------------------ phone
   // Your phone: call, chat, notes, clock, map and a flashlight. Everything runs on its battery, and there is
   // no way to charge it (yet): once it dies, it stays dead.
-  const DRAIN = { idle: 1 / 40, screen: 1 / 30, torch: 1 / 12, call: 1 / 20 };     // % per real second
+  const DRAIN = { idle: 1 / 120, screen: 1 / 90, torch: 1 / 35, call: 1 / 60 };     // % per real second
   const phone = { open: false, app: 'home', torch: false, call: null, incoming: null, chat: [], unread: 0, outbox: [], map: null };
   const flashlightOn = () => phone.torch && !!myPhone();
   const dayNum = () => 1 + Math.floor((START_HOUR + (Date.now() - clockStart) / 1000 * TIME_SCALE / 3600) / 24);
@@ -1981,7 +1997,7 @@
              sl: me.slot, w: me.w ? 1 : 0, ex: me.exhausted ? 1 : 0, hi: me.held ? me.held.id : null,
              gv: me.gifts.length ? me.gifts.map(({ t, id, item }) => ({ t, id, item })) : null, ga: me.acks.length ? me.acks.map(({ id, ok }) => ({ id, ok })) : null,
              hl: me.heal && now < me.healUntil ? me.heal : null, hu: me.helpUp && now < me.helpUntil ? me.helpUp : null,
-             pu: me.push && now < me.pushUntil ? me.push : null, sp: me.sleeping ? 1 : 0, hd: me.hidden ? 1 : 0, sy: me.say ? { id: me.say.id, k: me.say.k, v: me.say.v } : null, sn: me.mind || 0, wb: WEAPON === WEAPON_ITEMS.bat ? 1 : 0,
+             pu: me.push && now < me.pushUntil ? me.push : null, sp: me.sleeping ? 1 : 0, hd: me.hidden ? 1 : 0, sy: me.say ? { id: me.say.id, k: me.say.k, v: me.say.v, x: me.say.x } : null, sn: me.mind || 0, wb: WEAPON === WEAPON_ITEMS.bat ? 1 : 0,
              ...phonePayload(),
              z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx, s }) => ({ t, id, d, fx, s })) : null };
   }
@@ -3124,11 +3140,13 @@
   const ZOMBIE_EAR = 14 * T, CALL_CD = 3;
   let sayId = 0, callReady = 0;
   const sayQueue = [];
-  const sayDur = (k) => 2.2 + Math.min(4, Story.text(k).length * 0.06);
+  const sayText = (s) => s.k ? Story.text(s.k) : (s.x || '');
+  const sayDur = (s) => 2.2 + Math.min(4, sayText(s).length * 0.06);
   function say(k, vol = 'talk') {
     if (!window.Story || !Story.line(k) || !me) return;
     const now = performance.now() / 1000;
-    me.say = { id: user.$id.slice(-4) + '-' + Date.now().toString(36) + '-' + (++sayId), k, v: vol, t0: now, until: now + sayDur(k) };
+    me.say = { id: user.$id.slice(-4) + '-' + Date.now().toString(36) + '-' + (++sayId), k, v: vol, t0: now };
+    me.say.until = now + sayDur(me.say);
     if (vol === 'shout' && amHost()) hearNoise(me.x, me.y);
     send(true);
   }
@@ -3137,13 +3155,40 @@
   function updateSay(now) {
     if (me.say && now > me.say.until + 0.3) { me.say = null; send(true); }
     if (sayQueue.length && now >= (sayQueue.nextAt || 0) && !me.say && me.act !== 'dead') {
-      const k = sayQueue.shift(); say(k); sayQueue.nextAt = now + sayDur(k) + 0.5;
+      const k = sayQueue.shift(); say(k); sayQueue.nextAt = now + sayDur({ k }) + 0.5;
     }
     $('callbtn').classList.toggle('cool', now < callReady);
   }
+  // typed speech (Enter / SAY): out loud, no phone needed, so only those close by see it
+  function sayFree(text) {
+    text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+    if (!text || !me || me.act === 'dead') return;
+    const now = performance.now() / 1000;
+    sayQueue.length = 0;
+    me.say = { id: user.$id.slice(-4) + '-' + Date.now().toString(36) + '-' + (++sayId), x: text, v: 'talk', t0: now };
+    me.say.until = now + sayDur(me.say);
+    send(true);
+  }
+  const talkOpen = () => $('talkbox').classList.contains('open');
+  function openTalk() {
+    if (!me || me.act === 'dead') return;
+    const th = getLang() === 'th';
+    $('talkbox').querySelector('small').textContent = th ? 'พูดออกเสียง · ได้ยินแค่คนที่อยู่ใกล้ ๆ' : 'Say it out loud · only people close by will hear';
+    $('talkin').placeholder = th ? 'พิมพ์สิ่งที่จะพูด…' : 'What do you say…';
+    $('talksend').textContent = th ? 'พูด' : 'SAY';
+    $('talkbox').classList.add('open'); keys.clear(); $('talkin').focus();
+  }
+  function closeTalk() { $('talkbox').classList.remove('open'); $('talkin').value = ''; $('talkin').blur(); }
+  $('talkin').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); sayFree($('talkin').value); closeTalk(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeTalk(); }
+  });
+  $('talksend').addEventListener('click', () => { sayFree($('talkin').value); closeTalk(); });
+  $('talkbtn').addEventListener('click', () => (talkOpen() ? closeTalk() : openTalk()));
   function heard(o, sy, x, y) {
     const now = performance.now() / 1000;
-    o.say = { ...sy, t0: now, until: now + sayDur(sy.k) };
+    if (sy.x) sy = { ...sy, x: String(sy.x).slice(0, 90) };
+    o.say = { ...sy, t0: now, until: now + sayDur(sy) };
     if (sy.v === 'shout' && amHost()) hearNoise(x, y);
   }
   // zombies within earshot of a shout (same floor) go to where it came from
@@ -3181,9 +3226,9 @@
     });
   }
   function drawBubble(a, s, now) {
-    const L = Story.line(s.k); if (!L) return;
-    const c = CHARACTERS.find((x) => x.id === L[0]);
-    const name = (c ? c.name : L[0]) + ': ', body = Story.text(s.k);
+    const who = s.k ? (Story.line(s.k) || [])[0] : a.char; if (!who) return;
+    const c = CHARACTERS.find((x) => x.id === who);
+    const name = (c ? c.name : who) + ': ', body = sayText(s);
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, (now - s.t0) / 0.15, (s.until - now) / 0.4));
     const big = s.v === 'shout';
@@ -3207,8 +3252,30 @@
   // ---- the CALL ring: shout for one of the other survivors
   const callTargets = () => Story.ORDER.filter((id) => id !== me.char);
   const callOpen = () => $('callwheel').classList.contains('open');
+  let callTo = null;                                    // the friend picked in step one
+  function callPick(i) {
+    if (!callTo) { const id = callTargets()[i]; if (id) openCallActions(id); }
+    else { const a = Story.ACTIONS[i]; if (a) callFriend(callTo, a); }
+  }
+  function openCallActions(id) {
+    const th = getLang() === 'th', R = innerHeight <= 500 ? 104 : 130;
+    const c = CHARACTERS.find((x) => x.id === id) || { name: id };
+    callTo = id;
+    const ring = el('div', { class: 'ring' });
+    const cap = el('div', { class: 'cap' }, (th ? 'ตะโกนบอก ' : 'SHOUT TO ') + c.name, el('small', null, th ? 'ซอมบี้ได้ยินด้วยนะ' : 'Zombies will hear you'));
+    const opts = Story.ACTIONS.map((act, i) => {
+      const a = -Math.PI / 2 + i * Math.PI * 2 / Story.ACTIONS.length;
+      return el('button', { class: 'opt act', type: 'button', style: `left:calc(50% + ${Math.round(Math.cos(a) * R)}px);top:calc(50% + ${Math.round(Math.sin(a) * R)}px)`,
+        onclick: (e) => { e.stopPropagation(); callFriend(id, act); } }, Story.actionLabel(act), el('kbd', null, String(i + 1)));
+    });
+    const img = el('img', { src: c.chibiColor || c.chibi || '', alt: '', style: 'width:100%;height:100%;object-fit:cover;object-position:50% 0' });
+    const mid = el('button', { class: 'mid', type: 'button', 'aria-label': th ? 'ย้อนกลับ' : 'Back', style: 'overflow:hidden;padding:0', onclick: (e) => { e.stopPropagation(); openCallWheel(); } }, img);
+    $('callwheel').replaceChildren(ring, cap, ...opts, mid);
+    opts[0].focus({ preventScroll: true });
+  }
   function openCallWheel() {
     if (!me || me.act === 'dead' || !window.Story) return;
+    callTo = null;
     const th = getLang() === 'th', R = innerHeight <= 500 ? 96 : 118;
     const ring = el('div', { class: 'ring' });
     const cap = el('div', { class: 'cap' }, th ? 'ตะโกนเรียกเพื่อน' : 'SHOUT FOR A FRIEND', el('small', null, th ? 'ซอมบี้ได้ยินด้วยนะ' : 'Zombies will hear you'));
@@ -3217,21 +3284,21 @@
       const a = -Math.PI / 2 + i * Math.PI / 2;            // top, right, bottom, left
       const img = el('img', { src: c.chibiColor || c.chibi || '', alt: '' });
       return el('button', { class: 'opt', type: 'button', style: `left:calc(50% + ${Math.round(Math.cos(a) * R)}px);top:calc(50% + ${Math.round(Math.sin(a) * R)}px)`,
-        'aria-label': (th ? 'เรียก ' : 'Call ') + c.name, onclick: (e) => { e.stopPropagation(); callFriend(id); } }, img, c.name, el('kbd', null, String(i + 1)));
+        'aria-label': (th ? 'เรียก ' : 'Call ') + c.name, onclick: (e) => { e.stopPropagation(); openCallActions(id); } }, img, c.name, el('kbd', null, String(i + 1)));
     });
     const mid = el('button', { class: 'mid', type: 'button', 'aria-label': th ? 'ปิด' : 'Close', onclick: (e) => { e.stopPropagation(); closeCallWheel(); } }, '✕');
     $('callwheel').replaceChildren(ring, cap, ...opts, mid);
     $('callwheel').classList.add('open');
     opts[0].focus({ preventScroll: true });
   }
-  function closeCallWheel() { $('callwheel').classList.remove('open'); if (document.activeElement && $('callwheel').contains(document.activeElement)) document.activeElement.blur(); }
-  function callFriend(id) {
+  function closeCallWheel() { callTo = null; $('callwheel').classList.remove('open'); if (document.activeElement && $('callwheel').contains(document.activeElement)) document.activeElement.blur(); }
+  function callFriend(id, act) {
     closeCallWheel();
     const now = performance.now() / 1000;
     if (now < callReady || !me || me.act === 'dead') return;
     callReady = now + CALL_CD;
     sayQueue.length = 0;                                 // a shout cuts off whatever you were muttering
-    say('call.' + me.char + '.' + id, 'shout');
+    say('call.' + me.char + '.' + id + (act ? '.' + act : ''), 'shout');
   }
   $('callbtn').addEventListener('click', () => (callOpen() ? closeCallWheel() : openCallWheel()));
   $('callwheel').addEventListener('click', (e) => { if (e.target === $('callwheel')) closeCallWheel(); });
@@ -3339,6 +3406,7 @@
       }
     }
     $('callbtn').firstChild.textContent = getLang() === 'th' ? 'เรียก' : 'CALL';
+    $('talkbtn').firstChild.textContent = getLang() === 'th' ? 'พูด' : 'SAY';
   })();
 
   function layoutHUD() {
