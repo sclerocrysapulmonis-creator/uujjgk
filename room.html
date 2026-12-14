@@ -413,13 +413,14 @@
   //   b staff room  q bathroom  t stairs  o lift hall/office  m ballroom  g gym  p pool deck  v spa  l laundry
   //   e garden  x roof concrete
   const T = 64;
-  const COLS = 56, FH = 40, FLOORS = 20, ROWS = FH * FLOORS;
+  // floor 21 is not part of the hotel: the grey TEST AREA, used only by rooms in TEST mode (no stairs lead there)
+  const COLS = 56, FH = 40, FLOORS = 20, TEST_F = 21, NFLOORS = 21, ROWS = FH * NFLOORS;
   const GRID = Array.from({ length: ROWS }, () => Array(COLS).fill('#'));
   const oyOf = (f) => (f - 1) * FH;                                    // first tile row of floor f
-  const floorAt = (y) => Math.max(1, Math.min(FLOORS, 1 + Math.floor(y / T / FH)));
+  const floorAt = (y) => Math.max(1, Math.min(NFLOORS, 1 + Math.floor(y / T / FH)));
   const FLOOR_NAMES = { 1: 'LOBBY', 2: 'CONFERENCE', 3: 'FITNESS & SPA', 4: 'SERVICE', 18: 'SUITES', 19: 'SKY LOUNGE', 20: 'ROOFTOP' };
   const FLOOR_NAMES_TH = { 1: 'ล็อบบี้', 2: 'ห้องประชุม', 3: 'ฟิตเนสและสปา', 4: 'ฝ่ายบริการ', 18: 'ห้องสวีท', 19: 'สกายเลานจ์', 20: 'ดาดฟ้า' };
-  const floorName = (f) => getLang() === 'th' ? 'ชั้น ' + f + ' · ' + (FLOOR_NAMES_TH[f] || 'ห้องพัก') : f + 'F · ' + (FLOOR_NAMES[f] || 'GUEST ROOMS');
+  const floorName = (f) => f === TEST_F ? (getLang() === 'th' ? 'พื้นที่ทดสอบ' : 'TEST AREA') : getLang() === 'th' ? 'ชั้น ' + f + ' · ' + (FLOOR_NAMES_TH[f] || 'ห้องพัก') : f + 'F · ' + (FLOOR_NAMES[f] || 'GUEST ROOMS');
   const ROOMS_DEF = [];    // named rooms (labels on the floor and the phone map)
   const PROPS = [];
   const STAIRS = {};       // floor → stairwell rectangle (tiles, absolute rows)
@@ -722,6 +723,19 @@
   add('crate', 44, 28, 1.4, 1.2, 50, { box: 'toolbox', cname: 'Toolbox', cid: '20-tool' });
   zs(1, [[12, 11], [52, 12], [10, 28], [50, 28]]);
 
+  // ================================================================ TEST AREA (TEST mode rooms only)
+  // One big grey room to try things out with friends: crates holding one of everything, a bed, a sofa,
+  // a wardrobe to hide in and a few zombies (the host can switch them off).
+  FL = TEST_F; OY = oyOf(TEST_F);
+  room(null, 0, 0, 55, 38, 'u');
+  [['T-weapons', 'Weapons'], ['T-med', 'Medical'], ['T-food', 'Food & drink'], ['T-clothes', 'Clothes'], ['T-clothes2', 'Clothes'], ['T-misc', 'Odds and ends']]
+    .forEach(([cid, cname], i) => add('crate', 6 + i * 4, 3, 1.4, 1.2, 50, { box: 'toolbox', cname: 'Test crate · ' + cname, cid }));
+  add('bed', 34, 3, 4.12, 2.1, 30, { art: 'bed-side' });
+  add('sofa', 41, 3.4, 3, 1, 36, { art: 'sofa-front' });
+  add('wardrobe', 47, 3.2, 1.8, 1, 120, { box: 'wardrobe', cname: 'Wardrobe', cid: 'T-ward' });
+  add('table', 26, 17, 4, 1.6, 26);
+  zs(3, [[10, 30], [28, 32], [46, 30]]);
+
   // ---- story mode: where each survivor is when the story opens (11:00)
   {
     const at = (f, x, y, extra) => ({ x: x * T, y: (y + oyOf(f)) * T, f, ...extra });
@@ -735,7 +749,7 @@
   FL = 1; OY = 0;
   const MAP = GRID.map((r) => r.join(''));
   const W = COLS * T, H = ROWS * T;
-  const FLOOR = { h: ['#C9BFAE', '#C3B8A6'], '.': ['#EDE6D8', '#E6DECD'], c: ['#D9C7A6', '#D9C7A6'], k: ['#E4E8E6', '#D5DBD8'],
+  const FLOOR = { u: ['#4A4A50', '#424248'], h: ['#C9BFAE', '#C3B8A6'], '.': ['#EDE6D8', '#E6DECD'], c: ['#D9C7A6', '#D9C7A6'], k: ['#E4E8E6', '#D5DBD8'],
                   w: ['#B98E66', '#B08560'], s: ['#B9B6AE', '#B1AEA6'], r: ['#C9B7C9', '#C9B7C9'], b: ['#C7CDB8', '#BEC4AF'],
                   q: ['#DCE3E6', '#CFD8DC'], t: ['#9A9184', '#928979'], o: ['#C2BCB0', '#BBB5A9'], m: ['#7A3A44', '#743640'],
                   g: ['#5E6268', '#595D63'], p: ['#D8E6E8', '#CFDFE2'], v: ['#D9CDBA', '#D2C6B2'], l: ['#CDD2D6', '#C5CACF'],
@@ -756,7 +770,7 @@
   let guestPattern = null;
 
   // per floor: props, the solid ones, containers and places to rest
-  const byFloor = (list) => { const o = {}; for (let f = 1; f <= FLOORS; f++) o[f] = []; list.forEach((p) => o[p.f].push(p)); return o; };
+  const byFloor = (list) => { const o = {}; for (let f = 1; f <= NFLOORS; f++) o[f] = []; list.forEach((p) => o[p.f].push(p)); return o; };
   const PROPS_F = byFloor(PROPS);
   const CONTAINERS = PROPS.filter((p) => p.box);
   const CONTAINERS_F = byFloor(CONTAINERS);
@@ -1956,7 +1970,7 @@
     const btn = (t, f, label) => el('button', { 'aria-label': label, onclick: f }, t);
     const zoomBy = (k) => { view.s = Math.max(2, Math.min(40, view.s * k)); };
     // Kate knows the building plans: her map flips through all floors. Everyone else sees only the floor they stand on.
-    const allFloors = me.char === 'kate';
+    const allFloors = me.char === 'kate' && curFloor !== TEST_F;
     if (!allFloors || !view.f) view.f = curFloor;
     const flip = (d) => { const f = Math.max(1, Math.min(FLOORS, view.f + d)); if (f === view.f) return; view.cy += (f - view.f) * FH; view.f = f; };
     screen.append(cvm, el('div', { class: 'ph-mapbtns' }, btn('+', () => zoomBy(1.4), 'Zoom in'), btn('−', () => zoomBy(1 / 1.4), 'Zoom out'),
@@ -2430,7 +2444,13 @@
   const PACKED = {
     '1002-case': ['kitchen_knife', 'cloth', 'chips', 'clothes'],   // Oliver
     '1003-case': ['water_bottle', 'clothes'],                     // Sofia
-    '1004-case': ['pepper_spray', 'clothes']                      // Mia: a gift from her grandfather
+    '1004-case': ['pepper_spray', 'clothes'],                     // Mia: a gift from her grandfather
+    'T-weapons': ['kitchen_knife', 'combat_knife', 'baseball_bat', 'glock', 'pepper_spray', 'rope'],
+    'T-med': ['bandage', 'bandage', 'cloth', 'cloth', 'medkit', 'doctor_kit'],
+    'T-food': ['water_bottle', 'soda', 'juice', 'sandwich', 'chips', 'chocolate', 'energy_bar', 'apple'],
+    'T-clothes': ['a_shirt', 'a_jacket', 'j_shirt', 'j_vest', 'j_jacket', 'white_shirt'],
+    'T-clothes2': ['hoodie', 'oli_jacket', 'oli_pants', 'clothes'],
+    'T-misc': ['backpack', 'phone', 'bread', 'canned_beans']
   };
   function rollBox(p) {
     if (rolled[p.cid]) return rolled[p.cid];
@@ -3386,7 +3406,7 @@
   // ------------------------------------------------------------ zombies
   // One player (the lowest slot online) runs the zombies and shares them; if they leave, the next one takes over.
   const ZLIST = [];
-  for (let f = 1; f <= FLOORS; f++) for (let i = 0; i < (ZCOUNT[f] || 0); i++) ZLIST.push({ id: 'z' + f + '-' + i, at: ZSPAWN[f][(i * 2 + 1) % ZSPAWN[f].length] });
+  for (let f = 1; f <= NFLOORS; f++) for (let i = 0; i < (ZCOUNT[f] || 0); i++) ZLIST.push({ id: 'z' + f + '-' + i, at: ZSPAWN[f][(i * 2 + 1) % ZSPAWN[f].length] });
   const occupiedFloors = () => { const s = new Set([floorAt(me.y)]); others.forEach((o) => s.add(floorAt(o.y))); return s; };
   const ZOMBIE = { hp: 70, walk: 34, chase: 82, sight: 430, reach: 50, dmg: 9, cd: 1.3, respawn: 15, down: 4.5 };
   const zombies = new Map();
@@ -3800,6 +3820,12 @@
         me.lookTo = me.look = s.dir === 'up' ? -Math.PI / 2 : Math.PI / 2; me.hidden = !!s.hide;
       }
     }
+    // TEST mode: everyone starts side by side in the middle of the grey test area
+    const TEST_MODE = (roomRow && roomRow.mode === 'test') || (window.SANDBOX && new URLSearchParams(location.search).get('map') === 'test');
+    if (TEST_MODE) {
+      me.x = (14 + (row.slot || 1) * 4) * T; me.y = (oyOf(TEST_F) + 20) * T; me.spawn = { x: me.x, y: me.y };
+      me.dir = 'down'; me.lookTo = me.look = Math.PI / 2; me.hidden = false;
+    }
     // playground only: ?floor=N starts you at the top of that floor's stairs
     { const fq = window.SANDBOX && parseInt(new URLSearchParams(location.search).get('floor'), 10); const d = fq && STAIRS[fq];
       if (d) { me.x = (d.x0 + d.x1) / 2 * T; me.y = (d.y0 + 3.6) * T; me.spawn = { x: me.x, y: me.y }; me.hidden = false; } }
@@ -3812,7 +3838,8 @@
     me.rowId = row.$id;
     // Coming back after a reload or a dropped connection: pick up where we left off.
     if (typeof row.hp === 'number') me.hp = Math.min(me.maxHp, Math.max(0, row.hp));
-    if (typeof row.x === 'number' && typeof row.y === 'number' && !blocked(row.x, row.y)) { me.x = row.x; me.y = row.y; me.hidden = false; }
+    // (a saved spot in the hotel doesn't count in a test room, or the other way round)
+    if (typeof row.x === 'number' && typeof row.y === 'number' && !blocked(row.x, row.y) && (floorAt(row.y) === TEST_F) === !!TEST_MODE) { me.x = row.x; me.y = row.y; me.hidden = false; }
     if (me.hp <= 0) { me.act = 'dead'; $('youdied').hidden = false; $('respawn').hidden = false; }
     me.food = typeof row.food === 'number' ? row.food / 10 : 85;
     me.water = typeof row.water === 'number' ? row.water / 10 : 80;

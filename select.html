@@ -203,13 +203,13 @@
           yourPick: 'YOUR PICK', taken: 'TAKEN', available: 'AVAILABLE', lockedStory: 'FINISH THE STORY', lockedStoryHint: 'Finish the story to unlock this survivor.', cancel: 'CANCEL PICK', switchTo: 'SWITCH TO ', lockIn: 'LOCK IN ',
           openSlot: 'Open slot · join with code ', host: 'Host', locked: 'Locked', choosing: 'Choosing…', player: 'Player ',
           tooSlow: 'TOO SLOW! SOMEONE JUST TOOK ', view: 'View ',
-          mode: 'GAME MODE', story: 'STORY', free: 'FREESTYLE', storyNote: 'Scenes and dialogue for your group (draft)', freeNote: 'Free play, no story', hostPicks: 'The host picks the mode' },
+          mode: 'GAME MODE', story: 'STORY', free: 'FREESTYLE', test: 'TEST', storyNote: 'Scenes and dialogue for your group (draft)', freeNote: 'Free play, no story', testNote: 'A grey test area to try things out with friends', hostPicks: 'The host picks the mode' },
     th: { hint: 'GRAND MERIDIAN HOTEL · เลือกผู้รอดชีวิต · ใครกดเลือกก่อนได้ตัวนั้น', ability: 'ความสามารถพิเศษ', mine: 'ตัวละครของคุณ',
           room: 'ผู้เล่นในห้อง', copy: 'คัดลอกลิงก์', copied: 'คัดลอกแล้ว', leave: 'ออก', start: 'เริ่มเกม', takenBy: 'ถูกเลือกโดย', you: 'คุณ',
           yourPick: 'ของคุณ', taken: 'มีคนเลือกแล้ว', available: 'ว่าง', lockedStory: 'ผ่านสตอรี่ก่อน', lockedStoryHint: 'ต้องผ่านสตอรี่ก่อนจึงจะเล่นตัวนี้ได้', cancel: 'ยกเลิกการเลือก', switchTo: 'เปลี่ยนเป็น ', lockIn: 'เลือก ',
           openSlot: 'ช่องว่าง · เข้าร่วมด้วยรหัส ', host: 'หัวห้อง', locked: 'เลือกแล้ว', choosing: 'กำลังเลือก…', player: 'ผู้เล่น ',
           tooSlow: 'ช้าไปนิด! มีคนเพิ่งเลือก ', view: 'ดู ',
-          mode: 'โหมดเกม', story: 'STORY', free: 'FREESTYLE', storyNote: 'มีฉากและบทพูดตามกลุ่มตัวละคร (ฉบับร่าง)', freeNote: 'เล่นอิสระ ไม่มีเนื้อเรื่อง', hostPicks: 'หัวห้องเป็นคนเลือกโหมด' }
+          mode: 'โหมดเกม', story: 'STORY', free: 'FREESTYLE', test: 'ทดสอบ', storyNote: 'มีฉากและบทพูดตามกลุ่มตัวละคร (ฉบับร่าง)', freeNote: 'เล่นอิสระ ไม่มีเนื้อเรื่อง', testNote: 'พื้นที่สีเทาไว้ทดสอบต่างๆ กับเพื่อน', hostPicks: 'หัวห้องเป็นคนเลือกโหมด' }
   };
   const t = (k) => T[getLang()][k];
   function applyStatic() {
@@ -324,9 +324,9 @@
 
     // Game mode: the host picks story or freestyle; everyone sees the choice
     const mode = (room && room.mode) || 'freestyle', amHost = room && room.hostId === user.$id;
-    $('mode').replaceChildren(...[['story', t('story')], ['freestyle', t('free')]].map(([m, label]) =>
+    $('mode').replaceChildren(...[['story', t('story')], ['freestyle', t('free')], ['test', t('test')]].map(([m, label]) =>
       el('button', { type: 'button', 'aria-pressed': String(mode === m), disabled: amHost ? null : '', onclick: () => setMode(m) }, label)));
-    $('modenote').textContent = (mode === 'story' ? t('storyNote') : t('freeNote')) + (amHost ? '' : ' · ' + t('hostPicks'));
+    $('modenote').textContent = (mode === 'story' ? t('storyNote') : mode === 'test' ? t('testNote') : t('freeNote')) + (amHost ? '' : ' · ' + t('hostPicks'));
 
     // Top bar
     $('count').textContent = `${players.length}/5`;
