@@ -70,7 +70,7 @@ const ADMIN_IDS = ['6b1d25a10564186dacd2'];          // Saynis AI
 function isAdmin(user) { return !!user && ADMIN_IDS.includes(user.$id); }
 function storyCleared(user) { return !!(user && user.prefs && user.prefs.storyCleared); }
 function canPlay(c, user) { return !!c && !c.soon && (c.lock !== 'story' || isAdmin(user) || storyCleared(user)); }
-const SELECT_ART = { adrian: { seated: true, h: 560 }, jerome: { seated: true, h: 560 }, sofia: { seated: true, h: 540 }, oliver: { seated: true, h: 560 }, mina: { seated: true, h: 560 }, christopher: { seated: false, h: 560 } };
+const SELECT_ART = { adrian: { seated: true, h: 560 }, jerome: { seated: true, h: 560 }, sofia: { seated: true, h: 540 }, oliver: { seated: true, h: 560 }, mina: { seated: true, h: 560 }, christopher: { seated: true, h: 560 } };
 CHARACTERS.forEach((c) => { c.select = { src: `assets/select/${c.id}.png`, ...SELECT_ART[c.id] }; });
 
 // ---- language: English or Thai, remembered on this device
