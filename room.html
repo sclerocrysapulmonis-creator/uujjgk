@@ -801,7 +801,8 @@
     oliver: ['front', 'front_walk1', 'front_walk2', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l', 'hit_l', 'dead', 'w_front', 'w_side_l'],
     christopher: ['front', 'front_walk1', 'front_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l', 'gun1', 'gun2', 'gun3', 'gun4', 'gun5'],
     zombie: ['front', 'side_r'],
-    zombie_f: ['front', 'front_walk1', 'front_walk2', 'side_l', 'walk_l']     // the woman in the office skirt (colour model)
+    zombie_f: ['front', 'front_walk1', 'front_walk2', 'side_l', 'walk_l'],    // the woman in the office skirt (colour model)
+    zombie_m: ['front', 'front_walk1', 'front_walk2']                         // the hotel waiter in the red waistcoat (front only so far)
   };
   // Each survivor's weapon. Melee damage = fist damage (from STRENGTH) + bonus; cost = stamina per swing.
   // Everyone starts bare-handed. Blades are items you carry (Oliver's knife is in his suitcase, Adrian brings his own).
@@ -1219,14 +1220,14 @@
     ctx.fillRect(a.x - tw / 2 + 1, ty + 11, (tw - 2) * frac, 4);
   }
 
-  // Two kinds of zombie for now: the sketch, and the woman in the office skirt (colour model, with walking frames).
+  // Three kinds of zombie for now: the sketch, the woman in the office skirt and the hotel waiter (colour models with walking frames).
   // The kind comes from the zombie's id, so every player sees the same one.
-  const zombieKind = (id) => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 2 ? 'zombie_f' : 'zombie'; };
+  const zombieKind = (id) => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ['zombie', 'zombie_f', 'zombie_m'][h % 3]; };
   function drawZombie(z, t) {
     const kind = z.kind || (z.kind = zombieKind(z.id));
     const set = loadChar(kind);
     let frame;
-    if (kind === 'zombie_f') {
+    if (kind === 'zombie_f' || kind === 'zombie_m') {
       const still = z.act === 'dead' || z.act === 'down' || z.act === 'attack' || z.act === 'hit';
       const side = z.dir === 'left' || z.dir === 'right' || z.act === 'attack';
       frame = pickFrame(set, { dir: side ? (z.face === 'l' ? 'left' : 'right') : z.dir, act: '', face: z.face, motion: still ? 0 : z.motion }, t + z.phase);
