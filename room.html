@@ -979,58 +979,63 @@
   }
   // ---- Oliver's clothes: front drawings for each mix of tops, with trousers (p) or just his boxers (b).
   // His default look (T-shirt + hoodie + his own jacket + trousers) is the original rig.
-  const OUTFIT_KEYS = new Set(["aj+as|b", "aj+as|p", "aj+js+jv|b", "aj+js+jv|p", "aj+js|b", "aj+js|p", "aj+ws|p", "aj|b", "aj|p", "as+hd|p", "as+jj|b", "as+jj|p", "as|b", "as|p", "hd+js|p", "hd+ws|b", "hd+ws|p", "hd|b", "hd|p", "jj+js+jv|b", "jj+js+jv|p", "jj+js|p", "jj|p", "js+jv|b", "js+jv|p", "js|b", "js|p", "none|b", "none|p", "ws|b", "ws|p"]);
-  const OUTFIT_DROP = ['aj', 'jj', 'jv', 'hd', 'as', 'js', 'ws'];      // when a mix has no drawing, leave these off first
-  function outfitOf(ids) {
+  // Front drawings per survivor for each mix of tops, with trousers (p) or just underwear (b). `base` is the mix their
+  // original rig already shows; `own` is a piece only drawn as part of that mix; `torso` = which rig parts are the
+  // upper body alone (the rest are whole-body drawings that fall back to idle / slow steps while dressed differently).
+  const OUTFIT_DEFS = {
+    oliver: { keys: new Set(["aj+as|b", "aj+as|p", "aj+js+jv|b", "aj+js+jv|p", "aj+js|b", "aj+js|p", "aj+ws|p", "aj|b", "aj|p", "as+hd|p", "as+jj|b", "as+jj|p", "as|b", "as|p", "hd+js|p", "hd+ws|b", "hd+ws|p", "hd|b", "hd|p", "jj+js+jv|b", "jj+js+jv|p", "jj+js|p", "jj|p", "js+jv|b", "js+jv|p", "js|b", "js|p", "none|b", "none|p", "ws|b", "ws|p"]), base: ['hd', 'oj', 'ws'], own: 'oj', torso: ['body', 'walk-1', 'walk-2', 'hurt-body', 'panic-body'], up: true },
+    jerome: { keys: new Set(["js+jv|b", "js+jv|p", "js|b", "js|p", "none|b", "none|p"]), base: ['jj', 'js', 'jv'], own: 'jj', torso: ['body', 'hurt-body', 'panic-body'], up: false }
+  };
+  const OUTFIT_DROP = ['aj', 'jj', 'oj', 'jv', 'hd', 'as', 'js', 'ws'];      // when a mix has no drawing, leave these off first
+  function outfitOf(ids, def) {
     const arts = new Set(); let legs = 'b';
     ids.forEach((id) => { const it = ITEMS[id]; if (!it || !it.garment) return; if (it.garment === 'bottom') legs = 'p'; else if (it.art) arts.add(it.art); });
-    if (arts.has('oj')) {
-      if (arts.size === 3 && arts.has('ws') && arts.has('hd')) return { torso: 'default', legs };
-      arts.delete('oj');          // his own jacket is only drawn over the T-shirt and hoodie
-    }
+    if ([...arts].sort().join('+') === def.base.join('+')) return { torso: 'default', legs };
+    arts.delete(def.own);
     let cur = [...arts];
     const key = (list, b) => (list.length ? list.slice().sort().join('+') : 'none') + '|' + b;
     for (;;) {
-      if (OUTFIT_KEYS.has(key(cur, legs))) return { torso: key(cur, legs), legs };
+      if (def.keys.has(key(cur, legs))) return { torso: key(cur, legs), legs };
       const other = key(cur, legs === 'p' ? 'b' : 'p');
-      if (OUTFIT_KEYS.has(other)) return { torso: other, legs };
+      if (def.keys.has(other)) return { torso: other, legs };
       if (!cur.length) return { torso: 'none|' + legs, legs };
       const drop = OUTFIT_DROP.find((x) => cur.includes(x)); cur = cur.filter((x) => x !== drop);
     }
   }
   const outfitImgs = {};
-  const outImg = (name) => outfitImgs[name] || (outfitImgs[name] = Object.assign(new Image(), { src: 'assets/outfit/oliver/' + name + '.png' }));
+  const outImg = (who, name) => { const u = 'assets/outfit/' + who + '/' + name + '.png'; return outfitImgs[u] || (outfitImgs[u] = Object.assign(new Image(), { src: u })); };
   const imgReady = (im) => im.complete && im.naturalWidth;
   function withEyes(torso, eyes) {
     const c = document.createElement('canvas'); c.width = torso.naturalWidth; c.height = torso.naturalHeight;
     const g = c.getContext('2d'); g.drawImage(torso, 0, 0); if (eyes) g.drawImage(eyes, 0, 0);
     c.complete = true; c.naturalWidth = c.width; c.naturalHeight = c.height; return c;
   }
-  const OUTFIT_TORSO = ['body', 'walk-1', 'walk-2', 'hurt-body', 'panic-body'];
   const OUTFIT_LEGS = { 'leg-l': 'bare-leg-l', 'leg-r': 'bare-leg-r', 'hurt-leg-l': 'bare-leg-l', 'hurt-leg-r': 'bare-leg-r', 'leg-l-up': 'bare-leg-l-up', 'leg-r-up': 'bare-leg-r-up' };
-  const OUTFIT_OK = new Set(['idle', 'walk', 'creep', 'hurt-idle', 'hurt-walk', 'panic-idle', 'panic-walk']);   // front moves drawn from these parts
   function applyOutfit(a, rig) {
-    if (rig.id !== 'oliver') return;
+    const def = OUTFIT_DEFS[rig.id]; if (!def) return;
     const ids = a === me ? (me.inv && me.inv.wear ? Object.values(me.inv.wear) : null) : a.wear;
     if (!ids) return;
-    const o = outfitOf(ids), sig = o.torso + '/' + o.legs;
+    const o = outfitOf(ids, def), sig = o.torso + '/' + o.legs;
     if (rig._outfit === sig) return;
-    const fileOf = (k) => k.replace('|', '_').replace(/\+/g, '-');
+    const who = rig.id, fileOf = (k) => k.replace('|', '_').replace(/\+/g, '-');
+    const legs = Object.entries(OUTFIT_LEGS).filter(([k]) => def.up || !k.endsWith('-up'));
     const need = [];
-    if (o.torso !== 'default') need.push(outImg(fileOf(o.torso)), outImg('eyes-half'), outImg('eyes-closed'));
-    if (o.legs === 'b') need.push(...Object.values(OUTFIT_LEGS).map(outImg));
+    if (o.torso !== 'default') need.push(outImg(who, fileOf(o.torso)), outImg(who, 'eyes-half'), outImg(who, 'eyes-closed'));
+    if (o.legs === 'b') need.push(...legs.map(([, f]) => outImg(who, f)));
     if (!need.every(imgReady)) return;                // swap only once everything is loaded, so nothing flickers
     rig._orig = rig._orig || { ...rig.imgs };
     Object.keys(rig.imgs).forEach((k) => { if (k in rig._orig) rig.imgs[k] = rig._orig[k]; else delete rig.imgs[k]; });
     if (o.torso !== 'default') {
-      const T = outImg(fileOf(o.torso)), open = withEyes(T);
-      OUTFIT_TORSO.forEach((k) => { if (k in rig._orig || k === 'body') rig.imgs[k] = open; });
-      rig.imgs['body-half'] = withEyes(T, outImg('eyes-half')); rig.imgs['body-closed'] = withEyes(T, outImg('eyes-closed'));
+      const T = outImg(who, fileOf(o.torso)), open = withEyes(T);
+      def.torso.forEach((k) => { if (k in rig._orig || k === 'body') rig.imgs[k] = open; });
+      rig.imgs['body-half'] = withEyes(T, outImg(who, 'eyes-half')); rig.imgs['body-closed'] = withEyes(T, outImg(who, 'eyes-closed'));
     }
-    if (o.legs === 'b') Object.entries(OUTFIT_LEGS).forEach(([k, f]) => { if (k in rig._orig || k.endsWith('-up')) rig.imgs[k] = outImg(f); });
+    if (o.legs === 'b') legs.forEach(([k, f]) => { if (k in rig._orig || k.endsWith('-up')) rig.imgs[k] = outImg(who, f); });
+    rig._ok = new Set(['body', 'body-half', 'body-closed', ...def.torso, ...Object.keys(OUTFIT_LEGS)]);   // moves made only of these keep the outfit
     rig._outfit = sig; rig._custom = sig !== 'default/p';
     if (rig.clearCache) rig.clearCache();          // resized copies were made from the old pictures
   }
+
   // which move to show this frame
   function colorPose(a, t, rig, isMe) {
     const tt = t + (a.phase || 0) * 7;
@@ -1110,7 +1115,11 @@
       else if (a.w && has('guard')) key = armed && has('bat-ready') ? 'bat-ready' : 'guard';
       else if (hold && has(hold)) key = hold;
     } else clock = 0;
-    if (rig._custom && !side && !back && !lying && !OUTFIT_OK.has(key)) { if (a.motion) { key = 'walk'; C = (a.motion === 2 || a.motion === 3 ? 0.62 : 1.15) * 150 / sp.walk; } else key = 'idle'; clock = tt; }
+    if (rig._custom && !side && !back && !lying && !(rig.anims[key].parts || []).every((p) => rig._ok.has(p))) {
+      const ok = (k) => has(k) && (rig.anims[k].parts || []).every((p) => rig._ok.has(p));
+      if (a.motion) { key = ok('walk') ? 'walk' : 'creep'; C = (a.motion === 2 || a.motion === 3 ? 0.62 : 1.15) * 150 / sp.walk; } else key = 'idle';
+      clock = tt;
+    }
     if (bag && !rig._custom && has(key + '-bp')) key += '-bp';                       // the backpack version of this move
     const pose = rig.pose(key, clock, C);
     let layers = pose.layers;
