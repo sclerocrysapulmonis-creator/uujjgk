@@ -745,7 +745,8 @@
     mina:   ['front', 'back', 'side_l', 'walk_l', 'run_l', 'w_front', 'w_side_l', 'w_back'],
     sofia:  ['front', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l', 'shoot_l', 'w_run_l'],
     oliver: ['front', 'front_walk1', 'front_walk2', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l', 'hit_l', 'dead', 'w_front', 'w_side_l'],
-    zombie: ['front', 'side_r']
+    zombie: ['front', 'side_r'],
+    zombie_f: ['front', 'front_walk1', 'front_walk2', 'side_l', 'walk_l']     // the woman in the office skirt (colour model)
   };
   // Each survivor's weapon. Melee damage = fist damage (from STRENGTH) + bonus; cost = stamina per swing.
   const WEAPONS = {
@@ -1076,9 +1077,18 @@
     ctx.fillRect(a.x - tw / 2 + 1, ty + 11, (tw - 2) * frac, 4);
   }
 
+  // Two kinds of zombie for now: the sketch, and the woman in the office skirt (colour model, with walking frames).
+  // The kind comes from the zombie's id, so every player sees the same one.
+  const zombieKind = (id) => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 2 ? 'zombie_f' : 'zombie'; };
   function drawZombie(z, t) {
-    const set = loadChar('zombie');
-    const frame = z.dir === 'left' || z.dir === 'right' || z.act === 'attack'
+    const kind = z.kind || (z.kind = zombieKind(z.id));
+    const set = loadChar(kind);
+    let frame;
+    if (kind === 'zombie_f') {
+      const still = z.act === 'dead' || z.act === 'down' || z.act === 'attack' || z.act === 'hit';
+      const side = z.dir === 'left' || z.dir === 'right' || z.act === 'attack';
+      frame = pickFrame(set, { dir: side ? (z.face === 'l' ? 'left' : 'right') : z.dir, act: '', face: z.face, motion: still ? 0 : z.motion }, t + z.phase);
+    } else frame = z.dir === 'left' || z.dir === 'right' || z.act === 'attack'
       ? { img: set.side_r, flip: z.face === 'l', still: true }
       : { img: set.front, flip: false, still: true };
     const down = z.act === 'down';
