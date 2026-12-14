@@ -760,7 +760,7 @@
     mina:   ['front', 'back', 'side_l', 'walk_l', 'run_l', 'w_front', 'w_side_l', 'w_back'],
     sofia:  ['front', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l', 'shoot_l', 'w_run_l'],
     oliver: ['front', 'front_walk1', 'front_walk2', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l', 'hit_l', 'dead', 'w_front', 'w_side_l'],
-    christopher: ['front', 'front_walk1', 'front_walk2'],
+    christopher: ['front', 'front_walk1', 'front_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l'],
     zombie: ['front', 'side_r'],
     zombie_f: ['front', 'front_walk1', 'front_walk2', 'side_l', 'walk_l']     // the woman in the office skirt (colour model)
   };
@@ -795,6 +795,7 @@
     const c = CHARACTERS.find((x) => x.id === charId);
     const sta = c ? c.vals[4] : 6;
     if (charId === 'adrian') return { sta, maxSt: 160, regen: 5, runDrain: 16 };   // biggest tank, slow to refill (old knee)
+    if (charId === 'christopher') return { sta, maxSt: 190, regen: +(6 + sta * 1.6).toFixed(1), runDrain: 14 };   // the biggest tank of all
     if (charId === 'mina') return { sta, maxSt: 145, regen: +(6 + sta * 1.6).toFixed(1), runDrain: 16 };   // second biggest, refills at a normal pace
     return { sta, maxSt: 80 + sta * 6, regen: +(6 + sta * 1.6).toFixed(1), runDrain: 16 };
   }
@@ -803,7 +804,7 @@
     const c = CHARACTERS.find((x) => x.id === charId);
     const hp = c ? c.vals[0] : 6, str = c ? c.vals[1] : 5;
     if (charId === 'adrian') return { maxHp: 180, dmg: 23, armor: 0.8 };   // very tough: lots of HP and takes 20% less damage
-    if (charId === 'christopher') return { maxHp: 170, dmg: 32, armor: 0.85 };   // old mercenary: 30+ bare-handed, scarred but hard to hurt
+    if (charId === 'christopher') return { maxHp: 170, dmg: 30, armor: 0.85 };   // old mercenary: 30 bare-handed, scarred but hard to hurt
     return { maxHp: hp * 12 + 4, dmg: Math.round(6 + str * 1.4), armor: 1 };
   }
   // badly hurt = a quarter of HP or less: walks slowly, can't run, trembles
@@ -1456,12 +1457,14 @@
   // movement modes: 1 walk, 2 run, 3 sprint, 4 slow walk (quiet: zombies notice you from closer)
   const GAIT = { WALK: 1, RUN: 2, SPRINT: 3, SLOW: 4 };
   let gaitToggle = GAIT.WALK;     // picked with the on-screen buttons; held keys win over it
+  const NO_SPRINT = { christopher: true };   // too heavy to sprint
   function setGait(g) {
+    if (g === GAIT.SPRINT && NO_SPRINT[me && me.char]) return;
     gaitToggle = gaitToggle === g ? GAIT.WALK : g;    // tap the lit button again to go back to walking
     document.querySelectorAll('#gait button').forEach((b) => { const on = +b.dataset.g === gaitToggle; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   }
   function wantedGait() {
-    if (keys.has('z')) return GAIT.SPRINT;
+    if (keys.has('z') && !NO_SPRINT[me && me.char]) return GAIT.SPRINT;
     if (keys.has('shift')) return GAIT.RUN;
     if (keys.has('c')) return GAIT.SLOW;
     return gaitToggle;
@@ -1512,7 +1515,7 @@
   function updateGaitButtons(crit) {
     const noRun = crit || me.exhausted;
     if (updateGaitButtons.last === noRun) return; updateGaitButtons.last = noRun;
-    document.querySelectorAll('#gait button[data-g="2"], #gait button[data-g="3"]').forEach((b) => { b.disabled = noRun; });
+    document.querySelectorAll('#gait button[data-g="2"], #gait button[data-g="3"]').forEach((b) => { b.disabled = noRun || (b.dataset.g === '3' && !!NO_SPRINT[me.char]); });
   }
   // ------------------------------------------------------------ movement + collision
   const HIT = { w: 30, h: 14 };
@@ -2584,7 +2587,7 @@
 
   // ---- hunger and thirst: slow on purpose (about 40 and 30 minutes from full to empty)
   const FOOD_PER_SEC = 100 / 2400, WATER_PER_SEC = 100 / 1800;
-  const APPETITE = { oliver: 0.6 };               // Oliver gets hungry and thirsty more slowly than the others
+  const APPETITE = { oliver: 0.6, christopher: 0.5 };               // Oliver gets hungry and thirsty more slowly than the others
   let starveTick = 0;
   function updateNeeds(dt) {
     if (me.act === 'dead') return;
@@ -2602,7 +2605,7 @@
   // Energy runs down while awake (faster when running); sleeping on a bed or sofa refills it.
   // Sanity drops with every kill, and steadily when short on sleep. Low sanity: panic, then sickness.
   const ENERGY_PER_SEC = 100 / 720;            // a full night's worth lasts about 12 minutes
-  const MIND = { adrian: 0.45, jerome: 0.5, oliver: 1.7 };   // how hard it hits each survivor: Adrian and Jerome hold up, Oliver cracks fast
+  const MIND = { christopher: 0.25, adrian: 0.45, jerome: 0.5, oliver: 1.7 };   // how hard it hits each survivor: Adrian and Jerome hold up, Oliver cracks fast
   const mindK = () => MIND[me.char] ?? 1;
   let sickTick = 0;
   function loseSanity(n, why) {
@@ -2638,7 +2641,7 @@
       me.sanity = clamp(me.sanity + (me.sleepSpot === 'bed' ? 1.5 : 1) * dt);
       if (me.energy >= 100 && me.sanity >= 100) wake('Rested');
     } else {
-      me.energy = clamp(me.energy - ENERGY_PER_SEC * dt * (me.motion === 3 ? 2 : me.motion === 2 ? 1.5 : 1));
+      me.energy = clamp(me.energy - ENERGY_PER_SEC * dt * (me.motion === 3 ? 2 : me.motion === 2 ? 1.5 : 1) * (me.char === 'christopher' ? 0.5 : 1));
       let ds = 0;
       if (me.energy <= 0) ds = -1.2 * mindK();
       else if (me.energy < 25) ds = -0.45 * mindK();
