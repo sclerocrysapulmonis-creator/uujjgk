@@ -226,6 +226,26 @@ window.Rig = (() => {
     if (cfg.kind === 'sofia') anims['emote-pose'] = { label: 'EMOTE: PRETTY POSE', parts: ['emote-pose'], pose: photo('emote-pose') };
     if (cfg.kind === 'mina') anims['emote-cute'] = { label: 'EMOTE: CUTE POSE', parts: ['emote-cute'], pose: photo('emote-cute') };
     if (cfg.kind === 'adrian') anims['emote-peace'] = { label: 'EMOTE: PEACE', parts: ['emote-peace'], pose: photo('emote-peace') };
+    // Crouch (sneaking, the SLOW gait). Whole drawings on his usual canvas, lifted so the feet sit on the floor line.
+    // Each move also has a backpack version (-bp) where one was drawn.
+    if (cfg.kind === 'jerome') {
+      const LIFT_F = 62, LIFT_S = 22, LIFT_SW = 13;
+      const still = (part, lift) => (t) => { const b = breath(t, 0.8); return { layers: [{ p: part, y: lift - b * 3, sy: 1 + b * 0.006, ay: GROUND }], shadow: 1 }; };
+      const steps = (a, b, lift) => (t, C = 0.9) => {
+        const p = (t / C) % 1, k = p < 0.5 ? 0 : 1, bob = Math.sin(Math.PI * ((p * 2) % 1));
+        return { layers: [{ p: k ? b : a, y: lift - bob * 4, x: Math.sin(TAU * p) * 2 }], shadow: 1 };
+      };
+      Object.assign(anims, {
+        crouch:         { label: 'CROUCH', parts: ['crouch-f1'], pose: still('crouch-f1', LIFT_F) },
+        'crouch-bp':    { label: 'CROUCH (BACKPACK)', parts: ['crouch-f1-bp'], pose: still('crouch-f1-bp', LIFT_F) },
+        'crouch-walk':  { label: 'CROUCH WALK', parts: ['crouch-f2', 'crouch-f3'], pose: steps('crouch-f2', 'crouch-f3', LIFT_F) },
+        'side-crouch':      { view: 'side', label: 'CROUCH', parts: ['side-crouch'], pose: still('side-crouch', LIFT_S) },
+        'side-crouch-bp':   { view: 'side', label: 'CROUCH (BACKPACK)', parts: ['side-crouch-bp'], pose: still('side-crouch-bp', LIFT_S) },
+        'side-crouch-stop': { view: 'side', label: 'CROUCH: READY / STOP', parts: ['side-crouch-stop'], pose: still('side-crouch-stop', LIFT_S) },
+        'side-crouch-walk':    { view: 'side', label: 'CROUCH WALK', parts: ['side-crouch-walk-1', 'side-crouch-walk-2'], pose: steps('side-crouch-walk-1', 'side-crouch-walk-2', LIFT_SW) },
+        'side-crouch-walk-bp': { view: 'side', label: 'CROUCH WALK (BACKPACK)', parts: ['side-crouch-walk-1-bp', 'side-crouch-walk-2-bp'], pose: steps('side-crouch-walk-1-bp', 'side-crouch-walk-2-bp', LIFT_SW) }
+      });
+    }
     if (cfg.kind === 'jerome') anims['emote-heart'] = {
       // gets ready, makes a heart with his hands, then breaks into a grin (upper body drawings on his own legs)
       label: 'EMOTE: HEART', parts: ['emote-heart-1', 'emote-heart-2', 'emote-heart-3', 'leg-l', 'leg-r'],

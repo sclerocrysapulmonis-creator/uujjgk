@@ -953,6 +953,10 @@
     // right after swinging she stays facing front in the ready stance instead of snapping to the side drawing
     const batStance = armed && !swinging && !lying && sinceAtk < atkLen + 1.2 && !a.motion && !a.act && has('bat-ready');
     const fin = finisherFor(a.char);
+    // crouching (sneaking) and carrying a backpack, for survivors with those drawings
+    const crouch = !!(isMe ? me.crouch : a.crouch) && has('crouch') && !a.act;
+    const bag = !!(isMe ? me.inv && me.inv.slots >= BAG_SLOTS : a.bag);
+    if (a.motion) a._movedAt = t;
     if (floored) {               // on the floor: facing the way she was heading, crawling when moving
       const v = a.dir === 'up' ? 'back' : a.dir === 'left' || a.dir === 'right' ? 'side' : 'front';
       const key = (a.motion ? 'crawl-' : 'down-') + v;
@@ -962,7 +966,7 @@
     const smashing = a.act === 'smash' && !!fin && has(fin.anim);
     const knocked = a.act === 'knocked' && has('knocked');
     const emote = a.act === 'emote' && EMOTES[a.char] && has(EMOTES[a.char]) && !a.motion;
-    const back = !swinging && !batStance && !smashing && !knocked && !emote && has('back-idle') && a.dir === 'up' && !lying && !['punch', 'push', 'pushed'].includes(a.act);
+    const back = !swinging && !batStance && !smashing && !knocked && !emote && !(crouch && has('side-crouch')) && has('back-idle') && a.dir === 'up' && !lying && !['punch', 'push', 'pushed'].includes(a.act);
     const side = smashing || (!back && !swinging && !batStance && !knocked && !emote && has('side-idle') && !lying && (a.dir !== 'down' || a.act === 'push' || a.act === 'pushed'));
     let key = 'idle', clock = tt, C;
     if (back) {
@@ -977,6 +981,7 @@
       else if (a.act === 'push') key = has('side-push') ? 'side-push' : 'side-idle';
       else if (a.act === 'pushed') key = has('side-pushed') ? 'side-pushed' : 'side-idle';
       else if (a.act === 'hit') key = has('side-hurt') ? 'side-hurt' : 'side-idle';
+      else if (crouch && has('side-crouch')) { key = a.motion ? 'side-crouch-walk' : t - (a._movedAt ?? -9) < 0.35 ? 'side-crouch-stop' : 'side-crouch'; C = 0.9 * 150 / sp.walk; }
       else if (crit && has('side-hurt-walk')) key = a.motion ? 'side-hurt-walk' : 'side-hurt-idle';
       else if (armed && a.motion && has('side-bat-walk')) { key = 'side-bat-walk'; C = (a.motion === 2 || a.motion === 3 ? 0.5 : 0.95) * 150 / sp.walk * (a.motion === 4 ? 1.9 : 1) * (a.motion === 3 ? 0.75 : 1); }   // bat on the shoulder
       else if (a.motion === 1 || a.motion === 4) { key = 'side-walk'; C = 0.95 * 150 / sp.walk * (a.motion === 4 ? 1.9 : 1); }
@@ -993,6 +998,7 @@
       else if (batStance) key = 'bat-ready';
       else if ((a.act === 'eat' || a.act === 'drink') && has(a.act) && !a.motion) { key = a.act; clock = since; }
       else if (a.act === 'hit' && has('hit')) { key = 'hit'; clock = since; }
+      else if (crouch) { key = a.motion ? 'crouch-walk' : 'crouch'; C = 0.9 * 150 / sp.walk; }
       else if (crit && has('hurt-walk')) key = a.motion ? 'hurt-walk' : 'hurt-idle';
       else if (a.mind && has('panic-idle') && a.motion !== 2 && a.motion !== 3) key = a.motion ? 'panic-walk' : 'panic-idle';   // panicking / sick
       else if (a.motion === 4) key = has('creep') ? 'creep' : 'walk';
@@ -1003,6 +1009,7 @@
       else if (a.w && has('guard')) key = armed && has('bat-ready') ? 'bat-ready' : 'guard';
       else if (hold && has(hold)) key = hold;
     } else clock = 0;
+    if (bag && has(key + '-bp')) key += '-bp';                       // the backpack version of this move
     const pose = rig.pose(key, clock, C);
     let layers = pose.layers;
     if (a.act === 'dead' || a.sleeping) layers = layers.map((L) => (L.p.startsWith('body') ? { ...L, p: 'body-closed', y: 0, sy: 1 } : L));
@@ -1079,7 +1086,8 @@
     const label = STORY_MODE ? (a.charName || a.name) + (a.act === 'dead' ? ' · DEAD' : '') : a.name + (a.charName ? ' · ' + a.charName : '') + (a.act === 'dead' ? ' · DEAD' : '');
     ctx.font = '600 12px Inter, system-ui, sans-serif';
     const tw = Math.max(64, ctx.measureText(label).width + 14);
-    const ty = a.act === 'dead' ? a.y - 60 : a.act === 'down' ? a.y - (a.dir === 'up' ? 136 : 112) : a.y - SPR_H * SPR_SCALE * FEET - 18;
+    const low = a._last && /crouch/.test(a._last.key) ? 34 : 0;          // crouching: the tag comes down with the head
+    const ty = a.act === 'dead' ? a.y - 60 : a.act === 'down' ? a.y - (a.dir === 'up' ? 136 : 112) : a.y - SPR_H * SPR_SCALE * FEET - 18 + low;
     ctx.fillStyle = isMe ? 'rgba(200,16,26,0.92)' : 'rgba(10,10,10,0.78)';
     ctx.fillRect(a.x - tw / 2, ty - 10, tw, 20);
     ctx.fillStyle = '#fff';
@@ -1557,6 +1565,7 @@
     if (me.sleeping && len > 0.3) wake('Woke up');
     const crit = isCritical(me);
     let gait = wantedGait();
+    me.crouch = gait === GAIT.SLOW && me.act !== 'dead' && !me.sleeping;
     if ((gait === GAIT.RUN || gait === GAIT.SPRINT) && (crit || me.exhausted || me.st <= 0 || canCrawl)) gait = GAIT.WALK;   // too hurt or out of breath
     const running = (gait === GAIT.RUN || gait === GAIT.SPRINT) && len > 0.01 && !frozen;
     if (len > 0.01 && !frozen) {
@@ -1998,7 +2007,7 @@
              sl: me.slot, w: me.w ? 1 : 0, ex: me.exhausted ? 1 : 0, hi: me.held ? me.held.id : null,
              gv: me.gifts.length ? me.gifts.map(({ t, id, item }) => ({ t, id, item })) : null, ga: me.acks.length ? me.acks.map(({ id, ok }) => ({ id, ok })) : null,
              hl: me.heal && now < me.healUntil ? me.heal : null, hu: me.helpUp && now < me.helpUntil ? me.helpUp : null,
-             pu: me.push && now < me.pushUntil ? me.push : null, sp: me.sleeping ? 1 : 0, hd: me.hidden ? 1 : 0, sy: me.say ? { id: me.say.id, k: me.say.k, v: me.say.v, x: me.say.x } : null, sn: me.mind || 0, wb: WEAPON === WEAPON_ITEMS.bat ? 1 : 0,
+             pu: me.push && now < me.pushUntil ? me.push : null, sp: me.sleeping ? 1 : 0, hd: me.hidden ? 1 : 0, cr: me.crouch ? 1 : 0, bp: me.inv && me.inv.slots >= BAG_SLOTS ? 1 : 0, sy: me.say ? { id: me.say.id, k: me.say.k, v: me.say.v, x: me.say.x } : null, sn: me.mind || 0, wb: WEAPON === WEAPON_ITEMS.bat ? 1 : 0,
              ...phonePayload(),
              z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx, s }) => ({ t, id, d, fx, s })) : null };
   }
@@ -2035,7 +2044,7 @@
     }
     const prevAi = o.actId;
     Object.assign(o, { userId: pr.userId, tx: meta.x, ty: meta.y, dir: meta.d || 'down', motion: meta.m || 0, char: meta.c || 'adrian', name: meta.n || 'Survivor', charName: charInfo ? charInfo.name : '', seen: Date.now(),
-                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null, tired: !!meta.ex, sleeping: !!meta.sp, hidden: !!meta.hd, mind: meta.sn || 0, bat: !!meta.wb });
+                       hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null, tired: !!meta.ex, sleeping: !!meta.sp, hidden: !!meta.hd, crouch: !!meta.cr, bag: !!meta.bp, mind: meta.sn || 0, bat: !!meta.wb });
     const now = performance.now() / 1000;
     if (meta.a === 'dead') { if (o.act !== 'dead') playDeath(volAt(o.x, o.y)); o.act = 'dead'; }
     else if (meta.ai && meta.ai !== prevAi && ['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'smash', 'eat', 'drink', 'emote'].includes(meta.a)) {
@@ -2966,8 +2975,8 @@
 
   function livingPlayers() {
     const list = [];
-    if (me.act !== 'dead' && !me.hidden) list.push({ id: user.$id, x: me.x, y: me.y, self: true, quiet: me.motion === 4 });
-    others.forEach((o, id) => { if (o.act !== 'dead' && !o.hidden) list.push({ id, x: o.x, y: o.y, quiet: o.motion === 4 }); });
+    if (me.act !== 'dead' && !me.hidden) list.push({ id: user.$id, x: me.x, y: me.y, self: true, quiet: me.motion === 4 || !!me.crouch });
+    others.forEach((o, id) => { if (o.act !== 'dead' && !o.hidden) list.push({ id, x: o.x, y: o.y, quiet: o.motion === 4 || !!o.crouch }); });
     return list;
   }
 
@@ -3236,7 +3245,7 @@
     ctx.font = (big ? '700 17px' : '600 15px') + ' Inter, Sarabun, system-ui, sans-serif';
     const lines = wrapText(name + body, 250), lh = big ? 22 : 20;
     const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 22, h = lines.length * lh + 14;
-    const head = a.act === 'dead' ? a.y - 70 : a.act === 'down' ? a.y - 130 : a.hidden ? a.y - 150 : a.y - SPR_H * SPR_SCALE * FEET - 36;
+    const head = a.act === 'dead' ? a.y - 70 : a.act === 'down' ? a.y - 130 : a.hidden ? a.y - 150 : a.y - SPR_H * SPR_SCALE * FEET - 36 + (a._last && /crouch/.test(a._last.key) ? 34 : 0);
     // keep it on screen, below the top panels
     const vw = innerWidth / zoom, vh = innerHeight / zoom, pad = (innerHeight <= 500 ? 50 : 106) / zoom;
     const x = Math.round(Math.min(Math.max(a.x - w / 2, cam.x - vw / 2 + 8), cam.x + vw / 2 - w - 8));
