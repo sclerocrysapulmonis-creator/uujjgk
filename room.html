@@ -792,6 +792,7 @@
   const PORTRAITS = {
     adrian: { normal: 'normal', injured: 'injured', critical: 'kill-injured', dead: 'sleep', tired: 'tired-1', tiredHurt: 'tired-2', panic: 'tired-2', sick: 'sick', sickHurt: 'sick-injured' },
     oliver: { normal: 'normal', injured: 'panic', critical: 'panic-blood', dead: 'sleep', tired: 'tired-2', tiredHurt: 'tired-1', panic: 'panic-2', sick: 'tired-1', sickHurt: 'panic-blood' },
+    mina:   { normal: 'normal', injured: 'panic', critical: 'injured', dead: 'normal', tired: 'tired', tiredHurt: 'tired', panic: 'panic', sick: 'sick', sickHurt: 'injured' },
     jerome: { normal: 'normal', injured: 'bloody', critical: 'bloody-2', dead: 'sleep', tired: 'panic-tired', tiredHurt: 'panic-tired', panic: 'panic-tired', sick: 'panic-tired', sickHurt: 'bloody-2' }
   };
 
@@ -3086,19 +3087,12 @@
       }
       return `assets/portraits/${me.char}/${mood}.png`;
     }
-    // no face drawings yet (Mia): use the head of her colour model, which already shows how she is doing
-    if (me.char === 'mina') {
-      const f = me.hp / me.maxHp;
-      const part = me.act === 'dead' || me.sleeping ? 'body-closed' : me.mind >= 1 ? 'panic-body' : f <= 0.33 ? 'hurt-body' : (me.exhausted ? 'body-half' : 'body');
-      return `assets/archive/mina/${part}.png`;
-    }
     return `assets/sprites/${me.char}/front.png`;
   }
   function setupCard(playerName) {
     $('cname').textContent = me.charName;
     $('pname').textContent = playerName;
-    if (me.char === 'mina') { const st = $('portrait').style; st.backgroundSize = '190%'; st.backgroundPosition = '50% 3%'; st.backgroundColor = '#B3123A'; }
-    else if (!PORTRAITS[me.char]) { const st = $('portrait').style; st.backgroundSize = '230%'; st.backgroundPosition = '50% 2%'; st.backgroundColor = '#EDE6D8'; }
+    if (!PORTRAITS[me.char]) { const st = $('portrait').style; st.backgroundSize = '230%'; st.backgroundPosition = '50% 2%'; st.backgroundColor = '#EDE6D8'; }
     updateCard();
   }
   let lastPortrait = '';
