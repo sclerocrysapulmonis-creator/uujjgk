@@ -6,13 +6,14 @@
 <title>UUJJGK — We're All Going To Die</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik-dirt/index.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/patrick-hand/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/mali/thai-500.css">
 <style>
   :root {
     --red: #E10600;
     --red-deep: #8A0000;
     --white: #F4F1EA;
     --title-font: "Rubik Dirt", Impact, "Arial Black", sans-serif;
-    --menu-font: "Patrick Hand", "Comic Sans MS", cursive;
+    --menu-font: "Patrick Hand", "Mali", "Comic Sans MS", cursive;
   }
   * { box-sizing: border-box; }
   html, body {
@@ -127,6 +128,11 @@
     opacity: 0; transition: .25s; z-index: 12; pointer-events: none;
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .langq { position: fixed; top: 8px; right: 52px; z-index: 9997; height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,.3);
+    background: rgba(0,0,0,.45); color: #bbb; font: 15px system-ui, sans-serif; cursor: pointer; }
+  .langq b { color: #fff; }
+  .langpick { display: inline-flex; gap: 8px; }
+  .langpick .btn { padding: 6px 14px; }
 </style>
 </head>
 <body>
@@ -155,29 +161,30 @@
 
   <nav aria-label="Main menu">
     <ul class="menu" id="menu">
-      <li><button data-action="play" class="active"><span>Play</span></button></li>
-      <li><button data-action="archive"><span>Archive</span></button></li>
-      <li><button data-action="settings"><span>Settings</span></button></li>
-      <li><button data-action="exit"><span>Exit</span></button></li>
+      <li><button data-action="play" class="active"><span data-t="play">Play</span></button></li>
+      <li><button data-action="archive"><span data-t="archive">Archive</span></button></li>
+      <li><button data-action="settings"><span data-t="settings">Settings</span></button></li>
+      <li><button data-action="exit"><span data-t="exit">Exit</span></button></li>
     </ul>
   </nav>
 </main>
 
 <div class="footer">
-  <span class="hint"><kbd>↑</kbd><kbd>↓</kbd> Select &nbsp; <kbd>Enter</kbd> Confirm</span>
+  <span class="hint"><kbd>↑</kbd><kbd>↓</kbd> <span data-t="select">Select</span> &nbsp; <kbd>Enter</kbd> <span data-t="confirm">Confirm</span></span>
   <span>v0.1 prototype</span>
 </div>
 
 <!-- Settings -->
 <div class="overlay" id="settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
   <div class="panel">
-    <h2 id="settings-title">SETTINGS</h2>
-    <label class="row">Master volume <input type="range" min="0" max="100" value="80" data-out="o1"><output id="o1">80</output></label>
-    <label class="row">Music <input type="range" min="0" max="100" value="60" data-out="o2"><output id="o2">60</output></label>
-    <label class="row">Sound effects <input type="range" min="0" max="100" value="90" data-out="o3"><output id="o3">90</output></label>
-    <label class="row">Fullscreen <input type="checkbox" id="fullscreen"></label>
+    <h2 id="settings-title" data-t="settingsT">SETTINGS</h2>
+    <div class="row"><span data-t="lang">Language</span> <span class="langpick"><button type="button" class="btn" data-lang="en">English</button><button type="button" class="btn" data-lang="th">ไทย</button></span></div>
+    <label class="row"><span data-t="master">Master volume</span> <input type="range" min="0" max="100" value="80" data-out="o1"><output id="o1">80</output></label>
+    <label class="row"><span data-t="music">Music</span> <input type="range" min="0" max="100" value="60" data-out="o2"><output id="o2">60</output></label>
+    <label class="row"><span data-t="sfx">Sound effects</span> <input type="range" min="0" max="100" value="90" data-out="o3"><output id="o3">90</output></label>
+    <label class="row"><span data-t="fs">Fullscreen</span> <input type="checkbox" id="fullscreen"></label>
     <div class="actions">
-      <button class="btn primary" data-close>Back</button>
+      <button class="btn primary" data-close data-t="back">Back</button>
     </div>
   </div>
 </div>
@@ -185,16 +192,17 @@
 <!-- Exit confirm -->
 <div class="overlay" id="exit" role="dialog" aria-modal="true" aria-labelledby="exit-title">
   <div class="panel">
-    <h2 id="exit-title">LEAVING SO SOON?</h2>
-    <p>The hotel will still be here. So will they.</p>
+    <h2 id="exit-title" data-t="exitT">LEAVING SO SOON?</h2>
+    <p data-t="exitP">The hotel will still be here. So will they.</p>
     <div class="actions">
-      <button class="btn" data-close>Stay</button>
-      <button class="btn primary" id="confirm-exit">Exit game</button>
+      <button class="btn" data-close data-t="stay">Stay</button>
+      <button class="btn primary" id="confirm-exit" data-t="exitBtn">Exit game</button>
     </div>
   </div>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
+<button type="button" id="langq" class="langq"></button>
 
 <script>
   const buttons = [...document.querySelectorAll('#menu button')];
@@ -251,17 +259,40 @@
   document.querySelectorAll('input[type=range]').forEach((r) =>
     r.addEventListener('input', () => { document.getElementById(r.dataset.out).textContent = r.value; }));
 
-  document.getElementById('fullscreen').addEventListener('change', (e) => {
-    try {
-      if (e.target.checked) document.documentElement.requestFullscreen();
-      else if (document.fullscreenElement) document.exitFullscreen();
-    } catch (err) { e.target.checked = false; }
-  });
+
+
+  // ---- language (same switch as the rest of the game)
+  const LANG_KEY = 'uujjgk_lang';
+  const TXT = {
+    en: { play: 'Play', archive: 'Archive', settings: 'Settings', exit: 'Exit', select: 'Select', confirm: 'Confirm', settingsT: 'SETTINGS', lang: 'Language',
+          master: 'Master volume', music: 'Music', sfx: 'Sound effects', fs: 'Fullscreen', back: 'Back', exitT: 'LEAVING SO SOON?',
+          exitP: 'The hotel will still be here. So will they.', stay: 'Stay', exitBtn: 'Exit game', closeTab: 'Close this tab to leave the game' },
+    th: { play: 'เล่น', archive: 'คลังตัวละคร', settings: 'ตั้งค่า', exit: 'ออก', select: 'เลือก', confirm: 'ตกลง', settingsT: 'ตั้งค่า', lang: 'ภาษา',
+          master: 'เสียงรวม', music: 'เพลง', sfx: 'เสียงเอฟเฟกต์', fs: 'เต็มจอ', back: 'กลับ', exitT: 'จะไปแล้วเหรอ?',
+          exitP: 'โรงแรมจะยังอยู่ที่นี่ พวกมันก็เหมือนกัน', stay: 'อยู่ต่อ', exitBtn: 'ออกจากเกม', closeTab: 'ปิดแท็บนี้เพื่อออกจากเกม' }
+  };
+  const getLang = () => { try { return localStorage.getItem(LANG_KEY) === 'th' ? 'th' : 'en'; } catch (e) { return 'en'; } };
+  const T = () => TXT[getLang()];
+  function applyLang() {
+    const l = getLang(), t = TXT[l];
+    document.documentElement.lang = l;
+    document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t[el.dataset.t]; });
+    document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('primary', b.dataset.lang === l));
+    const q = document.getElementById('langq');
+    q.innerHTML = l === 'th' ? 'EN · <b>ไทย</b>' : '<b>EN</b> · ไทย';
+    q.setAttribute('aria-label', l === 'th' ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย');
+  }
+  function setLang(l) { try { localStorage.setItem(LANG_KEY, l); } catch (e) {} applyLang(); }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+  document.getElementById('langq').addEventListener('click', () => setLang(getLang() === 'th' ? 'en' : 'th'));
+  applyLang();
 
   document.getElementById('confirm-exit').addEventListener('click', () => {
     closeOverlays();
-    toast('Exit: connect this to your game’s quit function');
+    window.close();
+    toast(T().closeTab);
   });
 </script>
+<script src="fs.js"></script>
 </body>
 </html>
