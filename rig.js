@@ -8,6 +8,16 @@ window.Rig = (() => {
   const clamp01 = (v) => Math.max(0, Math.min(1, v));
   const smooth = (v) => { v = clamp01(v); return v * v * (3 - 2 * v); };
   const LEG_LIFT = 36;
+  // a bag of chips: open it, then 7 handfuls (each bite: take, eat, chew), then hold the empty bag a moment
+  const CHIPS = { open: 0.95, bite: 0.9, n: 7, tail: 0.35 };
+  CHIPS.len = CHIPS.open + CHIPS.n * CHIPS.bite + CHIPS.tail;
+  function chipsPhase(e) {
+    if (e < 0.3) return { k: 'hold' };
+    if (e < 0.6) return { k: 'prep' };
+    if (e < CHIPS.open) return { k: 'open' };
+    const b = (e - CHIPS.open) / CHIPS.bite, i = Math.floor(b);
+    return i >= CHIPS.n ? { k: 'open' } : { k: 'bite', i, u: b - i };
+  }
 
   // Side-view drawings: each character's own canvas, scale and joints (in that canvas's pixels).
   // They are mapped into rig units so the feet land on the floor line at the same height as the front view.
@@ -392,12 +402,16 @@ window.Rig = (() => {
           pose: (e) => ({ layers: [legL(0.03, { f: 'dim', x: 8 }), legL(-0.02), ...oneShot([['side-snack-prep', 0], ['side-snack-eat', 0.45], ['side-snack-ate', 0.95], ['side-snack-eat', 1.35], ['side-snack-all', 1.7], ['side-snack-ate', 2.25]], e, 0.06).map((L) => ({ ...L, y: -breath(e) * 3 }))], shadow: 1 })
         },
         'side-chips': {
-          view: 'side', label: 'EAT CHIPS', parts: ['side-chips-hold', 'side-chips-open', 'side-chips-open2', 'side-chips-eat', 'side-chips-chew', 'side-leg'], oneShot: 2.8,
-          pose: (e) => ({ layers: [legL(0.03, { f: 'dim', x: 8 }), legL(-0.02), ...oneShot([['side-chips-hold', 0], ['side-chips-open', 0.35], ['side-chips-open2', 0.7], ['side-chips-eat', 1.05], ['side-chips-chew', 1.45], ['side-chips-eat', 1.85], ['side-chips-chew', 2.2], ['side-chips-open2', 2.6]], e, 0.05).map((L) => ({ ...L, y: -breath(e) * 3 }))], shadow: 1 })
+          view: 'side', label: 'EAT CHIPS', parts: ['side-chips-hold', 'side-chips-open', 'side-chips-open2', 'side-chips-eat', 'side-chips-chew', 'side-leg'], oneShot: CHIPS.len,
+          pose: (e) => {
+            const p = chipsPhase(e);
+            const part = p.k === 'hold' ? 'side-chips-hold' : p.k === 'prep' ? 'side-chips-open' : p.k === 'open' ? 'side-chips-open2' : p.u < 0.4 ? 'side-chips-eat' : 'side-chips-chew';
+            return { layers: [legL(0.03, { f: 'dim', x: 8 }), legL(-0.02), { p: part, y: -breath(e) * 3 }], shadow: 1 };
+          }
         },
         'side-water': {
-          view: 'side', label: 'DRINK', parts: ['side-water-hold', 'side-water-drink', 'side-water-done', 'side-leg'], oneShot: 2.2,
-          pose: (e) => ({ layers: [legL(0.03, { f: 'dim', x: 8 }), legL(-0.02), ...oneShot([['side-water-hold', 0], ['side-water-drink', 0.4], ['side-water-done', 1.65]], e, 0.07).map((L) => ({ ...L, y: -breath(e) * 3 }))], shadow: 1 })
+          view: 'side', label: 'DRINK', parts: ['side-water-hold', 'side-water-drink', 'side-water-done', 'side-leg'], oneShot: 3.4,
+          pose: (e) => ({ layers: [legL(0.03, { f: 'dim', x: 8 }), legL(-0.02), ...oneShot([['side-water-hold', 0], ['side-water-drink', 0.95], ['side-water-done', 2.2]], e, 0.07).map((L) => ({ ...L, y: -breath(e) * 3 }))], shadow: 1 })
         },
         'side-punch': {
           view: 'side', label: 'PUNCH', parts: ['side-guard-2', 'side-punch-1', 'side-punch-2'], oneShot: 0.45,
@@ -408,6 +422,28 @@ window.Rig = (() => {
           pose: (e) => ({ layers: [{ p: 'side-hurt', x: 6 + Math.sin(e * 60) * 3 * Math.max(0, 1 - e * 2.5) }], shadow: 1 })
         }
       });
+      // Adrian, facing the camera: chocolate / snack bar, a bag of chips (7 handfuls) and a bottle of water
+      if (cfg.kind === 'adrian') {
+        const at = (steps, e) => { let k2 = 0; while (k2 + 1 < steps.length && e >= steps[k2 + 1][1]) k2++; return steps[k2][0]; };
+        const FRONT_EAT = {
+          snack: { len: 2.4, part: (e) => at([['f-snack-hold', 0], ['f-snack-prep', 0.35], ['f-snack-eat', 0.75], ['f-snack-done', 1.2], ['f-snack-eat', 1.6], ['f-snack-done', 2.05]], e),
+                   parts: ['f-snack-hold', 'f-snack-prep', 'f-snack-eat', 'f-snack-done'] },
+          chips: { len: CHIPS.len, parts: ['f-chips-hold', 'f-chips-prep', 'f-chips-open', 'f-chips-take', 'f-chips-eat', 'f-chips-chew', 'f-chips-chew2'],
+                   part: (e) => { const p = chipsPhase(e); return p.k !== 'bite' ? 'f-chips-' + p.k : p.u < 0.28 ? 'f-chips-take' : p.u < 0.5 ? 'f-chips-eat' : p.u < 0.72 ? 'f-chips-chew' : 'f-chips-chew2'; } },
+          water: { len: 3.4, parts: ['f-water-hold', 'f-water-prep1', 'f-water-prep2', 'f-water-drink1', 'f-water-drink2', 'f-water-drink3', 'f-water-wipe', 'f-water-down', 'f-water-empty1', 'f-water-empty2'],
+                   part: (e) => at([['f-water-hold', 0], ['f-water-prep1', 0.3], ['f-water-prep2', 0.6], ['f-water-drink1', 1.0], ['f-water-drink2', 1.35], ['f-water-drink3', 1.75], ['f-water-wipe', 2.2], ['f-water-down', 2.5], ['f-water-empty1', 2.8], ['f-water-empty2', 3.1]], e) }
+        };
+        Object.entries(FRONT_EAT).forEach(([k, d]) => {
+          const label = k === 'water' ? 'DRINK' : 'EAT ' + k.toUpperCase();
+          anims['f-' + k] = { label, parts: [...d.parts, 'leg-l', 'leg-r'], oneShot: d.len,
+            pose: (e) => ({ layers: [leg('l', 0), leg('r', 0), body(d.part(e), e, { breath: 0.5 })], shadow: 1 }) };
+          anims['f-' + k + '-walk'] = { label: label + ' + WALK', parts: [...d.parts, 'leg-l', 'leg-r', 'leg-l-up', 'leg-r-up'], oneShot: d.len,
+            pose: (e, C = 1.05) => {
+              const p = (e / C) % 1, lr = p < 0.5 ? wave(p * 2) : 0, ll = p >= 0.5 ? wave(p * 2 - 1) : 0;
+              return { layers: [leg('l', ll, true), leg('r', lr, true), body(d.part(e), e, { x: (ll - lr) * 4, y: -Math.max(ll, lr) * 10, breath: 0.4 })], shadow: 1 - Math.max(ll, lr) * 0.05 };
+            } };
+        });
+      }
       // eating while walking: the eating drawings ride on walking legs (the leg cycle runs off the same clock)
       if (cfg.kind === 'adrian') Object.assign(anims, Object.fromEntries(['snack', 'chips', 'water'].map((k) => [`side-${k}-walk`, {
           view: 'side', label: (k === 'water' ? 'DRINK' : 'EAT ' + k.toUpperCase()) + ' + WALK', parts: [...anims[`side-${k}`].parts], oneShot: anims[`side-${k}`].oneShot,
