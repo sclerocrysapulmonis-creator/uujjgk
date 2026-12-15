@@ -2296,7 +2296,7 @@
   }
 
   // ------------------------------------------------------------ networking (Appwrite presence)
-  let presenceApi = null, presenceId = '', lastSent = 0, lastPayload = '', net = 'off';
+  let presenceApi = null, presenceId = '', lastSent = 0, lastPayload = '', net = 'off', sending = false;
   let sub = null, reconnecting = false, lastEcho = 0, echoSeen = false, sendFails = 0;
   const SEND_EVERY = 0.12, HEARTBEAT = 2.5;
 
@@ -2313,13 +2313,15 @@
   }
   async function send(force) {
     if (!presenceApi) return;
-    const p = payload(), s = JSON.stringify(p);
     const now = performance.now() / 1000;
+    if (!force && (now - lastSent < SEND_EVERY || sending)) return;     // don't even build the message until it's time; never pile sends up
+    const p = payload(), s = JSON.stringify(p);
     if (!force && s === lastPayload && now - lastSent < HEARTBEAT) return;
-    if (!force && now - lastSent < SEND_EVERY) return;
     lastSent = now; lastPayload = s;
+    sending = true;
     try { await presenceApi(p); sendFails = 0; if (!reconnecting) setNet('live'); }
     catch (e) { if (++sendFails >= 2) reconnect('send failed'); }
+    finally { sending = false; }
   }
   function setNet(s) {
     if (s === net) return;
@@ -3722,7 +3724,7 @@
   }
   let zPlayers = 0;
   function ensureZombies() {
-    const n = 1 + others.size;
+    const n = (window.SANDBOX && +new URLSearchParams(location.search).get('zp')) || 1 + others.size;   // playground: ?zp=5 pretends 5 players
     if (n <= zPlayers && zombies.size) return;
     zPlayers = Math.max(zPlayers, n);       // more join → more zombies; they don't vanish when someone leaves
     for (let f = 1; f <= NFLOORS; f++) for (let i = 0; i < zCountFor(f, zPlayers); i++) { const id = 'z' + f + '-' + i; if (!zombies.has(id)) spawnZombie(id, zSpot(f, i)); }
@@ -3770,6 +3772,7 @@
     if (host) ensureZombies();
     zHits = zHits.filter((h) => now < h.until);
     const busy = host ? occupiedFloors() : null;
+    const players = host ? livingPlayers() : [];
     zombies.forEach((z) => {
       if ((z.act === 'hit' || z.act === 'attack') && now > z.actUntil) z.act = '';
       if (!host) { // follow what the host shares
@@ -3796,7 +3799,7 @@
       if (now < (z.stunUntil || 0)) { z.motion = 0; z.tx = z.x; z.ty = z.y; return; }   // pushed: staggering
       // nearest living player in sight
       let target = null, td = Infinity;
-      livingPlayers().forEach((p) => { const d = Math.hypot(p.x - z.x, p.y - z.y); if (p.quiet && d > ZOMBIE.sight * 0.5 && z.target !== p.id) return; if (d < td && (d < 90 || lineOfSight(z.x, z.y, p.x, p.y))) { td = d; target = p; } });
+      players.forEach((p) => { const d = Math.hypot(p.x - z.x, p.y - z.y); if (d > ZOMBIE.sight) return; if (p.quiet && d > ZOMBIE.sight * 0.5 && z.target !== p.id) return; if (d < td && (d < 90 || lineOfSight(z.x, z.y, p.x, p.y))) { td = d; target = p; } });
       z.target = target && td < ZOMBIE.sight ? target.id : null;
       let gx, gy, speed;
       if (target && td < ZOMBIE.sight) { gx = target.x; gy = target.y; speed = ZOMBIE.chase; }
@@ -3829,18 +3832,29 @@
       } else z.motion = 0;
       z.tx = z.x; z.ty = z.y;
     });
-    // keep zombies from stacking on top of each other
-    const list = [...zombies.values()].filter((z) => z.act !== 'dead');
-    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-      const a = list[i], b = list[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-      if (d > 0 && d < 40 && host) { const push = (40 - d) / 2; a.x -= dx / d * push; b.x += dx / d * push; a.y -= dy / d * push; b.y += dy / d * push; }
+    // keep zombies from stacking on top of each other (host only; checks neighbours in a grid instead of every pair)
+    if (host) {
+      const cell = new Map(), key = (x, y) => Math.floor(x / 48) + ',' + Math.floor(y / 48);
+      zombies.forEach((z) => { if (z.act === 'dead' || !busy.has(floorAt(z.y))) return; const k = key(z.x, z.y); (cell.get(k) || cell.set(k, []).get(k)).push(z); });
+      cell.forEach((arr, k) => {
+        const [cx, cy] = k.split(',').map(Number);
+        for (const a of arr) for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+          const nb = cell.get((cx + ox) + ',' + (cy + oy)); if (!nb) continue;
+          for (const b of nb) {
+            if (b === a || b.id < a.id) continue;
+            const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+            if (d > 0 && d < 40) { const push = (40 - d) / 2; a.x -= dx / d * push; b.x += dx / d * push; a.y -= dy / d * push; b.y += dy / d * push; }
+          }
+        }
+      });
     }
   }
 
   const ZACT = ['', 'attack', 'hit', 'dead', 'down'];
   function packZombies() {
-    const occ = occupiedFloors();       // only the floors someone is on
-    return [...zombies.values()].filter((z) => occ.has(floorAt(z.y))).map((z) => [z.id, Math.round(z.x), Math.round(z.y), z.face, ZACT.indexOf(z.act), Math.max(0, Math.round(z.hp)), z.motion, z.dir[0]]);
+    // only zombies near a survivor: nobody can see the rest, and a smaller message keeps everyone in sync
+    const pl = [{ x: me.x, y: me.y }, ...others.values()];
+    return [...zombies.values()].filter((z) => pl.some((q) => Math.abs(q.x - z.x) < 1500 && Math.abs(q.y - z.y) < 1100)).map((z) => [z.id, Math.round(z.x), Math.round(z.y), z.face, ZACT.indexOf(z.act), Math.max(0, Math.round(z.hp)), z.motion, z.dir[0]]);
   }
   const DIRS = { u: 'up', d: 'down', l: 'left', r: 'right' };
   function unpackZombies(list) {
