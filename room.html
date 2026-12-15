@@ -840,7 +840,9 @@
   };
   function syncWeapon() {
     if (!me || !me.inv) return;
-    const carried = me.inv.items.find((s) => s && ITEMS[s.id] && ITEMS[s.id].weapon && (!ITEMS[s.id].only || ITEMS[s.id].only === me.char));
+    // a blade only counts while it's in your hand (pick its pocket slot). Otherwise everyone fights bare-handed.
+    const usable = (s) => s && ITEMS[s.id] && ITEMS[s.id].weapon && (!ITEMS[s.id].only || ITEMS[s.id].only === me.char);
+    const carried = usable(me.held) ? me.held : null;
     const want = carried ? WEAPON_ITEMS[ITEMS[carried.id].weapon] : (WEAPONS[me.char] || FISTS);
     if (want === WEAPON) return;
     const had = WEAPON; WEAPON = want;
@@ -1292,9 +1294,9 @@
     ctx.fillRect(a.x - tw / 2 + 1, ty + 11, (tw - 2) * frac, 4);
   }
 
-  // Three kinds of zombie for now: the sketch, the woman in the office skirt and the hotel waiter (colour models with walking frames).
+  // Two kinds of zombie: the woman in the office skirt and the hotel waiter (colour models with walking frames). The old sketch one is retired.
   // The kind comes from the zombie's id, so every player sees the same one.
-  const zombieKind = (id) => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ['zombie', 'zombie_f', 'zombie_m'][h % 3]; };
+  const zombieKind = (id) => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ['zombie_f', 'zombie_m'][h % 2]; };
   function drawZombie(z, t) {
     const kind = z.kind || (z.kind = zombieKind(z.id));
     const set = loadChar(kind);
@@ -3292,7 +3294,7 @@
   const DOWN_LEN = 1e6;          // a floored survivor stays down until a teammate helps them up (crawling meanwhile)
   const SANDBOX_MODE = !!window.SANDBOX;
   if (SANDBOX_MODE) window.__tp = (tx, ty, look) => { me.x = tx * T; me.y = ty * T; if (look != null) me.lookTo = me.look = look; };   // playground: jump somewhere
-  let STORY_MODE = false, storyBusy = false;
+  let STORY_MODE = false, storyBusy = false;     // story mode room / a story scene is on screen
   // opening cutscenes (story mode, first time only). The world waits underneath; SKIP ends it.
   const CUTSCENES = { oliver: 'assets/cutscenes/oliver.mp4' };
   function playCutscene(src) {
@@ -3318,7 +3320,6 @@
       addEventListener('keydown', key, true);
     });
   }
-     // story mode room / a story scene is on screen
   function getUp(msg) { me.act = ''; me.actUntil = 0; floatText(me.x, me.y + 40, msg, '#7BC47F'); send(true); }
   // help a floored teammate back to their feet (E / tap the prompt next to them)
   function helpUp(o) {
@@ -3329,6 +3330,7 @@
   }
   function takeHit(dmg, fromX, shove, byFriend, knock) {
     if (me.act === 'dead') return;
+    if (performance.now() / 1000 < (me.graceUntil || 0)) return;     // just got back up after dying: a few seconds' grace
     if (me.sleeping) wake('Woke up!', true);
     const fromZombie = !byFriend && dmg > 0;
     dmg = Math.max(1, Math.round(dmg * (me.armor || 1)));
@@ -3667,10 +3669,13 @@
   }
 
   if (SANDBOX_MODE) window.__body = { addWound, takeOff, toggleBody, bandageWorst, dressWound };   // playground tests only
+  const RESPAWN_GRACE = 4;   // seconds zombies can't hurt you after you get back up
   function respawn() {
     if (me.act !== 'dead') return;
     me.wounds = []; me.inv.body = null; renderBody();
-    me.hp = me.maxHp; me.st = me.maxSt; me.exhausted = false; me.sleeping = false; me.sanity = Math.max(me.sanity, 50); me.energy = Math.max(me.energy, 60); me.act = ''; me.actId++; me.x = me.spawn.x; me.y = me.spawn.y; me.dir = 'down';
+    me.hp = me.maxHp; me.st = me.maxSt; me.exhausted = false; me.sleeping = false; me.sanity = Math.max(me.sanity, 50); me.energy = Math.max(me.energy, 60); me.act = ''; me.actId++; me.dir = 'down';   // wake up right where you fell
+    me.graceUntil = performance.now() / 1000 + RESPAWN_GRACE;
+    floatText(me.x, me.y + 40, getLang() === 'th' ? 'ฟื้นแล้ว!' : 'Back on your feet!', '#7BC47F');
     $('youdied').hidden = true; $('respawn').hidden = true;
     send(true); updateCard(); renderOnline(); saveSoon();
   }
@@ -3690,10 +3695,18 @@
 
   // ------------------------------------------------------------ zombies
   // One player (the lowest slot online) runs the zombies and shares them; if they leave, the next one takes over.
-  const ZLIST = [];
-  for (let f = 1; f <= NFLOORS; f++) for (let i = 0; i < (ZCOUNT[f] || 0); i++) ZLIST.push({ id: 'z' + f + '-' + i, at: ZSPAWN[f][(i * 2 + 1) % ZSPAWN[f].length] });
+  // How many per floor grows with the number of survivors in the room: 1 player ≈ 1.3× the floor's base count, 5 players ≈ 3.3×.
+  const zCountFor = (f, n) => Math.round((ZCOUNT[f] || 0) * (0.8 + 0.5 * Math.max(1, Math.min(5, n))));
+  function zSpot(f, i) {          // spawn points are reused when there are more zombies than points: spread them a little
+    const pts = ZSPAWN[f], p = pts[(i * 2 + 1) % pts.length], k = Math.floor(i / pts.length);
+    if (!k) return p;
+    for (let a = 0; a < 8; a++) { const ang = (i * 2.4 + a) % (Math.PI * 2), r = 40 + 30 * k; const x = p.x + Math.cos(ang) * r, y = p.y + Math.sin(ang) * r * 0.6; if (!blocked(x, y)) return { x, y }; }
+    return p;
+  }
+  const ZLIST = [];   // the base set (one player); ensureZombies adds more as people join
+  for (let f = 1; f <= NFLOORS; f++) for (let i = 0; i < zCountFor(f, 1); i++) ZLIST.push({ id: 'z' + f + '-' + i, at: zSpot(f, i) });
   const occupiedFloors = () => { const s = new Set([floorAt(me.y)]); others.forEach((o) => s.add(floorAt(o.y))); return s; };
-  const ZOMBIE = { hp: 70, walk: 34, chase: 82, sight: 430, reach: 50, dmg: 9, cd: 1.3, respawn: 15, down: 4.5 };
+  const ZOMBIE = { hp: 70, hpM: 95, hpF: 60, walk: 34, chase: 82, sight: 430, reach: 50, dmg: 9, cd: 1.3, respawn: 15, down: 4.5 };
   const zombies = new Map();
   let zHits = [], zombieOwner = null;
 
@@ -3703,10 +3716,17 @@
     return best.id === user.$id;
   }
   function spawnZombie(id, at) {
+    const hp = zombieKind(id) === 'zombie_m' ? ZOMBIE.hpM : ZOMBIE.hpF;    // the men take more hitting than the women
     zombies.set(id, { id, home: floorAt(at.y), x: at.x, y: at.y, tx: at.x, ty: at.y, face: 'r', dir: 'down', motion: 0, act: '', actUntil: 0,
-                      hp: ZOMBIE.hp, maxHp: ZOMBIE.hp, nextAtk: 0, wander: null, wanderUntil: 0, respawnAt: 0, phase: Math.random() * 3 });
+                      hp, maxHp: hp, nextAtk: 0, wander: null, wanderUntil: 0, respawnAt: 0, phase: Math.random() * 3 });
   }
-  function ensureZombies() { if (!zombies.size) ZLIST.forEach(({ id, at }) => spawnZombie(id, at)); }
+  let zPlayers = 0;
+  function ensureZombies() {
+    const n = 1 + others.size;
+    if (n <= zPlayers && zombies.size) return;
+    zPlayers = Math.max(zPlayers, n);       // more join → more zombies; they don't vanish when someone leaves
+    for (let f = 1; f <= NFLOORS; f++) for (let i = 0; i < zCountFor(f, zPlayers); i++) { const id = 'z' + f + '-' + i; if (!zombies.has(id)) spawnZombie(id, zSpot(f, i)); }
+  }
 
   function damageZombie(z, dmg, fromX, id, knock) {
     if (z.act === 'dead') return;
@@ -3723,7 +3743,7 @@
 
   function livingPlayers() {
     const list = [];
-    if (me.act !== 'dead' && !me.hidden) list.push({ id: user.$id, x: me.x, y: me.y, self: true, quiet: me.motion === 4 || !!me.crouch });
+    if (me.act !== 'dead' && !me.hidden && performance.now() / 1000 >= (me.graceUntil || 0)) list.push({ id: user.$id, x: me.x, y: me.y, self: true, quiet: me.motion === 4 || !!me.crouch });
     others.forEach((o, id) => { if (o.act !== 'dead' && !o.hidden) list.push({ id, x: o.x, y: o.y, quiet: o.motion === 4 || !!o.crouch }); });
     return list;
   }
@@ -3735,7 +3755,7 @@
     $('zbtn').textContent = 'Zombies: ' + (zombiesOn ? 'ON' : 'OFF');
     $('zbtn').classList.toggle('on', zombiesOn);
     $('zbtn').setAttribute('aria-pressed', String(zombiesOn));
-    if (!zombiesOn) { zombies.clear(); zHits = []; }
+    if (!zombiesOn) { zombies.clear(); zHits = []; zPlayers = 0; }
   }
   async function setZombies(on) {
     if (!roomRow || roomRow.hostId !== user.$id) return;
