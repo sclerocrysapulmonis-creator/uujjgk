@@ -132,7 +132,7 @@
   #gunbtn.cool, #healbtn.cool { opacity: 0.55; }
   body.touch.hasgun #gunbtn { display: block; }
   #pushbtn { position: fixed; right: 136px; bottom: 160px; width: 56px; height: 56px; border-radius: 50%; background: rgba(60,70,120,0.85); border: 2px solid #8C9BE0; color: #fff; font-family: inherit; font-weight: 600; display: none; }
-  body.touch.medic #pushbtn { display: block; }
+  body.touch.medic #pushbtn, body.touch.pusher #pushbtn { display: block; }
   #pushbtn.cool, #healbtn.cool { opacity: 0.45; }
   /* finisher: shows only while a downed zombie is in reach */
   #smashbtn { position: fixed; right: 24px; bottom: 112px; height: 46px; padding: 0 18px; border-radius: 23px; background: rgba(120,20,16,0.92); border: 2px solid #F3D9A0; color: #F3D9A0; font-family: inherit; font-weight: 700; letter-spacing: 2px; font-size: 15px; display: none; z-index: 4; animation: smashPulse 0.8s ease-in-out infinite; }
@@ -369,7 +369,7 @@
 </section>
 <div class="panel" id="online" aria-live="polite"></div>
 <div class="panel" id="bodyp" hidden role="dialog" aria-label="Body and clothes"></div>
-<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Space</kbd> attack · <kbd>Q</kbd> weapon · <kbd>E</kbd> search / sleep · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal (Jerome) · <kbd>R</kbd> fire Glock (Christopher) · <kbd>V</kbd> push (Jerome) · <kbd>B</kbd> finish a downed zombie (Mia, Adrian) · <kbd>M</kbd> emote · <kbd>I</kbd> body &amp; clothes</div>
+<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Left click</kbd> / <kbd>Space</kbd> punch (Sofia slaps) · <kbd>Q</kbd> weapon · <kbd>E</kbd> search / sleep · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal (Jerome) · <kbd>R</kbd> fire Glock (Christopher) · <kbd>Right click</kbd> / <kbd>V</kbd> push (Jerome, Sofia) · <kbd>B</kbd> finish a downed zombie (Mia, Adrian) · <kbd>M</kbd> emote · <kbd>I</kbd> body &amp; clothes</div>
 <div class="panel" id="net">Connecting…</div>
 <div id="reconnect" role="status" hidden>RECONNECTING… your survivor is safe</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
@@ -807,7 +807,8 @@
   // Each survivor's weapon. Melee damage = fist damage (from STRENGTH) + bonus; cost = stamina per swing.
   // Everyone starts bare-handed. Blades are items you carry (Oliver's knife is in his suitcase, Adrian brings his own).
   const FISTS = { name: 'Fists', verb: 'PUNCH', kind: 'melee', bonus: 0, range: 100, cd: 0.55, cost: 10 };
-  const WEAPONS = { christopher: { ...FISTS, cd: 0.50, cost: 9 } };
+  const WEAPONS = { christopher: { ...FISTS, cd: 0.50, cost: 9 },
+    sofia: { ...FISTS, name: 'Slap', verb: 'SLAP', range: 90, cd: 0.45, cost: 7 } };   // Sofia can't punch: she slaps (weak) and pushes
   let WEAPON = FISTS;
   // weapons that can be picked up; carrying one replaces the survivor's own
   const WEAPON_ITEMS = {
@@ -841,6 +842,7 @@
     const hp = c ? c.vals[0] : 6, str = c ? c.vals[1] : 5;
     if (charId === 'adrian') return { maxHp: 180, dmg: 23, armor: 0.8 };   // very tough: lots of HP and takes 20% less damage
     if (charId === 'christopher') return { maxHp: 170, dmg: 30, armor: 0.85 };   // old mercenary: 30 bare-handed, scarred but hard to hurt
+    if (charId === 'sofia') return { maxHp: hp * 12 + 4, dmg: 6, armor: 1 };   // a slap hurts little
     return { maxHp: hp * 12 + 4, dmg: Math.round(6 + str * 1.4), armor: 1 };
   }
   // badly hurt = a quarter of HP or less: walks slowly, can't run, trembles
@@ -1567,6 +1569,13 @@
     if (k === 'i') toggleBody();
   });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+  // computer: left click punches / slaps, right click pushes
+  $('c').addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || !me || callOpen()) return;
+    if (e.button === 0) attack();
+    else if (e.button === 2) { e.preventDefault(); if (me.canPush) push(); else floatText(me.x, me.y + 40, getLang() === 'th' ? 'ผลักไม่ได้' : "Can't push", '#A9A396'); }
+  });
+  $('c').addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('blur', () => keys.clear());
 
   const stick = { id: null, x: 0, y: 0 };
@@ -3348,10 +3357,10 @@
     b.classList.toggle('cool', !k || left > 0);
   }
   setInterval(updateHealBtn, 250);
-  // Jerome: shove whoever is in front of him (friend or zombie) away. Never hurts, works with friendly fire off.
+  // Jerome and Sofia: shove whoever is in front of him (friend or zombie) away. Never hurts, works with friendly fire off.
   const PUSH = { range: 115, force: 720, cost: 12, cd: 4 };
   function push() {
-    if (!me.canHeal || me.act === 'dead' || me.act === 'hit' || me.act === 'pushed') return;
+    if (!me.canPush || me.act === 'dead' || me.act === 'hit' || me.act === 'pushed') return;
     if (me.sleeping) { wake('Woke up'); return; }
     const now = performance.now() / 1000;
     if (now < (me.nextPush || 0)) { floatText(me.x, me.y + 40, 'Push in ' + Math.ceil(me.nextPush - now) + 's', '#A9A396'); return; }
@@ -3839,9 +3848,10 @@
     me = { x: spawnX, y: spawnY, dir: 'down', motion: 0, char: charId, charName: info ? info.name : charId, name: row.name || profile.name, phase: 0, speed: speedsFor(charId),
            hp: combat.maxHp, maxHp: combat.maxHp, dmg: combat.dmg, baseDmg, act: '', actId: 0, actUntil: 0, face: 'r', kb: 0, hit: null, hitUntil: 0, nextPunch: 0, spawn: { x: spawnX, y: spawnY },
            slot: row.slot, w: false, st: stam.maxSt, maxSt: stam.maxSt, stamina: stam, armor: combat.armor, energy: 100, sanity: 100, mind: 0, sleeping: false, kills: 0, stPause: 0, exhausted: false,
-           canHeal: charId === 'jerome', nextHeal: 0, heal: null, healUntil: 0, held: null, gifts: [], acks: [] };
+           canHeal: charId === 'jerome', canPush: charId === 'jerome' || charId === 'sofia', nextHeal: 0, heal: null, healUntil: 0, held: null, gifts: [], acks: [] };
     if (matchMedia('(max-width: 760px), (max-height: 500px)').matches) $('online').classList.add('collapsed');
     document.body.classList.toggle('medic', me.canHeal);
+    document.body.classList.toggle('pusher', me.canPush && !me.canHeal);
     $('punchbtn').textContent = WEAPON.verb;
     $('emotebtn').classList.toggle('on', !!EMOTES[charId]);
     if (charId !== 'oliver') { $('emotebtn').firstChild.textContent = getLang() === 'th' ? 'โพส' : 'POSE'; $('emotebtn').setAttribute('aria-label', 'Emote: pose for a photo'); }
