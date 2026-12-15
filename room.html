@@ -496,10 +496,16 @@
     if (top) { fill(bx, 1, bx, 6, '#'); fill(bx, 6, x1 - 1, 6, '#'); fill(bx + 1, 1, x1 - 1, 5, 'q'); door(x1 - 3, 6, 2, 1, 'q'); }
     else { fill(bx, 26, bx, 31, '#'); fill(bx, 26, x1 - 1, 26, '#'); fill(bx + 1, 27, x1 - 1, 31, 'q'); door(x1 - 3, 26, 2, 1, 'q'); }
     // the bed upright in the corner by the window wall, the wardrobe along the side wall under it, the bathroom opposite
-    add('bed', x0 + 1.6, Y(1.1, 3.0), 2.6, 3.0, 30, { art: 'bed-up' });
-    add('wardrobe', x0 + 1.05, Y(5.0, 3.1), 1.15, 3.1, 70, { box: 'wardrobe', cname: 'Wardrobe', cid: id + '-ward' });
-    add('tvdesk', x0 + 5.0, Y(1.1, 0.8), 2.6, 0.8, 40, { box: 'drawers', cname: 'TV desk', cid: id + '-tv' });
-    add('minibar', x0 + 7.4, Y(1.1, 0.9), 1.3, 0.9, 60, { box: 'minibar', cname: 'Minibar', cid: id + '-mini' });
+    if (top) add('bed', x0 + 1.6, 1.1, 2.6, 3.0, 30, { art: 'bed-up' });
+    else add('bed', x0 + 1.2, Y(4.0, 2.1), 4.12, 2.1, 30, { art: 'bed-side' });     // rooms below the corridor: the bed side-on, clear of the far wall (which hides what's right against it)
+    add('wardrobe', x0 + 1.05, top ? 5.0 : 21.0, 1.15, 3.1, 70, { box: 'wardrobe', cname: 'Wardrobe', cid: id + '-ward' });
+    if (top) {
+      add('tvdesk', x0 + 5.0, 1.1, 2.6, 0.8, 40, { box: 'drawers', cname: 'TV desk', cid: id + '-tv' });
+      add('minibar', x0 + 7.4, 1.1, 1.3, 0.9, 60, { box: 'minibar', cname: 'Minibar', cid: id + '-mini' });
+    } else {
+      add('tvdesk', x0 + 5.5, Y(3.6, 0.8), 2.0, 0.8, 40, { box: 'drawers', cname: 'TV desk', cid: id + '-tv' });
+      add('minibar', x0 + 7.6, Y(3.6, 0.9), 1.3, 0.9, 60, { box: 'minibar', cname: 'Minibar', cid: id + '-mini' });
+    }
     if (num % 3 || PACKED_ROOMS.includes(id)) add('luggage', x0 + 6.6, Y(10.5, 0.8), 1.4, 0.8, 44, { box: 'suitcase', cname: 'Suitcase', cid: id + '-case' });
     add('rtable', x1 - 3.6, Y(11, 1.4), 1.6, 1.4, 26);
     // bathroom
@@ -1223,8 +1229,8 @@
   }
   function drawSleeper(a, bed, im) {
     const bi = GUEST_ART['bed-up'], bh = bed.w * bi.naturalHeight / bi.naturalWidth, btop = bed.y + bed.h - bh;
-    const h = bh * 0.86, w = h * im.naturalWidth / im.naturalHeight, b = Math.sin(performance.now() / 1000 / 3.6 * Math.PI * 2) * 1.2;
-    ctx.drawImage(im, bed.x + bed.w / 2 - w / 2, btop + bh * 0.03 + b, w, h);
+    const h = bh * 0.68, w = h * im.naturalWidth / im.naturalHeight, b = Math.sin(performance.now() / 1000 / 3.6 * Math.PI * 2) * 1.2;
+    ctx.drawImage(im, bed.x + bed.w / 2 - w / 2, btop + bh * 0.05 + b, w, h);
   }
   function drawActor(a, t, isMe) {
     const rig = rigFor(a);
@@ -1487,8 +1493,12 @@
       items.push({ y: base - 0.1, draw: () => {
         if (behind) ctx.globalAlpha = 0.28;
         const top = base - WALL_H;
+        const dw = Math.min(d.w, DOOR.leaf), dx = d.x + (d.w - dw) / 2;
         ctx.fillStyle = '#2E2A26'; ctx.fillRect(d.x - 0.5, d.y - WALL_H - 0.5, d.w + 1, 14);          // lintel (top of the wall over the door)
-        ctx.fillStyle = '#1B1714'; ctx.fillRect(d.x, top + 12, d.w, WALL_H - 12);                     // the dark doorway behind
+        ctx.fillStyle = '#5A514A'; ctx.fillRect(d.x - 0.5, top + 12, dx - d.x + 1, WALL_H - 12); ctx.fillRect(dx + dw - 0.5, top + 12, d.x + d.w - dx - dw + 1, WALL_H - 12);   // wall either side
+        ctx.fillStyle = '#3B2A1E'; ctx.fillRect(dx - 5, top + 10, 5, WALL_H - 10); ctx.fillRect(dx + dw, top + 10, 5, WALL_H - 10); ctx.fillRect(dx - 5, top + 8, dw + 10, 6);   // frame
+        ctx.fillStyle = '#1B1714'; ctx.fillRect(dx, top + 14, dw, WALL_H - 14);                       // the dark doorway behind
+        d = { ...d, x: dx, w: dw };
         const lw = d.w * (1 - d.open * 0.86);
         if (lw > 1) {
           const g = ctx.createLinearGradient(d.x, 0, d.x + lw, 0);
@@ -1744,13 +1754,18 @@
   function blocked(x, y) {
     const l = x - HIT.w / 2, t = y - HIT.h, r = x + HIT.w / 2, b = y;
     for (let ty = Math.floor(t / T); ty <= Math.ceil(b / T) - 1; ty++) for (let tx = Math.floor(l / T); tx <= Math.ceil(r / T) - 1; tx++) if (isWall(tx, ty)) return true;
-    if ((DOORS_F[floorAt(y)] || []).some((d) => d.open < 0.8 && l < d.x + d.w && r > d.x && t < d.y + d.h && b > d.y)) return true;   // a door that isn't open yet
+    if ((DOORS_F[floorAt(y)] || []).some((d) => {
+      if (!(t < d.y + d.h && b > d.y)) return false;
+      const lx = d.x + (d.w - Math.min(d.w, DOOR.leaf)) / 2, rx = lx + Math.min(d.w, DOOR.leaf);
+      if (l < lx || r > rx) return l < d.x + d.w && r > d.x;           // the frame either side of the door
+      return d.open < 0.8;                                              // the door itself, until it's open
+    })) return true;
     return SOLIDS_F[floorAt(y)].some((s) => l < s.x + s.w && r > s.x && t < s.y + s.h && b > s.y);
   }
   // Doors open by themselves when someone walks up (a survivor quickly, a zombie pushing slowly) and swing shut
   // a moment after everyone has gone. Nobody gets through until it is open: running through a doorway costs time.
   const DOORS_F = {}; DOORS.forEach((d) => (DOORS_F[d.f] = DOORS_F[d.f] || []).push(d));
-  const DOOR = { near: 58, depth: 84, open: 2.6, zopen: 0.9, shut: 1.8, stay: 1.4 };
+  const DOOR = { near: 58, depth: 84, open: 2.6, zopen: 0.9, shut: 1.8, stay: 1.4, leaf: 78 };   // leaf = the width of the actual door (px); the rest of the gap is door frame
   function updateDoors(dt) {
     const by = {};
     const put = (a, z) => { if (!a || a.act === 'dead') return; const f = floorAt(a.y); (by[f] = by[f] || []).push([a.x, a.y, z]); };
