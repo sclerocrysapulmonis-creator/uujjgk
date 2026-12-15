@@ -1894,9 +1894,12 @@
     updateStaminaBar();
 
     // remote smoothing
-    const k = 1 - Math.exp(-dt * 12);
+    // Each update arrives a little late, so aim where they are probably now (last spot + their speed × time since), not where they were.
+    const k = 1 - Math.exp(-dt * 14), nowR = performance.now() / 1000;
     others.forEach((o) => {
-      o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k;
+      const ahead = o.lastT && o.motion ? Math.min(nowR - o.lastT, 0.3) : 0;
+      const gx = o.tx + (o.vx || 0) * ahead, gy = o.ty + (o.vy || 0) * ahead;
+      o.x += (gx - o.x) * k; o.y += (gy - o.y) * k;
       if (Math.hypot(o.tx - o.x, o.ty - o.y) > 400) { o.x = o.tx; o.y = o.ty; }
     });
     updateZombies(dt, now);
@@ -2296,7 +2299,7 @@
   }
 
   // ------------------------------------------------------------ networking (Appwrite presence)
-  let presenceApi = null, presenceId = '', lastSent = 0, lastPayload = '', net = 'off', sending = false;
+  let presenceApi = null, presenceId = '', lastSent = 0, lastPayload = '', net = 'off', sending = 0;
   let sub = null, reconnecting = false, lastEcho = 0, echoSeen = false, sendFails = 0;
   const SEND_EVERY = 0.12, HEARTBEAT = 2.5;
 
@@ -2314,14 +2317,14 @@
   async function send(force) {
     if (!presenceApi) return;
     const now = performance.now() / 1000;
-    if (!force && (now - lastSent < SEND_EVERY || sending)) return;     // don't even build the message until it's time; never pile sends up
+    if (!force && (now - lastSent < SEND_EVERY || sending >= 3)) return;     // don't even build the message until it's time; never pile sends up
     const p = payload(), s = JSON.stringify(p);
     if (!force && s === lastPayload && now - lastSent < HEARTBEAT) return;
     lastSent = now; lastPayload = s;
-    sending = true;
+    sending++;
     try { await presenceApi(p); sendFails = 0; if (!reconnecting) setNet('live'); }
     catch (e) { if (++sendFails >= 2) reconnect('send failed'); }
-    finally { sending = false; }
+    finally { sending--; }
   }
   function setNet(s) {
     if (s === net) return;
@@ -2345,6 +2348,10 @@
       others.set(pr.userId, o);
     }
     const prevAi = o.actId;
+    { const t = performance.now() / 1000, gap = t - (o.lastT || 0);       // how fast they're moving, for smoothing between updates
+      if (o.lastT && gap > 0.04 && gap < 1 && meta.m) { o.vx = (meta.x - o.tx) / gap; o.vy = (meta.y - o.ty) / gap; const sp = Math.hypot(o.vx, o.vy); if (sp > 600) { o.vx *= 600 / sp; o.vy *= 600 / sp; } }
+      else if (!meta.m) { o.vx = 0; o.vy = 0; }
+      o.lastT = t; }
     Object.assign(o, { userId: pr.userId, tx: meta.x, ty: meta.y, dir: meta.d || 'down', motion: meta.m || 0, char: meta.c || 'adrian', name: meta.n || 'Survivor', charName: charInfo ? charInfo.name : '', seen: Date.now(),
                        hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null, tired: !!meta.ex, sleeping: !!meta.sp, hidden: !!meta.hd, crouch: !!meta.cr, bag: !!meta.bp, mind: meta.sn || 0, bat: !!meta.wb, wear: meta.wr ? meta.wr.split('.') : null });
     const now = performance.now() / 1000;
@@ -2388,12 +2395,17 @@
     return ok;
   }
 
-  function renderOnline() {
+  let onlineTimer = 0;
+  function renderOnline() {          // rebuilding this list on every network message made the game sluggish: at most 4 times a second
+    if (onlineTimer) return;
+    onlineTimer = setTimeout(() => { onlineTimer = 0; renderOnlineNow(); }, 250);
+  }
+  function renderOnlineNow() {
     const dot = (a) => el('span', { class: 'dot', style: 'background:' + (a.act === 'dead' ? '#F04A50' : '#7BC47F') });
     const hpTxt = (a) => a.maxHp ? ' · ' + (a.act === 'dead' ? 'dead' : Math.max(0, a.hp) + ' HP') : '';
     const rows = [el('div', { class: 'row' }, dot(me), el('span', { class: 'me' }, me.name + ' · ' + me.charName + ' (you)' + hpTxt(me)))];
     others.forEach((o) => rows.push(el('div', { class: 'row' }, dot(o), el('span', null, o.name + (o.charName ? ' · ' + o.charName : '') + hpTxt(o)))));
-    const head = el('button', { class: 'ohead', 'aria-expanded': String(!$('online').classList.contains('collapsed')), onclick: () => { $('online').classList.toggle('collapsed'); renderOnline(); } }, 'ONLINE ' + (others.size + 1) + '/5');
+    const head = el('button', { class: 'ohead', 'aria-expanded': String(!$('online').classList.contains('collapsed')), onclick: () => { $('online').classList.toggle('collapsed'); renderOnlineNow(); } }, 'ONLINE ' + (others.size + 1) + '/5');
     $('online').replaceChildren(head, ...rows);
   }
 
