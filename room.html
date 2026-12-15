@@ -201,7 +201,7 @@
   #clock { border-color: #C9C2B2; color: #EDE6D6; font: inherit; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; cursor: pointer; }
   #clock.call { border-color: #7BC47F; color: #B9E7BB; }
   /* ---------- phone */
-  #phone { position: fixed; right: 18px; bottom: 96px; z-index: 30; width: 270px; height: min(520px, calc(100vh - 140px)); background: #0B0B0C; border: 2px solid #3A3936; border-radius: 26px; padding: 10px 9px 12px; display: flex; flex-direction: column; box-shadow: 0 14px 40px rgba(0,0,0,0.6); }
+  #phone { position: fixed; right: 18px; bottom: 96px; z-index: 30; width: 270px; height: min(520px, calc(100vh - 140px)); background: #0B0B0C; border: 7px solid #3A3936; border-radius: 30px; padding: 10px 9px 12px; display: flex; flex-direction: column; box-shadow: 0 14px 40px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,.14), 0 0 0 1px rgba(255,255,255,.12); }
   #phone[hidden] { display: none; }
   body.touch #phone, body.narrow #phone { right: 50%; transform: translateX(50%); bottom: auto; top: 50%; translate: 0 -50%; width: min(300px, 88vw); height: min(560px, 78vh); }
   .ph-bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 10px 6px; font-size: 11px; font-weight: 700; color: #E6E1D6; font-variant-numeric: tabular-nums; }
@@ -209,7 +209,7 @@
   #ph-screen { flex: 1; min-height: 0; border-radius: 16px; background: linear-gradient(160deg, #26242A, #141316); overflow: hidden; display: flex; flex-direction: column; position: relative; }
   .ph-home { align-self: center; margin-top: 8px; width: 90px; height: 5px; border-radius: 3px; background: #5A5852; border: 0; cursor: pointer; }
   .ph-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 8px; padding: 26px 14px; }
-  .ph-app { background: none; border: 0; color: #E6E1D6; font: inherit; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; position: relative; }
+  .ph-app { background: none; border: 0; color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,.8); font: inherit; font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; position: relative; }
   .ph-app i { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; }
   .ph-app svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .ph-app.on i { box-shadow: 0 0 0 2px #F3D9A0, 0 0 18px rgba(243,217,160,0.6); }
@@ -2017,6 +2017,9 @@
     torch: ['#7A5E2F', '<path d="M8 3h8l-1 6H9z"/><path d="M9 9h6v12H9z"/><path d="M12 13v2"/>']
   };
   const svgOf = (paths) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.innerHTML = paths; return v; };
+  // each survivor's own phone: case colour and wallpaper. A phone remembers whose it was (c), so a handed-over phone keeps its look.
+  const PHONE_LOOK = { adrian: { c: '#1d1d1f', wp: 'adrian' }, jerome: { c: '#29325c', wp: 'jerome' }, sofia: { c: '#5f4c80', wp: 'sofia' }, oliver: { c: '#7e9a74', wp: 'oliver' } };
+  const phoneLook = (s) => PHONE_LOOK[(s && s.c) || (me && me.char)] || null;
   function openPhone() {
     if (!me || !me.inv || !me.inv.items.some((s) => s && s.id === 'phone')) { floatText(me.x, me.y, 'No phone', '#A9A396'); return; }
     phone.open = true; $('phone').hidden = false; if (phone.app === 'chat') phone.unread = 0; renderPhone(true);
@@ -2176,6 +2179,10 @@
     const per = { home: [phone.unread, phone.torch, !!phone.call], call: [phone.call ? phone.call.st + phone.call.id : '', sig], chat: [phone.chat.length] }[phone.app] || [];
     const key = !ph ? 'dead' : phone.incoming ? 'in' + phone.incoming.id : phone.app + '|' + per.join('|');
     const sc = $('ph-screen');
+    { const lk = phoneLook(ph);
+      $('phone').style.borderColor = lk ? lk.c : '';
+      const wp = lk && ph ? 'url(assets/phone/' + lk.wp + '.jpg) center / cover' : '';
+      sc.style.background = !wp ? '' : phone.app === 'home' && !phone.incoming ? wp : 'linear-gradient(rgba(14,13,16,.86), rgba(14,13,16,.86)), ' + wp; }
     if (full || key !== phone.key) {
       const oldInp = sc.querySelector('.ph-send input'), keep = oldInp ? { v: oldInp.value, f: document.activeElement === oldInp } : null;
       phone.key = key; phone.map = null;
@@ -2763,6 +2770,7 @@
       if (s) {
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.innerHTML = ICONS[ITEMS[s.id].icon] || '';
+        if (s.id === 'phone') { const lk = phoneLook(s), r = svg.querySelector('rect'); if (lk && r) r.setAttribute('fill', lk.c); }
         btn.append(svg);
         if (s.n > 1) btn.append(el('span', { class: 'count' }, String(s.n)));
         if (s.id === 'phone') btn.append(el('span', { class: 'count' }, (s.b ?? 0) > 0 ? Math.ceil(s.b) + '%' : '0%'));
@@ -4181,7 +4189,7 @@
     if (fresh) me.inv = { slots: BASE_SLOTS, items: [] };
     me.inv.items = me.inv.items.filter((s) => s && ITEMS[s.id]);
     // everyone starts with their phone, part charged (Sofia's is full), and nothing else but what they brought
-    if (!me.inv.phoneGiven) { me.inv.phoneGiven = 1; if (me.inv.items.length < me.inv.slots) me.inv.items.push({ id: 'phone', n: 1, b: charId === 'sofia' ? 100 : 30 + Math.round(Math.random() * 40) }); }
+    if (!me.inv.phoneGiven) { me.inv.phoneGiven = 1; if (me.inv.items.length < me.inv.slots) me.inv.items.push({ id: 'phone', n: 1, b: charId === 'sofia' ? 100 : 30 + Math.round(Math.random() * 40), c: charId }); }
     if (!me.inv.wear || typeof me.inv.wear !== 'object') me.inv.wear = {};
     if (!me.inv.wearGiven) { me.inv.wearGiven = 1; (START_WEAR[charId] || []).forEach((id) => { me.inv.wear[ITEMS[id].garment] = id; }); }
     Object.keys(me.inv.wear).forEach((k) => { if (!ITEMS[me.inv.wear[k]]) delete me.inv.wear[k]; });
