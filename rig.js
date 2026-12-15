@@ -386,6 +386,19 @@ window.Rig = (() => {
             return { layers: [{ p, y: -lift + jolt }], shadow: 1 };
           }
         },
+        // eating and drinking seen from the side: whole upper-body drawings over the standing legs
+        'side-snack': {
+          view: 'side', label: 'EAT SNACK', parts: ['side-snack-prep', 'side-snack-eat', 'side-snack-ate', 'side-snack-all', 'side-leg'], oneShot: 2.4,
+          pose: (e) => ({ layers: [legL(0.03, { f: 'dim', x: 8 }), legL(-0.02), ...oneShot([['side-snack-prep', 0], ['side-snack-eat', 0.45], ['side-snack-ate', 0.95], ['side-snack-eat', 1.35], ['side-snack-all', 1.7], ['side-snack-ate', 2.25]], e, 0.06).map((L) => ({ ...L, y: -breath(e) * 3 }))], shadow: 1 })
+        },
+        'side-chips': {
+          view: 'side', label: 'EAT CHIPS', parts: ['side-chips-hold', 'side-chips-open', 'side-chips-open2', 'side-chips-eat', 'side-chips-chew', 'side-leg'], oneShot: 2.8,
+          pose: (e) => ({ layers: [legL(0.03, { f: 'dim', x: 8 }), legL(-0.02), ...oneShot([['side-chips-hold', 0], ['side-chips-open', 0.35], ['side-chips-open2', 0.7], ['side-chips-eat', 1.05], ['side-chips-chew', 1.45], ['side-chips-eat', 1.85], ['side-chips-chew', 2.2], ['side-chips-open2', 2.6]], e, 0.05).map((L) => ({ ...L, y: -breath(e) * 3 }))], shadow: 1 })
+        },
+        'side-water': {
+          view: 'side', label: 'DRINK', parts: ['side-water-hold', 'side-water-drink', 'side-water-done', 'side-leg'], oneShot: 2.2,
+          pose: (e) => ({ layers: [legL(0.03, { f: 'dim', x: 8 }), legL(-0.02), ...oneShot([['side-water-hold', 0], ['side-water-drink', 0.4], ['side-water-done', 1.65]], e, 0.07).map((L) => ({ ...L, y: -breath(e) * 3 }))], shadow: 1 })
+        },
         'side-punch': {
           view: 'side', label: 'PUNCH', parts: ['side-guard-2', 'side-punch-1', 'side-punch-2'], oneShot: 0.45,
           pose: (e) => ({ layers: oneShot([['side-guard-2', 0], ['side-punch-1', 0.03, -10], ['side-punch-2', 0.13, -6], ['side-guard-2', 0.34]], e, 0.04), shadow: 1 })

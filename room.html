@@ -1112,6 +1112,7 @@
       else if (a.act === 'push') key = has('side-push') ? 'side-push' : 'side-idle';
       else if (a.act === 'pushed') key = has('side-pushed') ? 'side-pushed' : 'side-idle';
       else if (a.act === 'hit') key = has('side-hurt') ? 'side-hurt' : 'side-idle';
+      else if ((a.act === 'eat' || a.act === 'drink') && !a.motion && has('side-' + (a.eatKind || (a.act === 'drink' ? 'water' : 'snack')))) { key = 'side-' + (a.eatKind || (a.act === 'drink' ? 'water' : 'snack')); clock = since; }
       else if (crouch && has('side-crouch')) { key = a.motion ? 'side-crouch-walk' : t - (a._movedAt ?? -9) < 0.35 ? 'side-crouch-stop' : 'side-crouch'; C = 0.9 * 150 / sp.walk; }
       else if (crit && has('side-hurt-walk')) key = a.motion ? 'side-hurt-walk' : 'side-hurt-idle';
       else if (armed && a.motion && has('side-bat-walk')) { key = 'side-bat-walk'; C = (a.motion === 2 || a.motion === 3 ? 0.5 : 0.95) * 150 / sp.walk * (a.motion === 4 ? 1.9 : 1) * (a.motion === 3 ? 0.75 : 1); }   // bat on the shoulder
@@ -2193,7 +2194,7 @@
              sl: me.slot, w: me.w ? 1 : 0, ex: me.exhausted ? 1 : 0, hi: me.held ? me.held.id : null,
              gv: me.gifts.length ? me.gifts.map(({ t, id, item, ex }) => ({ t, id, item, ex })) : null, ga: me.acks.length ? me.acks.map(({ id, ok }) => ({ id, ok })) : null,
              hl: me.heal && now < me.healUntil ? me.heal : null, hu: me.helpUp && now < me.helpUntil ? me.helpUp : null,
-             pu: me.push && now < me.pushUntil ? me.push : null, ps: me.spray && now < me.sprayUntil ? me.spray : null, sp: me.sleeping ? 1 : 0, hd: me.hidden ? 1 : 0, cr: me.crouch ? 1 : 0, bp: me.inv && me.inv.slots >= BAG_SLOTS ? 1 : 0, sy: me.say ? { id: me.say.id, k: me.say.k, v: me.say.v, x: me.say.x } : null, sn: me.mind || 0, wb: WEAPON === WEAPON_ITEMS.bat ? 1 : 0, wr: me.inv && me.inv.wear ? Object.values(me.inv.wear).join('.') : null,
+             pu: me.push && now < me.pushUntil ? me.push : null, ps: me.spray && now < me.sprayUntil ? me.spray : null, sp: me.sleeping ? 1 : 0, hd: me.hidden ? 1 : 0, cr: me.crouch ? 1 : 0, bp: me.inv && me.inv.slots >= BAG_SLOTS ? 1 : 0, sy: me.say ? { id: me.say.id, k: me.say.k, v: me.say.v, x: me.say.x } : null, sn: me.mind || 0, wb: WEAPON === WEAPON_ITEMS.bat ? 1 : 0, ek: me.act === 'eat' || me.act === 'drink' ? me.eatKind || null : null, wr: me.inv && me.inv.wear ? Object.values(me.inv.wear).join('.') : null,
              ...phonePayload(),
              z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx, s }) => ({ t, id, d, fx, s })) : null };
   }
@@ -2234,7 +2235,8 @@
     const now = performance.now() / 1000;
     if (meta.a === 'dead') { if (o.act !== 'dead') playDeath(volAt(o.x, o.y)); o.act = 'dead'; }
     else if (meta.ai && meta.ai !== prevAi && ['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'smash', 'eat', 'drink', 'emote', 'shoot', 'flykick'].includes(meta.a)) {
-      o.act = meta.a; o.actUntil = now + ({ punch: 0.3, hit: 0.35, push: 0.45, pushed: 0.55, eat: 1.9, drink: 1.9, smash: 3.0, knocked: 0.7, emote: 8, shoot: GUN.len, flykick: FLYKICK.len, down: 1e6 })[meta.a];
+      o.eatKind = meta.ek || null;
+      o.act = meta.a; o.actUntil = now + ({ punch: 0.3, hit: 0.35, push: 0.45, pushed: 0.55, eat: EAT_LEN[meta.ek] || 1.9, drink: EAT_LEN[meta.ek] || 1.9, smash: 3.0, knocked: 0.7, emote: 8, shoot: GUN.len, flykick: FLYKICK.len, down: 1e6 })[meta.a];
       const iJustHitThem = landedOn.get(pr.userId) && now - landedOn.get(pr.userId) < 1;
       if ((meta.a === 'hit' || meta.a === 'knocked' || meta.a === 'down') && prevAi !== undefined && !iJustHitThem) playPunch(volAt(o.x, o.y));
     } else if (!meta.a && o.act === 'dead') o.act = '';
@@ -2429,6 +2431,9 @@
     k_jacket:     { name: "Kate's cropped jacket", garment: 'outer', art: 'kj', icon: 'jacket', stack: 1 }
   };
   // items that carry their own count (uses or rounds) in the slot
+  // which eating move: a bag of chips, a bar / snack, or a drink
+  const eatKindOf = (id) => id === 'chips' ? 'chips' : ITEMS[id] && ITEMS[id].water && !ITEMS[id].food ? 'water' : 'snack';
+  const EAT_LEN = { snack: 2.4, chips: 2.8, water: 2.2 };
   const usesOf = (s) => { const it = ITEMS[s.id]; return it.gun ? (s.a ?? it.ammo) : it.uses ? (s.u ?? it.uses) : null; };
   const ICONS = {
     bottle: '<path d="M10 2h4v3l2 3v13a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V8l2-3z"/><path d="M8 12h8"/>',
@@ -2595,7 +2600,10 @@
       if (it.hp) { const amt = it.hp * (me.canHeal ? 2 : 1); me.hp = Math.min(me.maxHp, me.hp + amt); floatText(me.x, me.y, '+' + amt, '#7BC47F'); if (it.med) bandageWorst(); }
       else floatText(me.x, me.y, it.water && !it.food ? 'Drank ' + it.name : 'Ate ' + it.name, '#F3D9A0');
       // survivors drawn with eating / drinking moves show them
-      if (!it.hp && me.rig && me.rig.anims.eat && !me.act) startAct(it.water && !it.food ? 'drink' : 'eat', 1.9);
+      if (!it.hp && me.rig && (me.rig.anims.eat || me.rig.anims['side-snack']) && !me.act) {
+        me.eatKind = eatKindOf(s.id);
+        startAct(it.water && !it.food ? 'drink' : 'eat', EAT_LEN[me.eatKind]);
+      }
       invRemoveAt(i);
       play('punch3', 0); // keeps audio unlocked on iOS; silent
     }
