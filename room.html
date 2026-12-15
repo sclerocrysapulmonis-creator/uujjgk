@@ -341,6 +341,16 @@
 #cutscene video{width:100%;height:100%;object-fit:contain;background:#000}
 #cutscene .skip{position:absolute;right:18px;bottom:18px;padding:10px 18px;font:700 16px system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);border-radius:10px;cursor:pointer}
 #cutscene .tap{position:absolute;padding:18px 34px;font:800 24px system-ui,sans-serif;color:#111;background:#fff;border:0;border-radius:14px;cursor:pointer}
+  #alertbar { position: fixed; top: 160px; left: 50%; transform: translateX(-50%); z-index: 60; padding: 10px 20px; background: rgba(20,18,16,.92); color: #F3D9A0; border: 1px solid #6A5A3A; border-radius: 10px; font-weight: 700; font-size: 15px; pointer-events: none; text-align: center; max-width: 90vw; }
+  #alertbar.go { animation: alertin .35s ease-out; }
+  @keyframes alertin { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  #ventp { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 55; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 220px; }
+  #ventp[hidden] { display: none; }
+  #ventp .vt { font-weight: 700; color: #E6E1D6; margin-bottom: 4px; }
+  #ventp .vb { padding: 9px 12px; background: #2A2826; color: #E6E1D6; border: 1px solid #4A4642; border-radius: 8px; font: inherit; cursor: pointer; text-align: left; }
+  #ventp .vb.x { text-align: center; color: #A9A396; }
+  .slot .dur { position: absolute; left: 5px; right: 5px; bottom: 3px; height: 3px; background: rgba(0,0,0,.5); }
+  .slot .dur i { display: block; height: 100%; }
 </style>
 </head>
 <body>
@@ -376,6 +386,8 @@
 <div class="panel" id="bodyp" hidden role="dialog" aria-label="Body and clothes"></div>
 <div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Left click</kbd> / <kbd>Space</kbd> punch (Sofia slaps) · <kbd>Q</kbd> weapon · <kbd>E</kbd> search / sleep · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal (Jerome) · <kbd>R</kbd> fire Glock (Christopher) · <kbd>Right click</kbd> / <kbd>V</kbd> push (Jerome, Sofia) · <kbd>B</kbd> finish a downed zombie (Mia, Adrian) / flying kick (Kate) · <kbd>M</kbd> emote · <kbd>I</kbd> body &amp; clothes</div>
 <div class="panel" id="net">Connecting…</div>
+<div id="alertbar" role="status" hidden></div>
+<div class="panel" id="ventp" hidden role="dialog" aria-label="Vent"></div>
 <div id="reconnect" role="status" hidden>RECONNECTING… your survivor is safe</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
 <div id="gait" role="group" aria-label="Movement speed">
@@ -517,6 +529,7 @@
     add('tub', x1 - 3.9, Y(1.1, 1.4), 3.8, 1.4, 26);
     add('toilet', x1 - 0.95, Y(3.0, 0.8), 0.8, 0.8, 34);
     add('sink', x1 - 3.95, Y(3.0, 0.7), 1.0, 0.7, 46, { box: 'cabinet', cname: 'Bathroom cabinet', cid: id + '-cab' });
+    add('vent', x1 - 2.3, Y(4.3, 0.6), 0.9, 0.6, 0, { noSolid: true, room: id });   // air vent: crawl to another room (E)
     return { x0, x1, top };
   }
   function guestFloor() {
@@ -1493,6 +1506,7 @@
     const v = viewTiles();
     const runs = seeThroughRuns(v);
     (DOORS_F[curFloor] || []).forEach((d) => {
+      const di = DOOR_IDX.get(d);
       const tx = Math.floor(d.x / T), ty = Math.floor(d.y / T);
       if (ty < v.y0 || ty > Math.min(v.yMax, v.y1 + 4) || tx + d.w / T < v.x0 || tx > v.x1) return;
       const base = d.y + T;
@@ -1516,6 +1530,12 @@
             ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.strokeRect(d.x + 12, top + 28, lw - 24, WALL_H * 0.32); ctx.strokeRect(d.x + 12, top + 40 + WALL_H * 0.32, lw - 24, WALL_H * 0.32);
             ctx.fillStyle = '#C8A96A'; ctx.beginPath(); ctx.arc(d.x + lw - 16, top + WALL_H * 0.58, 4, 0, 7); ctx.fill();   // handle
           }
+        }
+        const nb = Math.ceil((WS.b[di] || 0) / BOARD.hits);
+        for (let i = 0; i < nb; i++) {        // planks nailed across the doorway
+          const py = top + 40 + i * 42; ctx.save(); ctx.translate(d.x + d.w / 2, py); ctx.rotate(i % 2 ? 0.22 : -0.22);
+          ctx.fillStyle = '#9C7448'; ctx.fillRect(-d.w / 2 - 10, -8, d.w + 20, 16); ctx.fillStyle = '#7A5634'; ctx.fillRect(-d.w / 2 - 10, 5, d.w + 20, 3);
+          ctx.fillStyle = '#3A3A3A'; ctx.fillRect(-d.w / 2 - 4, -2, 4, 4); ctx.fillRect(d.w / 2, -2, 4, 4); ctx.restore();
         }
         ctx.globalAlpha = 1;
       } });
@@ -1618,7 +1638,14 @@
         ctx.fillStyle = '#141414'; ctx.fillRect(p.x + p.w * 0.18, top - 46, p.w * 0.64, 44);   // the TV: dark, no power
         ctx.fillStyle = '#2A2A2A'; ctx.fillRect(p.x + p.w * 0.46, top - 4, p.w * 0.08, 6);
         break;
-      case 'tub': box('#E9ECEE', '#FFFFFF'); ctx.fillStyle = '#CFE0E8'; ctx.fillRect(p.x + 8, top + 8, p.w - 16, p.h + p.tall - 16); break;
+      case 'tub': { box('#E9ECEE', '#FFFFFF'); ctx.fillStyle = '#E3E8EA'; ctx.fillRect(p.x + 8, top + 8, p.w - 16, p.h + p.tall - 16);
+        const wv = (WS.t[TUBS.indexOf(p)] || 0) / TUB.full;      // stored bath water
+        if (wv > 0) { const hh = (p.h + p.tall - 16) * (0.35 + 0.65 * wv); ctx.fillStyle = '#8FC3E0'; ctx.fillRect(p.x + 8, top + 8 + (p.h + p.tall - 16) - hh, p.w - 16, hh); }
+        break; }
+      case 'vent': {   // a grille low on the bathroom wall, big enough to crawl into
+        ctx.fillStyle = '#7E8790'; ctx.fillRect(p.x, p.y, p.w, p.h); ctx.fillStyle = '#2B3036';
+        for (let i = 0; i < 5; i++) ctx.fillRect(p.x + 4, p.y + 4 + i * (p.h - 6) / 5, p.w - 8, (p.h - 6) / 5 - 2.5);
+        ctx.strokeStyle = '#5B636B'; ctx.lineWidth = 2; ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2); break; }
       case 'toilet': box('#EEF0F1', '#FFFFFF'); ctx.fillStyle = '#D5DADD'; ctx.beginPath(); ctx.ellipse(p.x + p.w / 2, top + 30, p.w * 0.32, 12, 0, 0, 7); ctx.fill(); break;
       case 'sink': box('#B7AFA4', '#E9ECEE'); ctx.fillStyle = '#CFE0E8'; ctx.fillRect(p.x + 10, top + 4, p.w - 20, 10); break;
       case 'pool':
@@ -1782,6 +1809,7 @@
     Object.entries(DOORS_F).forEach(([f, list]) => {
       const who = by[f] || [];
       list.forEach((d) => {
+        if ((WS.b[DOOR_IDX.get(d)] || 0) > 0) { d.open = 0; return; }       // boarded up: stays shut for everyone
         const cx = d.x + d.w / 2, cy = d.y + d.h;
         let survivor = false, zombie = false;
         for (const [x, y, z] of who) if (Math.abs(x - cx) < d.w / 2 + DOOR.near && Math.abs(y - cy) < DOOR.depth) { if (z) zombie = true; else survivor = true; }
@@ -1789,6 +1817,7 @@
         if (survivor || zombie) { d.idle = 0; d.open = Math.min(1, d.open + dt * (survivor ? DOOR.open : DOOR.zopen)); }
         else if ((d.idle += dt) > DOOR.stay) d.open = Math.max(0, d.open - dt * DOOR.shut);
         if (was === 0 && d.open > 0 && +f === curFloor && Math.hypot(cx - me.x, cy - me.y) < 600) play('thud', 0.15);
+        if (was === 0 && d.open > 0 && survivor && amHost()) makeNoise(cx, cy, NOISE.door, 4);      // a door banging open can be heard down the hall
       });
     });
   }
@@ -1829,8 +1858,9 @@
   function update(dt) {
     const now = performance.now() / 1000;
     curFloor = floorAt(me.y);
-    if (['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote', 'shoot', 'flykick'].includes(me.act) && now > me.actUntil) { me.act = ''; send(true); }
-    updateSmash(now); updateSmashBtn(); updateFlyKick(now); updateChips(now); updateDoors(dt);
+    if (['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote', 'shoot', 'flykick', 'work'].includes(me.act) && now > me.actUntil) { me.act = ''; send(true); }
+    updateSmash(now); updateSmashBtn(); updateFlyKick(now); updateChips(now); updateDoors(dt); updateUtilities(); updateCrawl(now);
+    me.swarm = me.act === 'dead' ? 0 : swarmCount();
     if ((punchHeld || keys.has(' ') || keys.has('f')) && !me.act && now >= me.nextPunch && !me.sleeping && !(openBox)) attack();
     if ((me.act === 'emote' || ((me.act === 'eat' || me.act === 'drink') && !(me.rig && me.rig.anims['side-snack-walk']))) && me.motion) { me.act = ''; send(true); }   // walking off ends the snack / emote (Adrian can eat on the move)
     if (!!$('emotebtn').classList.contains('active') !== (me.act === 'emote')) $('emotebtn').classList.toggle('active', me.act === 'emote');
@@ -1865,7 +1895,8 @@
       const nx = ix / Math.max(1, len), ny = iy / Math.max(1, len);
       const walk = me.speed.walk * (crit ? 0.55 : me.exhausted ? 0.8 : 1) * (me.mind === 2 ? 0.85 : 1) * (me.energy <= 0 ? 0.85 : 1);
       const speed = canCrawl ? walk * 0.16 : gait === GAIT.SPRINT ? me.speed.sprint : gait === GAIT.RUN ? me.speed.run : gait === GAIT.SLOW ? Math.min(walk, me.speed.slow) : walk;
-      const sx = me.x + nx * speed * dt, sy = me.y + ny * speed * dt;
+      const held = me.swarm >= 3 ? 0.3 : me.swarm === 2 ? 0.75 : 1;     // three or more on you: you can hardly move
+      const sx = me.x + nx * speed * held * dt, sy = me.y + ny * speed * held * dt;
       if (!blocked(sx, me.y)) me.x = sx;
       if (!blocked(me.x, sy)) me.y = sy;
       me.dir = Math.abs(nx) > Math.abs(ny) * 0.9 ? (nx < 0 ? 'left' : 'right') : (ny < 0 ? 'up' : 'down');
@@ -2271,7 +2302,7 @@
   // soft edges look the same, and phones have 16× fewer pixels to fill every frame.
   const MASK_SCALE = 0.25;
   function drawVision() {
-    const hr = gameHour(), n = nightness(hr), glow = glowAt(hr);
+    const hr = gameHour(), n = lightNight(hr), glow = glowAt(hr);
     const amb = 0.36 * n, warm = Math.min(1, glow) * 0.5;                       // light everywhere: none at midday, blue-black at night
     const out = 0.45 + 0.27 * n;                                                 // out of sight: dim by day, near-black at night
     const dead = !me || me.act === 'dead';
@@ -2318,7 +2349,7 @@
              gv: me.gifts.length ? me.gifts.map(({ t, id, item, ex }) => ({ t, id, item, ex })) : null, ga: me.acks.length ? me.acks.map(({ id, ok }) => ({ id, ok })) : null,
              hl: me.heal && now < me.healUntil ? me.heal : null, hu: me.helpUp && now < me.helpUntil ? me.helpUp : null,
              pu: me.push && now < me.pushUntil ? me.push : null, ps: me.spray && now < me.sprayUntil ? me.spray : null, sp: me.sleeping ? 1 : 0, hd: me.hidden ? 1 : 0, cr: me.crouch ? 1 : 0, bp: me.inv && me.inv.slots >= BAG_SLOTS ? 1 : 0, sy: me.say ? { id: me.say.id, k: me.say.k, v: me.say.v, x: me.say.x } : null, sn: me.mind || 0, wb: WEAPON === WEAPON_ITEMS.bat ? 1 : 0, ek: me.act === 'eat' || me.act === 'drink' ? me.eatKind || null : null, eo: me.act === 'eat' && me.eatOff ? +me.eatOff.toFixed(2) : 0, wr: me.inv && me.inv.wear ? Object.values(me.inv.wear).join('.') : null,
-             ...phonePayload(),
+             ...phonePayload(), ...wsPayload(), bg: me.bang && now < me.bang.until ? me.bang : null,
              z: amHost() ? packZombies() : null, zh: amHost() && zHits.length ? zHits.map(({ t, id, d, fx, s }) => ({ t, id, d, fx, s })) : null };
   }
   async function send(force) {
@@ -2391,6 +2422,8 @@
     (meta.ga || []).forEach((a) => onGiftAnswer(a));
     // Zombie state and zombie bites come from whoever runs the zombies
     if (meta.z && !amHost() && senderIsHost(pr.userId)) unpackZombies(meta.z);
+    onWS(meta, senderIsHost(pr.userId));
+    if (meta.bg && amHost() && !seenHits.has(meta.bg.id)) { seenHits.add(meta.bg.id); makeNoise(meta.bg.x, meta.bg.y, meta.bg.r); }
     (meta.zh || []).forEach((zh) => { if (zh.t === user.$id && !seenHits.has(zh.id)) { seenHits.add(zh.id); takeHit(zh.d, zh.fx, !!zh.s); } });
     renderOnline();
   }
@@ -2538,6 +2571,7 @@
     kitchen_knife:{ name: 'Kitchen knife', weapon: 'kitchen_knife', icon: 'knife', stack: 1 },
     combat_knife: { name: 'Combat knife', weapon: 'combat_knife', icon: 'knife', stack: 1 },
     rope:         { name: 'Rope', keep: true, icon: 'rope', stack: 1 },
+    plank:        { name: 'Wooden plank', plank: true, icon: 'plank', stack: 4 },
     cloth:        { name: 'Cloth', hp: 8, med: true, icon: 'cloth' },
     clothes:      { name: 'Clean clothes', mind: 15, wear: true, icon: 'shirt', stack: 1 },
     pepper_spray: { name: 'Pepper spray', spray: true, uses: 3, icon: 'spray', stack: 1 },
@@ -2589,6 +2623,7 @@
     medkit: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M9 6V4h6v2M12 10v6M9 13h6"/>',
     backpack: '<path d="M7 8a5 5 0 0 1 10 0v12H7z"/><path d="M9 4h6M9 14h6"/>',
     phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+    plank: '<rect x="2" y="9" width="20" height="6" rx="1" transform="rotate(-20 12 12)"/><path d="M6 12h.01M18 12h.01"/>',
     bat: '<path d="M18.5 3.5a2.1 2.1 0 0 1 3 3L10 18l-3-3z"/><path d="M7 15l-3.5 3.5a1.4 1.4 0 0 0 2 2L9 17"/>',
     knife: '<path d="M4 20l9-9"/><path d="M13 11l7-8-1 7-5 2z"/><path d="M6 15l3 3"/>',
     rope: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3.5"/><path d="M18 16l3 5"/>',
@@ -2606,10 +2641,10 @@
     drawers:  [1, 3, ['chocolate', 2], ['chips', 2], ['bandage', 1], ['bread', 1]],
     bar:      [2, 4, ['soda', 4], ['juice', 3], ['water_bottle', 2], ['chips', 2]],
     vending:  [2, 5, ['soda', 3], ['chips', 3], ['chocolate', 2], ['energy_bar', 2], ['water_bottle', 2]],
-    shelf:    [1, 4, ['canned_beans', 4], ['water_bottle', 3], ['energy_bar', 2], ['bread', 1]],
-    crate:    [1, 3, ['canned_beans', 3], ['water_bottle', 3], ['bandage', 1]],
+    shelf:    [1, 4, ['canned_beans', 4], ['water_bottle', 3], ['energy_bar', 2], ['bread', 1], ['plank', 2]],
+    crate:    [1, 3, ['canned_beans', 3], ['water_bottle', 3], ['bandage', 1], ['plank', 3]],
     minibar:  [2, 4, ['water_bottle', 3], ['soda', 3], ['chocolate', 2], ['chips', 2]],
-    wardrobe: [1, 2, ['backpack', 3], ['bandage', 1]],
+    wardrobe: [1, 2, ['backpack', 3], ['bandage', 1], ['plank', 1]],     // a loose shelf board
     suitcase: [1, 3, ['chocolate', 2], ['water_bottle', 2], ['backpack', 1], ['apple', 1]],
     locker:   [0, 2, ['energy_bar', 2], ['soda', 2], ['bandage', 2], ['medkit', 1]],
     firstaid: [2, 3, ['bandage', 3], ['medkit', 2]],
@@ -2618,7 +2653,7 @@
     batspot:  [1, 1, ['baseball_bat', 1]],
     cabinet:  [0, 2, ['bandage', 3], ['medkit', 1], ['water_bottle', 1]],
     garden:   [1, 3, ['apple', 5], ['water_bottle', 1]],
-    toolbox:  [0, 2, ['energy_bar', 2], ['bandage', 1], ['water_bottle', 1]],
+    toolbox:  [1, 3, ['plank', 4], ['energy_bar', 2], ['bandage', 1], ['water_bottle', 1]],
     linen:    [0, 2, ['backpack', 1], ['bandage', 2]]
   };
   // The same container rolls the same items for everyone in a room code.
@@ -2724,6 +2759,8 @@
     if (it.spray) { sprayAhead(); return; }
     if (it.kit) { heal(); return; }
     if (it.keep) { floatText(me.x, me.y + 40, 'Nothing to use the ' + it.name.toLowerCase() + ' on yet', '#A9A396'); return; }
+    if (it.empty && fillBottle(i)) return;
+    if (it.plank) { const d = nearDoor(); if (d) boardDoor(d); else floatText(me.x, me.y + 40, getLang() === 'th' ? 'ไปยืนที่ประตูแล้วกด E เพื่อตอกปิด' : 'Stand at a door and press E to board it up', '#A9A396'); return; }
     if (it.empty) { floatText(me.x, me.y + 40, getLang() === 'th' ? 'ขวดเปล่า · เก็บไว้เติมน้ำ' : 'Empty · keep it to refill with water', '#A9A396'); return; }
     if (it.bites) { startChips(s); return; }
     if (it.wear) {
@@ -2775,6 +2812,7 @@
         if (s.n > 1) btn.append(el('span', { class: 'count' }, String(s.n)));
         if (s.id === 'phone') btn.append(el('span', { class: 'count' }, (s.b ?? 0) > 0 ? Math.ceil(s.b) + '%' : '0%'));
         else if (usesOf(s) != null) btn.append(el('span', { class: 'count' }, String(usesOf(s))));
+        { const wi = ITEMS[s.id].weapon, mx = wi && WEAR_MAX[wi]; if (mx) { const f = (s.dur ?? mx) / mx; btn.append(el('span', { class: 'dur' }, el('i', { style: 'width:' + Math.round(f * 100) + '%;background:' + (f > 0.5 ? '#7BC47F' : f > 0.2 ? '#E0A93A' : '#F04A50') }))); } }
         if (s === me.held) btn.classList.add('held');
         btn.addEventListener('click', () => holdSlot(i));
         btn.addEventListener('contextmenu', (e) => { e.preventDefault(); dropSlot(i); });
@@ -2977,18 +3015,39 @@
     nearRest = null;
     { let rd = 60; RESTS_F[curFloor].forEach((p) => { const d = boxDistance(p); if (d < rd) { nearRest = p; rd = d; } });
       if (nearRest && best && rd <= bd) best = nearBox = null; else if (best) nearRest = null; }   // the bed beside the wardrobe: whichever is closer
-    $('prompt').hidden = (!best && !nearRest) || !!openBox || me.act === 'dead';
-    if (best) $('prompt-text').textContent = (best.box === 'batspot' ? 'Pick up ' : 'Search ') + best.cname;
+    nearSpecial = findSpecial(best || nearRest ? Math.min(best ? boxDistance(best) : 1e9, nearRest ? boxDistance(nearRest) : 1e9) : 1e9);
+    if (nearSpecial) { best = nearBox = null; nearRest = null; }
+    $('prompt').hidden = (!best && !nearRest && !nearSpecial) || !!openBox || me.act === 'dead' || !!crawl;
+    if (nearSpecial) $('prompt-text').textContent = nearSpecial.label;
+    else if (best) $('prompt-text').textContent = (best.box === 'batspot' ? 'Pick up ' : 'Search ') + best.cname;
     else if (nearRest) $('prompt-text').textContent = me.sleeping ? 'Wake up' : (nearRest.kind === 'bed' ? 'Sleep in bed' : 'Nap on sofa');
     if (openBox && boxDistance(openBox) > 110) closeLoot();
   }
+  let nearSpecial = null;
+  // things E does besides searching and sleeping: vents, the bath, boarding a door up (or prying the boards off)
+  function findSpecial(within) {
+    if (crawl) return null;
+    const th = getLang() === 'th'; let sp = null, sd = Math.min(within, 75);
+    VENTS.forEach((v) => { if (v.f !== curFloor) return; const d = Math.hypot(v.x + v.w / 2 - me.x, v.y + v.h - me.y); if (d < sd) { sd = d; sp = { kind: 'vent', p: v, label: th ? 'คลานเข้าช่องแอร์' : 'Crawl into the vent' }; } });
+    const w = nearWater();
+    if (w && w.p.kind === 'tub' && w.d < sd) { const have = WS.t[tubKey(w.p)] || 0; sd = w.d; sp = { kind: 'tub', p: w.p, label: waterOn() && have < TUB.full ? (th ? 'เปิดน้ำใส่อ่าง (เก็บน้ำ)' : 'Fill the bath (store water)') : have > 0 || waterOn() ? (th ? 'ดื่มน้ำ' : 'Drink') + (waterOn() ? '' : ' (' + have + ')') : (th ? 'อ่างแห้ง' : 'Bath is dry') }; }
+    const d = nearDoor(Math.min(sd, 75));
+    if (d) {
+      const nb = boardsOn(DOOR_IDX.get(d)), plank = me.inv.items.some((s) => s && s.id === 'plank');
+      if (plank && nb < BOARD.max) sp = { kind: 'board', p: d, label: (th ? 'ตอกไม้ปิดประตู ' : 'Board up the door ') + nb + '/' + BOARD.max };
+      else if (nb > 0) sp = { kind: 'unboard', p: d, label: (th ? 'งัดไม้ออก ' : 'Pry a plank off ') + nb + '/' + BOARD.max };
+    }
+    return sp;
+  }
   function interact() {
     if (storyBusy) return;
+    if (crawl) return;
     if (me.hidden) { leaveHiding(); return; }
     if (openBox) { closeLoot(); return; }
     if (nearDowned) { helpUp(nearDowned); return; }
     if (me.act === 'down') { if (SANDBOX_MODE) getUp('Got up'); return; }
     if (me.sleeping) { wake('Woke up'); return; }
+    if (nearSpecial && me.act !== 'dead' && !me.act) { const sp = nearSpecial; if (sp.kind === 'vent') openVentMenu(sp.p); else if (sp.kind === 'tub') useTub(sp.p); else if (sp.kind === 'board') boardDoor(sp.p); else if (sp.kind === 'unboard') unboardDoor(sp.p); return; }
     if (!nearBox && nearRest) { startSleep(nearRest); return; }
     if (!nearBox || me.act === 'dead') return;
     if (nearBox.box === 'batspot') { const it = boxItems(nearBox)[0]; if (it) take(nearBox, it); return; }   // pick it straight up
@@ -3133,6 +3192,10 @@
     if (me.sleeping) m.push([me.sleepSpot === 'bed' ? 'Sleeping · move to wake' : 'Napping · move to wake', '#B9B0F0']);
     else if (me.energy <= 0) m.push(['Need sleep · losing sanity', '#9C8CE0']); else if (me.energy < 25) m.push(['Sleepy', '#9C8CE0']);
     if (me.mind === 2) m.push(['Sick · losing health', '#9BC27A']); else if (me.mind === 1) m.push(['Panicking', '#E08AB5']);
+    if (me.swarm >= 3) m.push([getLang() === 'th' ? 'โดนรุม! · หนีแทบไม่ได้' : 'Surrounded! · can\'t break free', '#F04A50']);
+    else if ([...zombies.values()].some((z) => z.act !== 'dead' && !z.dormant && Math.hypot(z.x - me.x, z.y - me.y) < 260)) m.push([getLang() === 'th' ? 'กลัว' : 'Scared', '#E0A93A']);
+    if (!powerOn()) m.push([getLang() === 'th' ? 'ไฟดับ' : 'No power', '#8C8578']);
+    if (!waterOn()) m.push([getLang() === 'th' ? 'น้ำไม่ไหล' : 'No running water', '#8C8578']);
     const key = m.map((x) => x[0]).join('|');
     if (key === renderMoodles.last) return; renderMoodles.last = key;
     $('moodles').replaceChildren(...m.map(([t, c]) => el('span', { class: 'moodle', style: 'border-color:' + c }, el('i', { style: 'background:' + c }), t)));
@@ -3194,6 +3257,7 @@
       } else landedOn.set(best.o.userId, now);
       me.hit = { t: best.isZombie ? best.o.id : best.o.userId, id, d: me.dmg, k: knock ? 1 : 0 };
       me.hitUntil = now + 1.5;   // repeated in a few updates so it is not missed
+      if (WEAPON.kind === 'melee' && me.held && ITEMS[me.held.id] && ITEMS[me.held.id].weapon) wearWeapon();
       if (WEAPON.kind !== 'gun') playPunch(1);
     }
     send(true);
@@ -3355,6 +3419,7 @@
     if (performance.now() / 1000 < (me.graceUntil || 0)) return;     // just got back up after dying: a few seconds' grace
     if (me.sleeping) wake('Woke up!', true);
     const fromZombie = !byFriend && dmg > 0;
+    if (fromZombie && me.swarm >= 3) { dmg *= 1 + 0.35 * (me.swarm - 2); if (me.swarm >= 4 && Math.random() < 0.25) knock = true; }   // swarmed: they tear at you
     dmg = Math.max(1, Math.round(dmg * (me.armor || 1)));
     me.hp = Math.max(0, me.hp - dmg);
     { const t = performance.now() / 1000;              // badly hurt: shout for the doctor (not too often)
@@ -3583,7 +3648,7 @@
     const shotId = me.actId;
     setTimeout(() => {
       if (!me || me.act !== 'shoot' || me.actId !== shotId) return;
-      gunshot(1); hearNoise(me.x, me.y);
+      gunshot(1); makeHostNoise(me.x, me.y, NOISE.gun);
       let best = null, bd = Infinity;
       const look = (o, isZombie) => { if (o.act === 'dead') return; const dx = o.x - me.x, dy = o.y - me.y; if (!(me.face === 'r' ? dx > 0 && dx < GUN.range : dx < 0 && dx > -GUN.range) || Math.abs(dy) > 40) return; const d = Math.abs(dx); if (d < bd) { best = { o, isZombie }; bd = d; } };
       zombies.forEach((z) => look(z, true));
@@ -3786,6 +3851,240 @@
     catch (e) { applyZombies(!on); floatText(me.x, me.y + 40, 'Could not change setting', '#E0A93A'); }
   }
 
+  // ================================================================ SURVIVAL SYSTEMS
+  // Water and power, noise, rooms and doors for zombies, boarded doors, bath water, vents, corpses that get up,
+  // being swarmed. Anything the whole room must agree on (boards, bath water) is kept by the host and shared.
+  const UTIL = { power: 3, water: 5, warn: 1 };          // game hours after the room opened (1 game hour = 1 real minute)
+  const hoursIn = () => (Date.now() - clockStart) / 1000 * TIME_SCALE / 3600;
+  const powerOn = () => hoursIn() < UTIL.power;
+  const waterOn = () => hoursIn() < UTIL.water;
+  function lightNight(h) {                               // how dark it is now, with the hotel's lights on or off
+    const n = nightness(h), left = (UTIL.power - hoursIn()) * 3600 / TIME_SCALE;   // real seconds until the power goes
+    if (left > 0) {
+      if (left < 12 && Math.sin(performance.now() / 70) + Math.sin(performance.now() / 23) > 1.2) return Math.max(n, 0.7);   // flickering
+      return n * 0.55;                                    // lamps on: nights are dim, not black
+    }
+    return Math.max(n, 0.32);                             // power's gone: even daytime corridors are gloomy
+  }
+  const utilSaid = {};
+  function updateUtilities() {
+    const h = hoursIn(), th = getLang() === 'th';
+    const say = (k, cond, msg) => { if (cond && !utilSaid[k]) { utilSaid[k] = 1; alertBar(msg); } };
+    say('pw', h >= UTIL.power - UTIL.warn && h < UTIL.power, th ? 'ไฟเริ่มกะพริบ… อีกไม่นานไฟจะดับ' : 'The lights are flickering… the power won\'t last');
+    say('p0', h >= UTIL.power, th ? 'ไฟดับแล้ว' : 'The power is out');
+    say('ww', h >= UTIL.water - UTIL.warn && h < UTIL.water, th ? 'น้ำไหลอ่อนลง… รีบรองน้ำเก็บไว้!' : 'The water pressure is dropping… store water now!');
+    say('w0', h >= UTIL.water, th ? 'น้ำหยุดไหลแล้ว · เหลือแค่น้ำที่เก็บไว้' : 'The taps are dry · only stored water is left');
+  }
+  let alertTimer = 0;
+  function alertBar(msg) {
+    const b = $('alertbar'); b.textContent = msg; b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+    clearTimeout(alertTimer); alertTimer = setTimeout(() => { b.hidden = true; }, 5200);
+  }
+
+  // ---- shared world state (host keeps it): b = door boards (hits left), t = bath water (servings)
+  const WS = { b: {}, t: {} };
+  const BOARD = { hits: 4, max: 3 };                      // each plank takes 4 zombie blows; up to 3 planks
+  const TUB = { full: 12, drink: 30 };
+  const TUBS = PROPS.filter((p) => p.kind === 'tub');
+  const wsReqs = [];                                      // my requests to the host, repeated for a moment so none is lost
+  function wsChange(k, i, d) {
+    if (amHost()) applyWS(k, i, d);
+    else { wsReqs.push({ id: uid(), k, i, d, until: performance.now() / 1000 + 2 }); applyWS(k, i, d); }   // show it straight away; the host's copy wins
+  }
+  function applyWS(k, i, d) {
+    const cap = k === 'b' ? BOARD.hits * BOARD.max : TUB.full;
+    const v = Math.max(0, Math.min(cap, (WS[k][i] || 0) + d));
+    if (v) WS[k][i] = v; else delete WS[k][i];
+  }
+  const boardsOn = (di) => Math.ceil((WS.b[di] || 0) / BOARD.hits);
+  function wsPayload() {
+    const now = performance.now() / 1000;
+    while (wsReqs.length && wsReqs[0].until < now) wsReqs.shift();
+    return { ws: amHost() ? WS : null, wq: wsReqs.length ? wsReqs.map(({ id, k, i, d }) => ({ id, k, i, d })) : null };
+  }
+  function onWS(meta, fromHost) {
+    (meta.wq || []).forEach((r) => { if (amHost() && !seenHits.has(r.id)) { seenHits.add(r.id); applyWS(r.k, r.i, r.d); } });
+    if (meta.ws && fromHost && !amHost()) { WS.b = meta.ws.b || {}; WS.t = meta.ws.t || {}; }
+  }
+
+  // ---- rooms and doors: zombies find their way out of one room and into another
+  const DOOR_IDX = new Map(DOORS.map((d, i) => [d, i]));
+  const ROOMS_PX = ROOMS_DEF.filter((r) => r.name !== undefined).map((r) => ({ r, x0: r.x0 * T, y0: r.y0 * T, x1: r.x1 * T, y1: r.y1 * T, f: r.f }));
+  function roomOf(x, y, f) {
+    let best = null;
+    for (const q of ROOMS_PX) if (q.f === f && x > q.x0 + T * 0.5 && x < q.x1 + T * 0.5 && y > q.y0 + T && y <= q.y1 + T * 0.2) { if (!best || (q.x1 - q.x0) * (q.y1 - q.y0) < (best.x1 - best.x0) * (best.y1 - best.y0)) best = q; }
+    return best;
+  }
+  const doorMid = (d) => ({ x: d.x + d.w / 2, y: d.y + d.h / 2 });
+  // the two spots either side of a door: just above it and just below it
+  const doorSides = (d) => [{ x: d.x + d.w / 2, y: d.y - T * 0.15 }, { x: d.x + d.w / 2, y: d.y + T * 1.7 }];
+  function doorsAround(q) {
+    return (DOORS_F[q.f] || []).filter((d) => d.x + d.w > q.x0 && d.x < q.x1 + T && d.y >= q.y0 - 1 && d.y <= q.y1 + 1);
+  }
+  // where to walk next to get to (gx, gy): straight there if nothing is in the way, else through the best door
+  function stepToward(z, gx, gy, now) {
+    if (z.nav && now < z.nav.until && z.nav.gx === Math.round(gx / 32) && z.nav.gy === Math.round(gy / 32)) return z.nav.p;
+    const f = floorAt(z.y);
+    let p = { x: gx, y: gy, door: null };
+    if (z.nav && z.nav.p.door && !roomOf(z.x, z.y, f) && Math.hypot(z.nav.p.x - z.x, z.nav.p.y - z.y) > 12) { z.nav.until = now + 0.3; return z.nav.p; }   // in the doorway: finish going through
+    if (!(Math.hypot(gx - z.x, gy - z.y) < 90 || lineOfSight(z.x, z.y, gx, gy))) {
+      const here = roomOf(z.x, z.y, f), there = roomOf(gx, gy, f);
+      if (here) {
+        let best = null, bd = Infinity;
+        // leaving the room: only doors in its outer wall. Same room but a wall between (a bathroom): the doors inside it.
+        const edge = (d) => Math.abs(d.y - here.y0) < 2 || Math.abs(d.y - here.y1) < 2;
+        doorsAround(here).filter((d) => there === here ? !edge(d) : edge(d)).forEach((d) => {
+          const [a, b] = doorSides(d), near = Math.hypot(a.x - z.x, a.y - z.y) < Math.hypot(b.x - z.x, b.y - z.y) ? a : b, far = near === a ? b : a;
+          const cost = Math.hypot(near.x - z.x, near.y - z.y) + Math.hypot(gx - far.x, gy - far.y);
+          if (cost < bd) { bd = cost; best = { d, near, far }; }
+        });
+        if (best) p = Math.hypot(best.near.x - z.x, best.near.y - z.y) > 26 ? { x: best.near.x, y: best.near.y, door: best.d } : { x: best.far.x, y: best.far.y, door: best.d };
+      }
+    }
+    z.nav = { p, until: now + 0.6, gx: Math.round(gx / 32), gy: Math.round(gy / 32) };
+    return p;
+  }
+
+  // ---- noise: what survivors do makes noise, and zombies on the floor come to see (host only)
+  const NOISE = { run: 5 * T, sprint: 7 * T, fight: 5 * T, gun: 32 * T, door: 4 * T, bang: 9 * T, horde: 5 * T };
+  function makeNoise(x, y, r, secs = 7, not) {
+    const f = floorAt(y), until = performance.now() / 1000 + secs;
+    zombies.forEach((z) => { if (z !== not && z.act !== 'dead' && !z.dormant && floorAt(z.y) === f && Math.hypot(z.x - x, z.y - y) < r && !z.target && !(z.noise && z.noise.until > until)) z.noise = { x, y, until }; });
+  }
+  let noiseTick = 0;
+  function survivorNoise(dt) {
+    if ((noiseTick += dt) < 0.45) return; noiseTick = 0;
+    const each = (a, self) => {
+      if (!a || a.act === 'dead' || a.hidden) return;
+      if (a.act === 'shoot') makeNoise(a.x, a.y, NOISE.gun, 12);
+      else if (['punch', 'flykick', 'smash', 'push'].includes(a.act)) makeNoise(a.x, a.y, NOISE.fight);
+      if (a.motion === 3) makeNoise(a.x, a.y, NOISE.sprint, 5); else if (a.motion === 2) makeNoise(a.x, a.y, NOISE.run, 5);
+    };
+    each(me, true); others.forEach((o) => each(o, false));
+  }
+
+  // ---- boarded doors
+  function nearDoor(maxD = 70) {
+    let best = null, bd = maxD;
+    (DOORS_F[curFloor] || []).forEach((d) => { const m = doorMid(d), dd = Math.hypot(m.x - me.x, (m.y + T * 0.6) - me.y); if (dd < bd) { bd = dd; best = d; } });
+    return best;
+  }
+  function boardDoor(d) {
+    const di = DOOR_IDX.get(d), th = getLang() === 'th';
+    if (boardsOn(di) >= BOARD.max) { floatText(me.x, me.y + 40, th ? 'ตอกครบ 3 แผ่นแล้ว' : 'Already 3 planks', '#A9A396'); return; }
+    const i = me.inv.items.findIndex((s) => s && s.id === 'plank'); if (i < 0) return;
+    invRemoveAt(i); wsChange('b', di, BOARD.hits); d.open = 0;
+    startAct('work', 0.9); play('thud', 0.5); makeHostNoise(me.x, me.y, NOISE.bang);
+    floatText(me.x, me.y + 40, (th ? 'ตอกไม้ปิดประตู ' : 'Boarded up ') + boardsOn(di) + '/' + BOARD.max, '#C8A96A');
+    renderInventory(); send(true);
+  }
+  function unboardDoor(d) {
+    const di = DOOR_IDX.get(d), th = getLang() === 'th';
+    const left = WS.b[di] || 0, take = ((left - 1) % BOARD.hits) + 1;     // pry off the top plank (whatever's left of it)
+    wsChange('b', di, -take); startAct('work', 1.2); play('thud', 0.4);
+    if (take === BOARD.hits) invAdd('plank');
+    floatText(me.x, me.y + 40, th ? 'งัดไม้ออก 1 แผ่น' : 'Pried a plank off', '#C8A96A');
+    renderInventory(); send(true);
+  }
+  // only the host moves zombies, so noise from my own hammering is handed to them via the host
+  function makeHostNoise(x, y, r) { if (amHost()) makeNoise(x, y, r); else me.bang = { x: Math.round(x), y: Math.round(y), r, id: uid(), until: performance.now() / 1000 + 1.5 }; }
+
+  // ---- water: the bath and the bathroom tap
+  function nearWater() {
+    let best = null, bd = 80;
+    PROPS_F[curFloor].forEach((p) => { if (p.kind !== 'tub' && p.kind !== 'sink') return; const d = boxDistance(p); if (d < bd) { bd = d; best = p; } });
+    return best ? { p: best, d: bd } : null;
+  }
+  const tubKey = (p) => TUBS.indexOf(p);
+  function useTub(p) {
+    const th = getLang() === 'th', k = tubKey(p), have = WS.t[k] || 0;
+    if (waterOn() && have < TUB.full) {
+      wsChange('t', k, TUB.full); startAct('work', 1.6); play('thud', 0.2);
+      floatText(me.x, me.y + 40, th ? 'เปิดน้ำใส่อ่างจนเต็ม · เก็บไว้ดื่มทีหลัง' : 'Filled the bath · water for later', '#6FB3E8'); send(true); return;
+    }
+    if (have <= 0 && !waterOn()) { floatText(me.x, me.y + 40, th ? 'อ่างแห้ง ก๊อกก็ไม่มีน้ำแล้ว' : 'The bath is empty and the taps are dry', '#A9A396'); return; }
+    if (!waterOn()) wsChange('t', k, -1);
+    me.water = clamp(me.water + TUB.drink); startAct('drink', 1.2); me.eatKind = 'water'; updateCard();
+    floatText(me.x, me.y + 40, (th ? 'ดื่มน้ำ +' : 'Drank +') + TUB.drink + (waterOn() ? '' : ' · ' + (th ? 'เหลือ ' : '') + (WS.t[k] || 0) + (th ? '' : ' left')), '#6FB3E8'); send(true);
+  }
+  function fillBottle(i) {
+    const th = getLang() === 'th', w = nearWater();
+    if (!w) return false;
+    if (w.p.kind === 'sink' && !waterOn()) { floatText(me.x, me.y + 40, th ? 'ก๊อกไม่มีน้ำแล้ว' : 'The tap is dry', '#A9A396'); return true; }
+    if (w.p.kind === 'tub') { const k = tubKey(w.p); if (!waterOn()) { if (!(WS.t[k] > 0)) { floatText(me.x, me.y + 40, th ? 'อ่างแห้ง' : 'The bath is empty', '#A9A396'); return true; } wsChange('t', k, -1); } }
+    invRemoveAt(i); invAdd('water_bottle'); renderInventory(); play('thud', 0.15);
+    floatText(me.x, me.y + 40, th ? 'เติมน้ำใส่ขวดแล้ว' : 'Filled the bottle', '#6FB3E8'); return true;
+  }
+
+  // ---- bathroom vents: crawl to another room on the same floor
+  const VENTS = PROPS.filter((p) => p.kind === 'vent');
+  let crawl = null;
+  function openVentMenu(v) {
+    const th = getLang() === 'th';
+    const list = VENTS.filter((o) => o.f === v.f && o !== v).sort((a, b) => Math.abs(a.x - v.x) + Math.abs(a.y - v.y) - Math.abs(b.x - v.x) - Math.abs(b.y - v.y));
+    const box = $('ventp');
+    box.replaceChildren(el('div', { class: 'vt' }, th ? 'คลานผ่านช่องแอร์ไปห้อง…' : 'Crawl through the vent to…'),
+      ...list.map((o) => el('button', { class: 'vb', onclick: () => { box.hidden = true; startCrawl(v, o); } }, (th ? 'ห้อง ' : 'Room ') + o.room)),
+      el('button', { class: 'vb x', onclick: () => { box.hidden = true; } }, th ? 'ยกเลิก' : 'Cancel'));
+    box.hidden = false;
+  }
+  function startCrawl(from, to) {
+    const dur = 2 + Math.abs(to.x - from.x) / T * 0.12;
+    crawl = { to, until: performance.now() / 1000 + dur };
+    me.hidden = true; me.motion = 0; play('thud', 0.25);
+    floatText(me.x, me.y + 40, getLang() === 'th' ? 'คลานเข้าช่องแอร์…' : 'Into the vent…', '#A9A396'); send(true);
+  }
+  function updateCrawl(now) {
+    if (!crawl) return;
+    if (now < crawl.until) { if (Math.random() < 0.02) play('thud', 0.06); return; }
+    const v = crawl.to; crawl = null;
+    me.x = v.x + v.w / 2; me.y = v.y + v.h + 18; me.hidden = false; me.dir = 'down';
+    play('thud', 0.3); floatText(me.x, me.y + 40, (getLang() === 'th' ? 'ออกมาที่ห้อง ' : 'Came out in room ') + v.room, '#7BC47F'); send(true);
+  }
+
+  // ---- corpses lying about. Some of them aren't finished.
+  const CORPSE_PTS = {};
+  function corpseSpots(f) {
+    if (CORPSE_PTS[f]) return CORPSE_PTS[f];
+    const pts = ZSPAWN[f] || [], rnd = seeded(code + ':corpse:' + f), out = [];
+    const n = Math.min(pts.length, 2 + Math.floor(rnd() * 2));
+    for (let i = 0; i < n; i++) { const p = pts[Math.floor(rnd() * pts.length)]; const x = p.x + (rnd() - 0.5) * 120, y = p.y + (rnd() - 0.5) * 60; if (!blocked(x, y)) out.push({ x, y, rises: rnd() < 0.5 }); }
+    return (CORPSE_PTS[f] = out);
+  }
+  function ensureCorpses() {
+    for (let f = 1; f <= NFLOORS; f++) corpseSpots(f).forEach((c, i) => {
+      const id = 'c' + f + '-' + i; if (zombies.has(id)) return;
+      spawnZombie(id, c); const z = zombies.get(id);
+      Object.assign(z, { act: 'dead', hp: 0, dormant: true, rises: c.rises, motion: 0 });
+    });
+  }
+  function wakeCorpse(z, now, players) {
+    if (!z.rises) return;
+    if (!players.some((p) => Math.hypot(p.x - z.x, p.y - z.y) < 150)) return;
+    Object.assign(z, { dormant: false, rises: false, hp: z.maxHp, act: 'down', downUntil: now + 1.4, motion: 0 });
+    makeNoise(z.x, z.y, NOISE.door);
+  }
+
+  // ---- swarmed: three or more on you and you can't get away
+  function swarmCount() {
+    let n = 0;
+    zombies.forEach((z) => { if (z.act !== 'dead' && z.act !== 'down' && !z.dormant && Math.abs(z.x - me.x) < 70 && Math.abs(z.y - me.y) < 50) n++; });
+    return n;
+  }
+
+  // ---- weapons wear out
+  const WEAR_MAX = { bat: 45, kitchen_knife: 25, combat_knife: 60 };
+  function wearWeapon() {
+    const s = me.held, it = s && ITEMS[s.id]; if (!it || !it.weapon || !WEAR_MAX[it.weapon]) return;
+    s.dur = (s.dur ?? WEAR_MAX[it.weapon]) - 1;
+    if (s.dur === Math.ceil(WEAR_MAX[it.weapon] * 0.2)) floatText(me.x, me.y + 60, getLang() === 'th' ? it.name + ' ใกล้พังแล้ว' : it.name + ' is about to break', '#E0A93A');
+    if (s.dur <= 0) {
+      me.inv.items.splice(me.inv.items.indexOf(s), 1); me.held = null;
+      floatText(me.x, me.y + 60, getLang() === 'th' ? it.name + ' พังแล้ว!' : it.name + ' broke!', '#F04A50'); play('thud', 0.6);
+    }
+    renderInventory();
+  }
+
   function updateZombies(dt, now) {
     if (!zombiesOn) return;
     const host = amHost();
@@ -3793,6 +4092,7 @@
     zHits = zHits.filter((h) => now < h.until);
     const busy = host ? occupiedFloors() : null;
     const players = host ? livingPlayers() : [];
+    if (host) { ensureCorpses(); survivorNoise(dt); }
     zombies.forEach((z) => {
       if ((z.act === 'hit' || z.act === 'attack') && now > z.actUntil) z.act = '';
       if (!host) { // follow what the host shares
@@ -3800,6 +4100,7 @@
         z.x += (z.tx - z.x) * k; z.y += (z.ty - z.y) * k;
         return;
       }
+      if (z.dormant) { if (busy.has(floorAt(z.y))) wakeCorpse(z, now, players); return; }      // a body on the floor… for now
       if (z.act !== 'dead' && !busy.has(floorAt(z.y))) { z.motion = 0; return; }     // nobody on this floor: it stands still
       if (z.act === 'dead') {
         if (now > z.respawnAt) {
@@ -3829,7 +4130,27 @@
         if (!z.wander || now > z.wanderUntil) { z.wander = { x: z.x + (Math.random() - 0.5) * 500, y: z.y + (Math.random() - 0.5) * 400 }; z.wanderUntil = now + 3 + Math.random() * 3; }
         gx = z.wander.x; gy = z.wander.y; speed = ZOMBIE.walk;
       }
-      const dx = gx - z.x, dy = gy - z.y, d = Math.hypot(dx, dy);
+      // the way there: out through a door if there's a wall in between
+      const chasing = !!target || (z.noise && now < z.noise.until);
+      const wp = chasing ? stepToward(z, gx, gy, now) : { x: gx, y: gy, door: null };
+      if (target && (!z.hordeAt || now > z.hordeAt)) {      // one that's found someone draws the others near it along
+        z.hordeAt = now + 1.2;
+        zombies.forEach((o) => { if (o !== z && !o.target && !o.dormant && o.act !== 'dead' && Math.abs(o.x - z.x) < NOISE.horde && Math.abs(o.y - z.y) < NOISE.horde && floorAt(o.y) === floorAt(z.y)) o.noise = { x: target.x, y: target.y, until: now + 6 }; });
+      }
+      if (wp.door && !(target && td < ZOMBIE.reach)) {     // a boarded door in the way: beat on it until the planks give
+        const di = DOOR_IDX.get(wp.door), m = doorMid(wp.door);
+        if ((WS.b[di] || 0) > 0 && Math.hypot(m.x - z.x, m.y + T * 0.5 - z.y) < 75) {
+          z.motion = 0; z.face = m.x < z.x ? 'l' : 'r';
+          if (now > z.nextAtk) {
+            z.nextAtk = now + ZOMBIE.cd * 1.3; z.act = 'attack'; z.actUntil = now + 0.4;
+            applyWS('b', di, -1); makeNoise(m.x, m.y, NOISE.bang, 6, z);
+            if (wp.door.f === curFloor && Math.hypot(m.x - me.x, m.y - me.y) < 700) play('thud', 0.35);
+            if (!(WS.b[di] > 0) && wp.door.f === curFloor) floatText(m.x, m.y, getLang() === 'th' ? 'ไม้กั้นประตูพังแล้ว!' : 'The boards gave way!', '#F04A50');
+          }
+          z.tx = z.x; z.ty = z.y; return;
+        }
+      }
+      const dx = wp.x - z.x, dy = wp.y - z.y, d = Math.hypot(dx, dy);
       if (target && td < ZOMBIE.reach) {
         z.motion = 0;
         if (now > z.nextAtk && z.act !== 'hit') {
@@ -4257,6 +4578,7 @@
   setInterval(layoutHUD, 400);
   setTimeout(layoutHUD, 50);
 
+  if (window.SANDBOX) window.__surv = { attack, WS, VENTS, DOORS, TUBS, DOOR_IDX, boardsOn, interact, findNearBox, get special() { return nearSpecial; }, get crawl() { return crawl; }, hoursIn, powerOn, waterOn, stepToward, roomOf, invAdd, renderInventory };
   if (window.SANDBOX) window.__world = { buildMapImage, say, T, FH, FLOORS, MAP, STAIRS, SPAWNS, ZSPAWN, ZLIST, PROPS_F, blocked, floorAt, roomAt, get me() { return me; }, zombies };
   $('leave').addEventListener('click', () => { location.href = window.SANDBOX ? 'archive.html#' + (me ? me.char : '') : 'lobby.html'; });
 })();
