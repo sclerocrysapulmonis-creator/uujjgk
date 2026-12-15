@@ -266,6 +266,12 @@
                SHOOT: [['gun1', 0.15], ['gun2', 0.15], ['gun3', 0.15], ['gun4', 0.3], ['gun5', 0.2], ['gun3', 0.25], ['front', 0.8]] },
       side: { STAND: [['side_l', 1]], WALK: [['walk_l', 0.22], ['side_l', 0.18], ['run2_l', 0.22], ['side_l', 0.18]],
               RUN: [['run_l', 0.16], ['side_l', 0.1], ['walk_l', 0.16], ['side_l', 0.1]] }
+    },
+    kate: {
+      front: { STAND: [['front', 2.6], ['front_c', 0.14], ['front', 1.8], ['front_c', 0.12]],
+               WALK: [['front_walk1', 0.22], ['front', 0.18], ['front_walk2', 0.22], ['front', 0.18]],
+               DRESS: [['front_walk1_nj', 0.22], ['front_nj', 0.18], ['front_walk2_nj', 0.22], ['front_nj', 0.18]],
+               TIRED: [['front_h', 2.2], ['front_c', 0.5], ['front_h', 1.4]] }
     }
   };
   let flip = { view: 'front', move: 'WALK', timer: null };
@@ -289,7 +295,7 @@
       };
       step();
     };
-    const L = th ? { front: 'ด้านหน้า', side: 'ด้านข้าง', STAND: 'ยืน', WALK: 'เดิน', RUN: 'วิ่ง', SHOOT: 'ยิงปืน' } : { front: 'FRONT', side: 'SIDE', STAND: 'STAND', WALK: 'WALK', RUN: 'RUN', SHOOT: 'SHOOT' };
+    const L = th ? { front: 'ด้านหน้า', side: 'ด้านข้าง', STAND: 'ยืน', WALK: 'เดิน', RUN: 'วิ่ง', SHOOT: 'ยิงปืน', DRESS: 'ถอดแจ็คเก็ต', TIRED: 'เหนื่อย' } : { front: 'FRONT', side: 'SIDE', STAND: 'STAND', WALK: 'WALK', RUN: 'RUN', SHOOT: 'SHOOT', DRESS: 'NO JACKET', TIRED: 'TIRED' };
     const controls = () => {
       $('controls').replaceChildren(
         mk('div', { class: 'views', role: 'group', 'aria-label': 'View' }, ...Object.keys(set).map((v) => mk('button', { class: 'vbtn', 'aria-pressed': String(v === flip.view),

@@ -369,7 +369,7 @@
 </section>
 <div class="panel" id="online" aria-live="polite"></div>
 <div class="panel" id="bodyp" hidden role="dialog" aria-label="Body and clothes"></div>
-<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Left click</kbd> / <kbd>Space</kbd> punch (Sofia slaps) · <kbd>Q</kbd> weapon · <kbd>E</kbd> search / sleep · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal (Jerome) · <kbd>R</kbd> fire Glock (Christopher) · <kbd>Right click</kbd> / <kbd>V</kbd> push (Jerome, Sofia) · <kbd>B</kbd> finish a downed zombie (Mia, Adrian) · <kbd>M</kbd> emote · <kbd>I</kbd> body &amp; clothes</div>
+<div class="panel" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> slow walk · <kbd>Shift</kbd> run · <kbd>Z</kbd> sprint · <kbd>Left click</kbd> / <kbd>Space</kbd> punch (Sofia slaps) · <kbd>Q</kbd> weapon · <kbd>E</kbd> search / sleep · <kbd>1</kbd>–<kbd>0</kbd> hold item · <kbd>U</kbd> use · <kbd>G</kbd> give · <kbd>T</kbd> treat friend · <kbd>H</kbd> heal (Jerome) · <kbd>R</kbd> fire Glock (Christopher) · <kbd>Right click</kbd> / <kbd>V</kbd> push (Jerome, Sofia) · <kbd>B</kbd> finish a downed zombie (Mia, Adrian) / flying kick (Kate) · <kbd>M</kbd> emote · <kbd>I</kbd> body &amp; clothes</div>
 <div class="panel" id="net">Connecting…</div>
 <div id="reconnect" role="status" hidden>RECONNECTING… your survivor is safe</div>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
@@ -744,6 +744,7 @@
     SPAWNS.oliver = at(10, 26.0, 8.6, { dir: 'down', room: '1002', hide: true });           // hiding in the wardrobe
     SPAWNS.sofia = at(10, 40.0, 4.3, { dir: 'down', room: '1003' });                        // in the bathroom
     SPAWNS.mina = at(10, 45.0, 3.6, { dir: 'up', room: '1004' });                           // staring at the dead TV
+    SPAWNS.kate = at(2, 14.0, 4.6, { dir: 'down' });                                         // back from the restroom: the party hall is empty
   }
 
   FL = 1; OY = 0;
@@ -800,6 +801,8 @@
     sofia:  ['front', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l', 'shoot_l', 'w_run_l'],
     oliver: ['front', 'front_walk1', 'front_walk2', 'back', 'back_walk1', 'back_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l', 'hit_l', 'dead', 'w_front', 'w_side_l'],
     christopher: ['front', 'front_walk1', 'front_walk2', 'side_l', 'walk_l', 'run_l', 'run2_l', 'gun1', 'gun2', 'gun3', 'gun4', 'gun5'],
+    kate:    ['front', 'front_walk1', 'front_walk2', 'front_h', 'front_walk1_h', 'front_walk2_h', 'front_c', 'front_walk1_c', 'front_walk2_c'],   // in her jacket
+    kate_nj: ['front', 'front_walk1', 'front_walk2', 'front_h', 'front_walk1_h', 'front_walk2_h', 'front_c', 'front_walk1_c', 'front_walk2_c'],   // just the dress
     zombie: ['front', 'side_r'],
     zombie_f: ['front', 'front_walk1', 'front_walk2', 'side_l', 'walk_l'],    // the woman in the office skirt (colour model)
     zombie_m: ['front', 'front_walk1', 'front_walk2']                         // the hotel waiter in the red waistcoat (front only so far)
@@ -808,6 +811,7 @@
   // Everyone starts bare-handed. Blades are items you carry (Oliver's knife is in his suitcase, Adrian brings his own).
   const FISTS = { name: 'Fists', verb: 'PUNCH', kind: 'melee', bonus: 0, range: 100, cd: 0.55, cost: 10 };
   const WEAPONS = { christopher: { ...FISTS, cd: 0.50, cost: 9 },
+    kate: { ...FISTS, name: 'Kick', verb: 'KICK', range: 118, cd: 0.6, cost: 11 },
     sofia: { ...FISTS, name: 'Slap', verb: 'SLAP', range: 90, cd: 0.45, cost: 7 } };   // Sofia can't punch: she slaps (weak) and pushes
   let WEAPON = FISTS;
   // weapons that can be picked up; carrying one replaces the survivor's own
@@ -842,6 +846,7 @@
     const hp = c ? c.vals[0] : 6, str = c ? c.vals[1] : 5;
     if (charId === 'adrian') return { maxHp: 180, dmg: 23, armor: 0.8 };   // very tough: lots of HP and takes 20% less damage
     if (charId === 'christopher') return { maxHp: 170, dmg: 30, armor: 0.85 };   // old mercenary: 30 bare-handed, scarred but hard to hurt
+    if (charId === 'kate') return { maxHp: hp * 12 + 4, dmg: 25, armor: 0.95 };   // police training: hard kicks
     if (charId === 'sofia') return { maxHp: hp * 12 + 4, dmg: 6, armor: 1 };   // a slap hurts little
     return { maxHp: hp * 12 + 4, dmg: Math.round(6 + str * 1.4), armor: 1 };
   }
@@ -948,6 +953,18 @@
     return { img: set[name], flip, still: !steps };
   }
 
+  // Kate: her jacket on or off picks the frame set
+  function wornBy(a) { return a === me ? (me.inv && me.inv.wear ? Object.values(me.inv.wear) : []) : (a.wear || []); }
+  function spriteSetOf(a) { return a.char === 'kate' && !wornBy(a).includes('k_jacket') ? 'kate_nj' : a.char; }
+  // frames drawn with half-shut (_h) and shut (_c) eyes: blink now and then, droop when worn out, shut when asleep or out
+  function eyesOn(set, a, t, frame) {
+    if (!set.front_c || !frame.img) return frame;
+    const key = Object.keys(set).find((k) => set[k] === frame.img); if (!key || /_[hc]$/.test(key)) return frame;
+    const shut = a.sleeping || a.act === 'dead' || a.act === 'down' || ((t + a.phase * 3) % 4.3) < 0.13;
+    const droop = isCritical(a) || (a === me ? me.energy < 25 || me.exhausted : false);
+    const v = set[key + (shut ? '_c' : droop ? '_h' : '')];
+    return v ? { ...frame, img: v } : frame;
+  }
   function drawSprite(a, t, set, frame, alpha) {
     const { img, flip } = frame;
     const lyingFallback = a.act === 'dead' && !set.dead;
@@ -962,7 +979,10 @@
     if (!img) return;
     const w = (img.width || SPR_W) * SPR_SCALE, h = SPR_H * SPR_SCALE;   // a few frames are wider (an arm out with a gun)
     ctx.save();
-    ctx.translate(a.x + shake + lunge, a.y - bob);
+    const fk = a.act === 'flykick' ? Math.max(0, Math.min(1, 1 - (a.actUntil - performance.now() / 1000) / FLYKICK.len)) : -1;
+    const hop = fk >= 0 ? Math.sin(Math.PI * fk) * 46 : 0;
+    ctx.translate(a.x + shake + lunge, a.y - bob - hop);
+    if (fk >= 0) ctx.rotate((a.face === 'l' ? -1 : 1) * Math.sin(Math.PI * fk) * 0.35);
     ctx.rotate(tilt);
     if (lyingFallback) { ctx.translate(0, -14); ctx.rotate(Math.PI / 2 * (a.face === 'l' ? -1 : 1)); ctx.translate(0, h * FEET - h / 2); ctx.globalAlpha = 0.85; }
     if (alpha != null) ctx.globalAlpha = alpha;
@@ -1173,9 +1193,9 @@
     const rig = rigFor(a);
     if (rig) drawColored(a, t, rig, isMe);
     else {
-      const set = loadChar(a.char);
+      const set = loadChar(spriteSetOf(a));
       const a2 = (a.sleeping || a.act === 'down') && a.act !== 'dead' ? { ...a, act: 'dead', motion: 0 } : a;   // asleep: lies down like the fallen pose
-      const frame = pickFrame(set, a2, t + a.phase);
+      const frame = eyesOn(set, a, t, pickFrame(set, a2, t + a.phase));
       drawSprite(a2, t, set, frame);
     }
     if (a.sleeping && a.act !== 'dead') {      // little z's floating up
@@ -1695,8 +1715,8 @@
   function update(dt) {
     const now = performance.now() / 1000;
     curFloor = floorAt(me.y);
-    if (['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote', 'shoot'].includes(me.act) && now > me.actUntil) { me.act = ''; send(true); }
-    updateSmash(now); updateSmashBtn();
+    if (['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote', 'shoot', 'flykick'].includes(me.act) && now > me.actUntil) { me.act = ''; send(true); }
+    updateSmash(now); updateSmashBtn(); updateFlyKick(now);
     if ((punchHeld || keys.has(' ') || keys.has('f')) && !me.act && now >= me.nextPunch && !me.sleeping && !(openBox)) attack();
     if ((me.act === 'eat' || me.act === 'drink' || me.act === 'emote') && me.motion) { me.act = ''; send(true); }   // walking off ends the snack / emote
     if (!!$('emotebtn').classList.contains('active') !== (me.act === 'emote')) $('emotebtn').classList.toggle('active', me.act === 'emote');
@@ -1710,7 +1730,7 @@
       if (!blocked(me.x, sy)) me.y = sy;
       me.kby *= Math.pow(0.002, dt); if (Math.abs(me.kby) < 5) me.kby = 0;
     }
-    others.forEach((o) => { if (['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote', 'shoot'].includes(o.act) && now > o.actUntil) o.act = ''; });
+    others.forEach((o) => { if (['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote', 'shoot', 'flykick'].includes(o.act) && now > o.actUntil) o.act = ''; });
     let ix = 0, iy = 0;
     const canCrawl = me.act === 'down' && !storyBusy;           // floored: drag yourself along, very slowly, until someone helps you up
     const frozen = (me.act !== '' && me.act !== 'eat' && me.act !== 'drink' && me.act !== 'emote' && !canCrawl) || me.sleeping || storyBusy || me.hidden;   // eating doesn't stop you walking
@@ -2213,8 +2233,8 @@
                        hp: meta.hp ?? o.hp, maxHp: meta.mh ?? o.maxHp, face: meta.f || o.face || 'r', actId: meta.ai || 0, slot: meta.sl, w: !!meta.w, held: meta.hi || null, tired: !!meta.ex, sleeping: !!meta.sp, hidden: !!meta.hd, crouch: !!meta.cr, bag: !!meta.bp, mind: meta.sn || 0, bat: !!meta.wb, wear: meta.wr ? meta.wr.split('.') : null });
     const now = performance.now() / 1000;
     if (meta.a === 'dead') { if (o.act !== 'dead') playDeath(volAt(o.x, o.y)); o.act = 'dead'; }
-    else if (meta.ai && meta.ai !== prevAi && ['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'smash', 'eat', 'drink', 'emote', 'shoot'].includes(meta.a)) {
-      o.act = meta.a; o.actUntil = now + ({ punch: 0.3, hit: 0.35, push: 0.45, pushed: 0.55, eat: 1.9, drink: 1.9, smash: 3.0, knocked: 0.7, emote: 8, shoot: GUN.len, down: 1e6 })[meta.a];
+    else if (meta.ai && meta.ai !== prevAi && ['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'smash', 'eat', 'drink', 'emote', 'shoot', 'flykick'].includes(meta.a)) {
+      o.act = meta.a; o.actUntil = now + ({ punch: 0.3, hit: 0.35, push: 0.45, pushed: 0.55, eat: 1.9, drink: 1.9, smash: 3.0, knocked: 0.7, emote: 8, shoot: GUN.len, flykick: FLYKICK.len, down: 1e6 })[meta.a];
       const iJustHitThem = landedOn.get(pr.userId) && now - landedOn.get(pr.userId) < 1;
       if ((meta.a === 'hit' || meta.a === 'knocked' || meta.a === 'down') && prevAi !== undefined && !iJustHitThem) playPunch(volAt(o.x, o.y));
     } else if (!meta.a && o.act === 'dead') o.act = '';
@@ -2405,8 +2425,8 @@
     c_shirt:      { name: "Christopher's clerical shirt", garment: 'inner', icon: 'shirt', stack: 1 },
     c_coat:       { name: "Christopher's coat", garment: 'outer', icon: 'jacket', stack: 1 },
     c_pants:      { name: "Christopher's trousers", garment: 'bottom', icon: 'pants', stack: 1 },
-    k_shirt:      { name: "Kate's shirt", garment: 'inner', icon: 'shirt', stack: 1 },
-    k_pants:      { name: "Kate's trousers", garment: 'bottom', icon: 'pants', stack: 1 }
+    k_dress:      { name: "Kate's party dress", garment: 'inner', icon: 'shirt', stack: 1 },
+    k_jacket:     { name: "Kate's cropped jacket", garment: 'outer', art: 'kj', icon: 'jacket', stack: 1 }
   };
   // items that carry their own count (uses or rounds) in the slot
   const usesOf = (s) => { const it = ITEMS[s.id]; return it.gun ? (s.a ?? it.ammo) : it.uses ? (s.u ?? it.uses) : null; };
@@ -2517,7 +2537,7 @@
     adrian: ['a_shirt', 'a_jacket', 'a_pants'],
     jerome: ['j_shirt', 'j_vest', 'j_jacket', 'j_pants'],
     mina: ['m_top', 'm_bottom'], sofia: ['s_top', 's_bottom'],
-    christopher: ['c_shirt', 'c_coat', 'c_pants'], kate: ['k_shirt', 'k_pants']
+    christopher: ['c_shirt', 'c_coat', 'c_pants'], kate: ['k_dress', 'k_jacket']
   };
   // what each survivor has on them at the start (everything else is in their suitcase or out there)
   const START_KIT = {
@@ -3026,11 +3046,12 @@
   }
   const canSmash = () => { const f = me && finisherFor(me.char); return !!f && (!f.needBat || WEAPON === WEAPON_ITEMS.bat) && me.rig && me.rig.anims[f.anim] && !me.act && !me.sleeping; };
   function smash() {
+    if (me && me.char === 'kate') { flyKick(); return; }
     if (!canSmash() || performance.now() / 1000 < me.nextPunch) return;
     const tg = smashTarget(); if (tg) startSmash(tg);
   }
   function updateSmashBtn() {
-    const on = !!(canSmash() && smashTarget());
+    const on = me && me.char === 'kate' ? true : !!(canSmash() && smashTarget());
     if (on !== updateSmashBtn.on) { updateSmashBtn.on = on; $('smashbtn').classList.toggle('on', on); }
   }
   function startSmash(tg) {
@@ -3050,6 +3071,43 @@
       if (amHost()) damageZombie(z, 0, me.x, id, true); else { me.hit = { t: z.id, id, d: 0, k: 1 }; me.hitUntil = now + 1.5; }
     }
     send(true);
+  }
+  // Kate's flying kick (B): a leap forward that lands one heavy kick on the first zombie in the way and floors it
+  const FLYKICK = { len: 0.5, dist: 150, mult: 1.8, cost: 24, cd: 6 };
+  function flyKick() {
+    const now = performance.now() / 1000;
+    if (storyBusy || me.hidden || me.sleeping || ['dead', 'hit', 'knocked', 'down', 'flykick', 'shoot'].includes(me.act)) return;
+    if (now < (me.nextFly || 0)) { floatText(me.x, me.y + 40, (getLang() === 'th' ? 'โดดเตะได้ใน ' : 'Flying kick in ') + Math.ceil(me.nextFly - now) + 's', '#A9A396'); return; }
+    if (me.exhausted || me.st < FLYKICK.cost) { tooTired(); return; }
+    spendStamina(FLYKICK.cost);
+    me.nextFly = now + FLYKICK.cd; me.nextPunch = now + FLYKICK.len;
+    me.dir = me.face === 'l' ? 'left' : 'right';
+    startAct('flykick', FLYKICK.len);
+    me.fly = { t0: now, sx: me.x, dx: me.face === 'l' ? -1 : 1, done: false };
+    play('thud', 0.4);
+    send(true);
+  }
+  function updateFlyKick(now) {
+    const f = me.fly; if (!f) return;
+    if (me.act !== 'flykick') { me.fly = null; return; }
+    const p = Math.min(1, (now - f.t0) / FLYKICK.len);
+    const nx = f.sx + f.dx * FLYKICK.dist * Math.sin(p * Math.PI / 2);
+    if (!blocked(nx, me.y)) me.x = nx; else f.sx = me.x - f.dx * FLYKICK.dist * Math.sin(p * Math.PI / 2);
+    if (!f.done && p > 0.2) {
+      let best = null, bd = Infinity;
+      zombies.forEach((z) => { if (z.act === 'dead') return; const dx = (z.x - me.x) * f.dx, dy = Math.abs(z.y - me.y); if (dx > -20 && dx < 95 && dy < 48 && dx < bd) { best = z; bd = dx; } });
+      if (best) {
+        f.done = true;
+        const dmg = Math.round(me.dmg * FLYKICK.mult), id = uid();
+        if (best.hp - dmg <= 0) onKill();
+        if (amHost()) damageZombie(best, dmg, me.x, id, true);
+        else { best.act = 'down'; best.actUntil = now + 0.3; floatText(best.x, best.y, '-' + dmg, '#C8101A'); }
+        me.hit = { t: best.id, id, d: dmg, k: 1 }; me.hitUntil = now + 1.5;
+        playPunch(1); floatText(best.x, best.y - 40, 'FLYING KICK!', '#F3D9A0');
+        send(true);
+      }
+    }
+    if (p >= 1) me.fly = null;
   }
   function updateSmash(now) {
     const sm = me.smash; if (!sm) return;
@@ -3109,7 +3167,7 @@
       if (knock || wasDown || (shove && Math.random() < 0.3)) { startAct('down', DOWN_LEN); me.motion = 0; me.kb = (me.x >= fromX ? 1 : -1) * 200; if (!wasDown) floatText(me.x, me.y + 40, SANDBOX_MODE ? 'Knocked down! (E to get up — playground only)' : 'Knocked down! A friend must help you up', '#E0A93A'); }
       else if (shove) { startAct('pushed', 0.55); me.kb = (me.x >= fromX ? 1 : -1) * 520; floatText(me.x, me.y + 40, 'Shoved!', '#8C9BE0'); }
       else if (byFriend && me.rig && me.rig.anims.knocked) { startAct('knocked', 0.7); me.kb = (me.x >= fromX ? 1 : -1) * 320; }   // a teammate's punch sends you flying
-      else { startAct('hit', 0.35); me.kb = (me.x >= fromX ? 1 : -1) * 260; }
+      else if (me.act !== 'flykick') { startAct('hit', 0.35); me.kb = (me.x >= fromX ? 1 : -1) * 260; }   // mid-air, Kate takes the blow but keeps flying
       playPunch(1);
     }
     saveSoon();
@@ -3856,6 +3914,7 @@
     $('emotebtn').classList.toggle('on', !!EMOTES[charId]);
     if (charId !== 'oliver') { $('emotebtn').firstChild.textContent = getLang() === 'th' ? 'โพส' : 'POSE'; $('emotebtn').setAttribute('aria-label', 'Emote: pose for a photo'); }
     if (FINISHERS[charId]) $('smashlbl').textContent = FINISHERS[charId].label;
+    if (charId === 'kate') { $('smashlbl').textContent = 'FLY KICK'; $('smashbtn').setAttribute('aria-label', 'Flying kick'); }
     try { roomRow = await findRoom(code); } catch (e) {}
     // story and freestyle alike: everyone starts where their own story does, at 11:00 in the morning
     {

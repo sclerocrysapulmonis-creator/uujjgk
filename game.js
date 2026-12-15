@@ -51,16 +51,22 @@ const CHARACTERS = [
     bio: 'A parish priest in a pressed collar. Before the collar he sold his gun to whoever paid, in wars nobody here has heard of, and it left scars over most of his body. He is fifty-two and still stronger than men half his age. He prays for the dead, and he enjoys making them that way a little too much.',
     strength: '30-damage punches, the most stamina of anyone, and a mind harder than Adrian\'s. Gets hungry and tired slowly. Killing calms him. Carries a Glock: 5 rounds, one shot every 8 seconds.',
     weakness: 'Heavy and slow: the slowest survivor, cannot sprint, and the worst at sneaking. Too long without a kill and his mind frays. Stays awake for a week, but once he sleeps he is out for three days.' },
-  { id: 'kate', no: '07', name: 'Kate', role: 'POLICE OFFICER', age: 31, origin: 'CANADIAN', soon: true,
-    vals: [7, 6, 7, 8, 7, 8],
-    ability: 'BUILDING PLANS', abilityText: 'Her map shows every floor of the hotel, all 20, from wherever she stands.',
-    bio: 'An officer who was off duty for the weekend. She studied the hotel floor plans on the first night out of habit, and she still remembers every route.',
-    strength: 'Sees all 20 floors on her map; quiet on her feet.',
-    weakness: 'Not a heavy hitter.' }
+  { id: 'kate', no: '07', name: 'Kate', role: 'POLICE OFFICER', age: 46, origin: 'CANADIAN',
+    vals: [7, 7, 6, 7, 7, 8],
+    ability: 'BUILDING PLANS', abilityText: 'Her map shows every floor of the hotel, all 20, from wherever she stands. Press B for a flying kick that floors a zombie.',
+    bio: 'A police officer invited to a party in the hotel\'s function hall. She stepped out to the restroom, and when she came back the lights were out and everyone was gone. The tables are still set and the food is still warm.',
+    strength: 'Kicks hard (25), and a flying kick hits for nearly twice that and knocks zombies down. Sees all 20 floors on her map.',
+    weakness: 'The flying kick costs a lot of stamina and needs 6 seconds to come back. Her party dress and heels were not made for running.' },
+  { id: 'noel', no: '08', name: 'Noel', role: 'CHEMISTRY STUDENT', age: 24, origin: '', soon: true, lock: 'chapter2',
+    vals: [5, 4, 6, 6, 5, 8],
+    ability: 'LAB GENIUS', abilityText: 'A chemistry prodigy who also knows his way around technology.',
+    bio: 'A ginger university student in glasses, studying chemistry. A genius with a beaker and just as good with a circuit board. Playable from Chapter 2.',
+    strength: 'Chemistry and technology.',
+    weakness: 'Not a fighter.' }
 ];
 CHARACTERS.forEach((c) => { c.full = `assets/full-${c.id}.png`; c.chibi = `assets/chibi-${c.id}.png`; });
 // colored chibi drawn so far (shown beside the portrait on the select screen)
-['adrian', 'jerome', 'oliver', 'mina', 'sofia', 'christopher'].forEach((id) => { CHARACTERS.find((c) => c.id === id).chibiColor = `assets/chibi-${id}-color.png`; });
+['adrian', 'jerome', 'oliver', 'mina', 'sofia', 'christopher', 'kate'].forEach((id) => { CHARACTERS.find((c) => c.id === id).chibiColor = `assets/chibi-${id}-color.png`; });
 // select screen: the big picture on the torn paper. `seated` = a separate seated drawing, shown with the chibi beside it;
 // without one, the standing model is shown on its own. h = height on the 720-tall screen.
 // survivors that can be shown (they have drawings)
@@ -69,8 +75,8 @@ const ROSTER = CHARACTERS.filter((c) => !c.soon);
 const ADMIN_IDS = ['6b1d25a10564186dacd2'];          // Saynis AI
 function isAdmin(user) { return !!user && ADMIN_IDS.includes(user.$id); }
 function storyCleared(user) { return !!(user && user.prefs && user.prefs.storyCleared); }
-function canPlay(c, user) { return !!c && !c.soon && (c.lock !== 'story' || isAdmin(user) || storyCleared(user)); }
-const SELECT_ART = { adrian: { seated: true, h: 560 }, jerome: { seated: true, h: 560 }, sofia: { seated: true, h: 540 }, oliver: { seated: true, h: 560 }, mina: { seated: true, h: 560 }, christopher: { seated: true, h: 560 } };
+function canPlay(c, user) { return !!c && !c.soon && (!c.lock || c.lock !== 'story' || isAdmin(user) || storyCleared(user)); }
+const SELECT_ART = { adrian: { seated: true, h: 560 }, jerome: { seated: true, h: 560 }, sofia: { seated: true, h: 540 }, oliver: { seated: true, h: 560 }, mina: { seated: true, h: 560 }, christopher: { seated: true, h: 560 }, kate: { h: 600 } };
 CHARACTERS.forEach((c) => { c.select = { src: `assets/select/${c.id}.png`, ...SELECT_ART[c.id] }; });
 
 // ---- language: English or Thai, remembered on this device
@@ -111,10 +117,15 @@ const CHARACTERS_TH = {
     strength: 'หมัดแรง 30 Stamina มากที่สุดในทีม สติแข็งกว่า Adrian หิวช้าและเหนื่อยช้า ยิ่งฆ่ายิ่งใจนิ่ง พกปืน Glock 5 นัด ยิงได้ทุก 8 วินาที',
     weakness: 'ตัวหนัก ขยับช้าที่สุด Sprint ไม่ได้ ย่องเงียบได้แย่ที่สุด ถ้าไม่ได้ฆ่าซอมบี้นานๆ สติจะลด อยู่ได้ทั้งอาทิตย์โดยไม่นอน แต่ถ้านอนต้องหลับติดกัน 3 วัน' },
   kate: { role: 'ตำรวจ', origin: 'แคนาดา', ability: 'แปลนอาคาร',
-    abilityText: 'แผนที่ของเธอดูได้ทุกชั้นของโรงแรม ครบทั้ง 20 ชั้น ไม่ว่าจะยืนอยู่ตรงไหน',
-    bio: 'ตำรวจหญิงที่ลาพักสุดสัปดาห์ คืนแรกเธอนั่งดูแปลนโรงแรมตามความเคยชิน และยังจำได้ทุกเส้นทาง',
-    strength: 'ดูแผนที่ได้ทั้ง 20 ชั้น ฝีเท้าเงียบ',
-    weakness: 'ตีไม่แรงนัก' }
+    abilityText: 'แผนที่ของเธอดูได้ทุกชั้นของโรงแรม ครบทั้ง 20 ชั้น ไม่ว่าจะยืนอยู่ตรงไหน กด B เพื่อโดดเตะให้ซอมบี้ล้ม',
+    bio: 'ตำรวจหญิงที่ถูกชวนมางานเลี้ยงในห้องจัดเลี้ยงของโรงแรม เธอออกไปเข้าห้องน้ำ พอกลับมาไฟก็ดับและทุกคนก็หายไปหมด โต๊ะยังจัดไว้ อาหารยังอุ่นอยู่',
+    strength: 'เตะแรง (25) โดดเตะแรงเกือบสองเท่าและทำให้ซอมบี้ล้ม ดูแผนที่ได้ทั้ง 20 ชั้น',
+    weakness: 'โดดเตะใช้ Stamina เยอะ และต้องรอ 6 วินาทีถึงจะเตะได้อีก ชุดงานเลี้ยงกับรองเท้าส้นสูงไม่เหมาะกับการวิ่ง' },
+  noel: { role: 'นักศึกษาเคมี', origin: '', ability: 'อัจฉริยะห้องแล็บ',
+    abilityText: 'อัจฉริยะด้านเคมี และเก่งเรื่องเทคโนโลยี',
+    bio: 'หนุ่มผมส้มใส่แว่น นักศึกษามหาลัยสาขาวิทย์เคมี เก่งทั้งเรื่องสารเคมีและเทคโนโลยี เล่นได้ตั้งแต่ Chapter 2',
+    strength: 'เคมีและเทคโนโลยี',
+    weakness: 'ไม่ถนัดการต่อสู้' }
 };
 // the survivor's text in the chosen language
 function localize(c) { return c && getLang() === 'th' ? { ...c, ...CHARACTERS_TH[c.id] } : c; }
