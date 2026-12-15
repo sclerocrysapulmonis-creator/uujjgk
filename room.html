@@ -437,7 +437,12 @@
     return r;
   }
   function fill(x0, y0, x1, y1, ch) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) GRID[y + OY][x] = ch; }
-  function door(x, y, w, h, ch = 'h') { fill(x, y, x + w - 1, y + h - 1, ch); }
+  // Doorways in a wall get a real door (closed until someone walks up to it; see updateDoors). Wide openings stay open.
+  const DOORS = []; let NO_DOORS = false;
+  function door(x, y, w, h, ch = 'h') {
+    fill(x, y, x + w - 1, y + h - 1, ch);
+    if (!NO_DOORS && h === 1 && w <= 3) DOORS.push({ x: x * T, y: (y + OY) * T, w: w * T, h: T, f: FL, open: 0, idle: 9 });
+  }
   function clock(x, y) { WALL_CLOCKS.add(x + ',' + (y + OY)); }
   // Furniture: x, y, w, h = footprint (collides); tall = drawn height above it.
   // `box` marks a container you can search (E); its loot is rolled from `box` below, the same for everyone in the room.
@@ -490,11 +495,11 @@
     const bx = x1 - 5;
     if (top) { fill(bx, 1, bx, 6, '#'); fill(bx, 6, x1 - 1, 6, '#'); fill(bx + 1, 1, x1 - 1, 5, 'q'); door(x1 - 3, 6, 2, 1, 'q'); }
     else { fill(bx, 26, bx, 31, '#'); fill(bx, 26, x1 - 1, 26, '#'); fill(bx + 1, 27, x1 - 1, 31, 'q'); door(x1 - 3, 26, 2, 1, 'q'); }
-    // one bed, drawn side-on, against the left wall: the rest of the room stays open to walk through
-    add('bed', x0 + 1.2, Y(4.4, 2.1), 4.12, 2.1, 30, { art: 'bed-side' });
-    add('tvdesk', x0 + 1.5, Y(1.1, 0.8), 3, 0.8, 40, { box: 'drawers', cname: 'TV desk', cid: id + '-tv' });
-    add('minibar', x0 + 5.2, Y(1.1, 0.9), 1.4, 0.9, 60, { box: 'minibar', cname: 'Minibar', cid: id + '-mini' });
-    add('wardrobe', x1 - 2.9, Y(7.3, 1), 1.8, 1, 120, { box: 'wardrobe', cname: 'Wardrobe', cid: id + '-ward' });
+    // the bed upright in the corner by the window wall, the wardrobe along the side wall under it, the bathroom opposite
+    add('bed', x0 + 1.6, Y(1.1, 3.0), 2.6, 3.0, 30, { art: 'bed-up' });
+    add('wardrobe', x0 + 1.05, Y(5.0, 3.1), 1.15, 3.1, 70, { box: 'wardrobe', cname: 'Wardrobe', cid: id + '-ward' });
+    add('tvdesk', x0 + 5.0, Y(1.1, 0.8), 2.6, 0.8, 40, { box: 'drawers', cname: 'TV desk', cid: id + '-tv' });
+    add('minibar', x0 + 7.4, Y(1.1, 0.9), 1.3, 0.9, 60, { box: 'minibar', cname: 'Minibar', cid: id + '-mini' });
     if (num % 3 || PACKED_ROOMS.includes(id)) add('luggage', x0 + 6.6, Y(10.5, 0.8), 1.4, 0.8, 44, { box: 'suitcase', cname: 'Suitcase', cid: id + '-case' });
     add('rtable', x1 - 3.6, Y(11, 1.4), 1.6, 1.4, 26);
     // bathroom
@@ -520,7 +525,9 @@
   room('', 0, 15, 55, 19, 'h');
   room('LOBBY', 0, 19, 28, 37, '.'); room('STAFF ROOM', 42, 19, 55, 31, 'b');
   fill(5, 22, 22, 30, 'c');
+  NO_DOORS = true;    // the lobby's openings stay open
   [[8, 15, 2, 1, 'h'], [18, 6, 1, 2, 'w'], [27, 15, 3, 1, 'h'], [46, 15, 2, 1, 'h'], [12, 19, 4, 1, 'h'], [48, 19, 2, 1, 'h']].forEach((d) => door(...d));
+  NO_DOORS = false;
   core(19);
   ['18,19', '9,0', '50,19'].forEach((k) => WALL_CLOCKS.add(k));
   // painted columns (lobby art): the base near the carpet is solid; the column is drawn reaching toward the wall
@@ -741,9 +748,9 @@
     const at = (f, x, y, extra) => ({ x: x * T, y: (y + oyOf(f)) * T, f, ...extra });
     SPAWNS.adrian = at(8, 3.4, 10.4, { dir: 'down', room: '801' });                         // his single room
     SPAWNS.jerome = at(8, 17.6, 10.4, { dir: 'down', room: '802' });                        // stayed in while his friends went to eat
-    SPAWNS.oliver = at(10, 26.0, 8.6, { dir: 'down', room: '1002', hide: true });           // hiding in the wardrobe
+    SPAWNS.oliver = at(10, 16.75, 8.2, { dir: 'left', room: '1002', hide: true });          // hiding in the wardrobe
     SPAWNS.sofia = at(10, 40.0, 4.3, { dir: 'down', room: '1003' });                        // in the bathroom
-    SPAWNS.mina = at(10, 45.0, 3.6, { dir: 'up', room: '1004' });                           // staring at the dead TV
+    SPAWNS.mina = at(10, 48.3, 3.4, { dir: 'up', room: '1004' });                           // staring at the dead TV
     SPAWNS.kate = at(2, 14.0, 4.6, { dir: 'down' });                                         // back from the restroom: the party hall is empty
   }
 
@@ -1197,9 +1204,33 @@
     a._last = P;
   }
 
+  // Lying in an upright bed, seen from above: a whole drawing per outfit (Adrian so far)
+  const SLEEP_ART = { adrian: ['aj+as_p', 'as_p', 'none_p', 'aj_b', 'aj+as_b', 'as_b', 'none_b'] };
+  const SLEEP_IMG = {};
+  function sleepArt(a) {
+    const keys = SLEEP_ART[a.char]; if (!keys) return null;
+    const worn = wornBy(a);
+    const tops = ['aj', 'as'].filter((k) => worn.some((id) => ITEMS[id] && ITEMS[id].art === k));
+    const legs = worn.some((id) => ITEMS[id] && ITEMS[id].garment === 'bottom') ? 'p' : 'b';
+    let key = (tops.join('+') || 'none') + '_' + legs;
+    if (!keys.includes(key)) key = legs === 'p' ? 'aj+as_p' : 'aj+as_b';
+    const id = a.char + '/' + key;
+    if (!SLEEP_IMG[id]) { const im = new Image(); im.src = `assets/sleep/${id}.png`; SLEEP_IMG[id] = im; }
+    return ready(SLEEP_IMG[id]) ? SLEEP_IMG[id] : null;
+  }
+  function bedUnder(a) {
+    return (RESTS_F[floorAt(a.y)] || []).find((p) => p.kind === 'bed' && p.art === 'bed-up' && a.x >= p.x && a.x <= p.x + p.w && a.y >= p.y - 30 && a.y <= p.y + p.h + 30);
+  }
+  function drawSleeper(a, bed, im) {
+    const bi = GUEST_ART['bed-up'], bh = bed.w * bi.naturalHeight / bi.naturalWidth, btop = bed.y + bed.h - bh;
+    const h = bh * 0.86, w = h * im.naturalWidth / im.naturalHeight, b = Math.sin(performance.now() / 1000 / 3.6 * Math.PI * 2) * 1.2;
+    ctx.drawImage(im, bed.x + bed.w / 2 - w / 2, btop + bh * 0.03 + b, w, h);
+  }
   function drawActor(a, t, isMe) {
     const rig = rigFor(a);
-    if (rig) drawColored(a, t, rig, isMe);
+    const bed = a.sleeping && a.act !== 'dead' ? bedUnder(a) : null, sl = bed && sleepArt(a);
+    if (sl) drawSleeper(a, bed, sl);
+    else if (rig) drawColored(a, t, rig, isMe);
     else {
       const set = loadChar(spriteSetOf(a));
       const a2 = (a.sleeping || a.act === 'down') && a.act !== 'dead' ? { ...a, act: 'dead', motion: 0 } : a;   // asleep: lies down like the fallen pose
@@ -1444,6 +1475,35 @@
       } });
     }
   }
+  // A door leaf filling the doorway up to wall height; it swings away from you as it opens (narrows toward its hinge).
+  function doorItems(items) {
+    const v = viewTiles();
+    const runs = seeThroughRuns(v);
+    (DOORS_F[curFloor] || []).forEach((d) => {
+      const tx = Math.floor(d.x / T), ty = Math.floor(d.y / T);
+      if (ty < v.y0 || ty > Math.min(v.yMax, v.y1 + 4) || tx + d.w / T < v.x0 || tx > v.x1) return;
+      const base = d.y + T;
+      const behind = !!me && me.x > d.x - T && me.x < d.x + d.w + T && me.y < base + 4 && me.y > base - WALL_H - 60;   // you're in the doorway or just behind it
+      items.push({ y: base - 0.1, draw: () => {
+        if (behind) ctx.globalAlpha = 0.28;
+        const top = base - WALL_H;
+        ctx.fillStyle = '#2E2A26'; ctx.fillRect(d.x - 0.5, d.y - WALL_H - 0.5, d.w + 1, 14);          // lintel (top of the wall over the door)
+        ctx.fillStyle = '#1B1714'; ctx.fillRect(d.x, top + 12, d.w, WALL_H - 12);                     // the dark doorway behind
+        const lw = d.w * (1 - d.open * 0.86);
+        if (lw > 1) {
+          const g = ctx.createLinearGradient(d.x, 0, d.x + lw, 0);
+          g.addColorStop(0, '#5B3F2C'); g.addColorStop(1, d.open > 0.02 ? '#3E2A1D' : '#6E4E37');
+          ctx.fillStyle = g; ctx.fillRect(d.x + 3, top + 14, lw - 6, WALL_H - 16);
+          ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 2; ctx.strokeRect(d.x + 3, top + 14, lw - 6, WALL_H - 16);
+          if (lw > d.w * 0.4) {
+            ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.strokeRect(d.x + 12, top + 28, lw - 24, WALL_H * 0.32); ctx.strokeRect(d.x + 12, top + 40 + WALL_H * 0.32, lw - 24, WALL_H * 0.32);
+            ctx.fillStyle = '#C8A96A'; ctx.beginPath(); ctx.arc(d.x + lw - 16, top + WALL_H * 0.58, 4, 0, 7); ctx.fill();   // handle
+          }
+        }
+        ctx.globalAlpha = 1;
+      } });
+    });
+  }
   function drawWalls() {
     const v = viewTiles();
     for (let ty = v.y0; ty <= v.y1; ty++) for (let tx = v.x0; tx <= v.x1; tx++) {
@@ -1684,7 +1744,31 @@
   function blocked(x, y) {
     const l = x - HIT.w / 2, t = y - HIT.h, r = x + HIT.w / 2, b = y;
     for (let ty = Math.floor(t / T); ty <= Math.ceil(b / T) - 1; ty++) for (let tx = Math.floor(l / T); tx <= Math.ceil(r / T) - 1; tx++) if (isWall(tx, ty)) return true;
+    if ((DOORS_F[floorAt(y)] || []).some((d) => d.open < 0.8 && l < d.x + d.w && r > d.x && t < d.y + d.h && b > d.y)) return true;   // a door that isn't open yet
     return SOLIDS_F[floorAt(y)].some((s) => l < s.x + s.w && r > s.x && t < s.y + s.h && b > s.y);
+  }
+  // Doors open by themselves when someone walks up (a survivor quickly, a zombie pushing slowly) and swing shut
+  // a moment after everyone has gone. Nobody gets through until it is open: running through a doorway costs time.
+  const DOORS_F = {}; DOORS.forEach((d) => (DOORS_F[d.f] = DOORS_F[d.f] || []).push(d));
+  const DOOR = { near: 58, depth: 84, open: 2.6, zopen: 0.9, shut: 1.8, stay: 1.4 };
+  function updateDoors(dt) {
+    const by = {};
+    const put = (a, z) => { if (!a || a.act === 'dead') return; const f = floorAt(a.y); (by[f] = by[f] || []).push([a.x, a.y, z]); };
+    if (me && !me.hidden) put(me, false);
+    others.forEach((o) => put(o, false));
+    zombies.forEach((z) => put(z, true));
+    Object.entries(DOORS_F).forEach(([f, list]) => {
+      const who = by[f] || [];
+      list.forEach((d) => {
+        const cx = d.x + d.w / 2, cy = d.y + d.h;
+        let survivor = false, zombie = false;
+        for (const [x, y, z] of who) if (Math.abs(x - cx) < d.w / 2 + DOOR.near && Math.abs(y - cy) < DOOR.depth) { if (z) zombie = true; else survivor = true; }
+        const was = d.open;
+        if (survivor || zombie) { d.idle = 0; d.open = Math.min(1, d.open + dt * (survivor ? DOOR.open : DOOR.zopen)); }
+        else if ((d.idle += dt) > DOOR.stay) d.open = Math.max(0, d.open - dt * DOOR.shut);
+        if (was === 0 && d.open > 0 && +f === curFloor && Math.hypot(cx - me.x, cy - me.y) < 600) play('thud', 0.15);
+      });
+    });
   }
 
   let curFloor = 1;        // the floor you are on (what gets drawn)
@@ -1724,7 +1808,7 @@
     const now = performance.now() / 1000;
     curFloor = floorAt(me.y);
     if (['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote', 'shoot', 'flykick'].includes(me.act) && now > me.actUntil) { me.act = ''; send(true); }
-    updateSmash(now); updateSmashBtn(); updateFlyKick(now); updateChips(now);
+    updateSmash(now); updateSmashBtn(); updateFlyKick(now); updateChips(now); updateDoors(dt);
     if ((punchHeld || keys.has(' ') || keys.has('f')) && !me.act && now >= me.nextPunch && !me.sleeping && !(openBox)) attack();
     if ((me.act === 'emote' || ((me.act === 'eat' || me.act === 'drink') && !(me.rig && me.rig.anims['side-snack-walk']))) && me.motion) { me.act = ''; send(true); }   // walking off ends the snack / emote (Adrian can eat on the move)
     if (!!$('emotebtn').classList.contains('active') !== (me.act === 'emote')) $('emotebtn').classList.toggle('active', me.act === 'emote');
@@ -1833,7 +1917,7 @@
     others.forEach((o) => { if (!o.hidden && floorAt(o.y) === curFloor) items.push({ y: sortY(o), draw: () => drawActor(o, t, false) }); });
     zombies.forEach((z) => { if (floorAt(z.y) === curFloor && canSee(z.x, z.y - 30)) items.push({ y: z.act === 'dead' ? z.y - 40 : z.y, draw: () => drawZombie(z, t) }); });
     if (!me.hidden) items.push({ y: sortY(me), draw: () => drawActor(me, t, true) });
-    wallItems(items);
+    wallItems(items); doorItems(items);
     items.sort((a, b) => a.y - b.y).forEach((i) => i.draw());
     drawDrops();
     drawVision();
@@ -2847,7 +2931,8 @@
     CONTAINERS_F[curFloor].forEach((p) => { if (p.only && p.only !== me.char) return; if (p.box === 'batspot' && !boxItems(p).length) return; const d = boxDistance(p); if (d < bd) { best = p; bd = d; } });
     nearBox = best;
     nearRest = null;
-    if (!best) { let rd = 60; RESTS_F[curFloor].forEach((p) => { const d = boxDistance(p); if (d < rd) { nearRest = p; rd = d; } }); }
+    { let rd = 60; RESTS_F[curFloor].forEach((p) => { const d = boxDistance(p); if (d < rd) { nearRest = p; rd = d; } });
+      if (nearRest && best && rd <= bd) best = nearBox = null; else if (best) nearRest = null; }   // the bed beside the wardrobe: whichever is closer
     $('prompt').hidden = (!best && !nearRest) || !!openBox || me.act === 'dead';
     if (best) $('prompt-text').textContent = (best.box === 'batspot' ? 'Pick up ' : 'Search ') + best.cname;
     else if (nearRest) $('prompt-text').textContent = me.sleeping ? 'Wake up' : (nearRest.kind === 'bed' ? 'Sleep in bed' : 'Nap on sofa');
