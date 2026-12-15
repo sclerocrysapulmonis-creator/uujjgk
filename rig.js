@@ -408,6 +408,17 @@ window.Rig = (() => {
           pose: (e) => ({ layers: [{ p: 'side-hurt', x: 6 + Math.sin(e * 60) * 3 * Math.max(0, 1 - e * 2.5) }], shadow: 1 })
         }
       });
+      // eating while walking: the eating drawings ride on walking legs (the leg cycle runs off the same clock)
+      if (cfg.kind === 'adrian') Object.assign(anims, Object.fromEntries(['snack', 'chips', 'water'].map((k) => [`side-${k}-walk`, {
+          view: 'side', label: (k === 'water' ? 'DRINK' : 'EAT ' + k.toUpperCase()) + ' + WALK', parts: [...anims[`side-${k}`].parts], oneShot: anims[`side-${k}`].oneShot,
+          pose: (e, C = 0.95) => {
+            const p = (e / C) % 1, sw = Math.sin(TAU * p), rise = 1 - Math.abs(sw);
+            const lift = (a) => Math.pow(Math.max(0, Math.cos(TAU * p + a)), 1.5) * 12;
+            const yb = -rise * 7;
+            const top = anims[`side-${k}`].pose(e).layers.filter((L) => L.p !== 'side-leg');
+            return { layers: [legL(-0.34 * sw, { f: 'dim', x: 6, y: -lift(Math.PI) }), legL(0.34 * sw, { y: -lift(0) }), ...top.map((L) => ({ ...L, y: (L.y || 0) + yb }))], shadow: 1 - rise * 0.05 };
+          }
+        }])));
       // two groups of layers: the new group fades in on top, then the old one fades out underneath
       const groupSwap = (A, B, k) => {
         return clamp01(k) < 0.5 ? A : B;      // clean cut, never a blend (see swap)

@@ -1112,7 +1112,10 @@
       else if (a.act === 'push') key = has('side-push') ? 'side-push' : 'side-idle';
       else if (a.act === 'pushed') key = has('side-pushed') ? 'side-pushed' : 'side-idle';
       else if (a.act === 'hit') key = has('side-hurt') ? 'side-hurt' : 'side-idle';
-      else if ((a.act === 'eat' || a.act === 'drink') && !a.motion && has('side-' + (a.eatKind || (a.act === 'drink' ? 'water' : 'snack')))) { key = 'side-' + (a.eatKind || (a.act === 'drink' ? 'water' : 'snack')); clock = since; }
+      else if ((a.act === 'eat' || a.act === 'drink') && has('side-' + (a.eatKind || (a.act === 'drink' ? 'water' : 'snack')))) {
+        key = 'side-' + (a.eatKind || (a.act === 'drink' ? 'water' : 'snack')) + (a.motion && has('side-snack-walk') ? '-walk' : '');
+        clock = since; if (a.motion) C = 0.95 * 150 / sp.walk * (a.motion === 4 ? 1.9 : a.motion === 2 || a.motion === 3 ? 0.55 : 1);
+      }
       else if (crouch && has('side-crouch')) { key = a.motion ? 'side-crouch-walk' : t - (a._movedAt ?? -9) < 0.35 ? 'side-crouch-stop' : 'side-crouch'; C = 0.9 * 150 / sp.walk; }
       else if (crit && has('side-hurt-walk')) key = a.motion ? 'side-hurt-walk' : 'side-hurt-idle';
       else if (armed && a.motion && has('side-bat-walk')) { key = 'side-bat-walk'; C = (a.motion === 2 || a.motion === 3 ? 0.5 : 0.95) * 150 / sp.walk * (a.motion === 4 ? 1.9 : 1) * (a.motion === 3 ? 0.75 : 1); }   // bat on the shoulder
@@ -1719,7 +1722,7 @@
     if (['punch', 'hit', 'knocked', 'down', 'push', 'pushed', 'eat', 'drink', 'smash', 'emote', 'shoot', 'flykick'].includes(me.act) && now > me.actUntil) { me.act = ''; send(true); }
     updateSmash(now); updateSmashBtn(); updateFlyKick(now);
     if ((punchHeld || keys.has(' ') || keys.has('f')) && !me.act && now >= me.nextPunch && !me.sleeping && !(openBox)) attack();
-    if ((me.act === 'eat' || me.act === 'drink' || me.act === 'emote') && me.motion) { me.act = ''; send(true); }   // walking off ends the snack / emote
+    if ((me.act === 'emote' || ((me.act === 'eat' || me.act === 'drink') && !(me.rig && me.rig.anims['side-snack-walk']))) && me.motion) { me.act = ''; send(true); }   // walking off ends the snack / emote (Adrian can eat on the move)
     if (!!$('emotebtn').classList.contains('active') !== (me.act === 'emote')) $('emotebtn').classList.toggle('active', me.act === 'emote');
     if (me.kb) { // knockback slide after being hit
       const sx = me.x + me.kb * dt;
