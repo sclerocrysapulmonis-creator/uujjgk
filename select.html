@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter/600.css">
 <script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
+<script src="i18n-ko.js"></script>
 <script src="game.js"></script>
 <script src="friends.js" defer></script>
 <style>
@@ -214,14 +215,14 @@
           openSlot: 'Open slot · join with code ', host: 'Host', locked: 'Locked', choosing: 'Choosing…', player: 'Player ',
           tooSlow: 'TOO SLOW! SOMEONE JUST TOOK ', view: 'View ',
           mode: 'GAME MODE', story: 'STORY', free: 'FREESTYLE', test: 'TEST', storyNote: 'Scenes and dialogue for your group (draft)', freeNote: 'Free play, no story', testNote: 'A grey test area to try things out with friends', hostPicks: 'The host picks the mode' },
-    th: { hint: 'GRAND MERIDIAN HOTEL · เลือกผู้รอดชีวิต · ใครกดเลือกก่อนได้ตัวนั้น', ability: 'ความสามารถพิเศษ', mine: 'ตัวละครของคุณ',
-          room: 'ผู้เล่นในห้อง', copy: 'คัดลอกลิงก์', copied: 'คัดลอกแล้ว', leave: 'ออก', start: 'เริ่มเกม', takenBy: 'ถูกเลือกโดย', you: 'คุณ',
-          yourPick: 'ของคุณ', taken: 'มีคนเลือกแล้ว', available: 'ว่าง', lockedStory: 'ผ่านสตอรี่ก่อน', lockedStoryHint: 'ต้องผ่านสตอรี่ก่อนจึงจะเล่นตัวนี้ได้', cancel: 'ยกเลิกการเลือก', switchTo: 'เปลี่ยนเป็น ', lockIn: 'เลือก ',
-          openSlot: 'ช่องว่าง · เข้าร่วมด้วยรหัส ', host: 'หัวห้อง', locked: 'เลือกแล้ว', choosing: 'กำลังเลือก…', player: 'ผู้เล่น ',
-          tooSlow: 'ช้าไปนิด! มีคนเพิ่งเลือก ', view: 'ดู ',
-          mode: 'โหมดเกม', story: 'STORY', free: 'FREESTYLE', test: 'ทดสอบ', storyNote: 'มีฉากและบทพูดตามกลุ่มตัวละคร (ฉบับร่าง)', freeNote: 'เล่นอิสระ ไม่มีเนื้อเรื่อง', testNote: 'พื้นที่สีเทาไว้ทดสอบต่างๆ กับเพื่อน', hostPicks: 'หัวห้องเป็นคนเลือกโหมด' }
+    th: { hint: K('GRAND MERIDIAN HOTEL · เลือกผู้รอดชีวิต · ใครกดเลือกก่อนได้ตัวนั้น'), ability: K('ความสามารถพิเศษ'), mine: K('ตัวละครของคุณ'),
+          room: K('ผู้เล่นในห้อง'), copy: K('คัดลอกลิงก์'), copied: K('คัดลอกแล้ว'), leave: K('ออก'), start: K('เริ่มเกม'), takenBy: K('ถูกเลือกโดย'), you: K('คุณ'),
+          yourPick: K('ของคุณ'), taken: K('มีคนเลือกแล้ว'), available: K('ว่าง'), lockedStory: K('ผ่านสตอรี่ก่อน'), lockedStoryHint: K('ต้องผ่านสตอรี่ก่อนจึงจะเล่นตัวนี้ได้'), cancel: K('ยกเลิกการเลือก'), switchTo: K('เปลี่ยนเป็น '), lockIn: K('เลือก '),
+          openSlot: K('ช่องว่าง · เข้าร่วมด้วยรหัส '), host: K('หัวห้อง'), locked: K('เลือกแล้ว'), choosing: K('กำลังเลือก…'), player: K('ผู้เล่น '),
+          tooSlow: K('ช้าไปนิด! มีคนเพิ่งเลือก '), view: K('ดู '),
+          mode: K('โหมดเกม'), story: 'STORY', free: 'FREESTYLE', test: K('ทดสอบ'), storyNote: K('มีฉากและบทพูดตามกลุ่มตัวละคร (ฉบับร่าง)'), freeNote: K('เล่นอิสระ ไม่มีเนื้อเรื่อง'), testNote: K('พื้นที่สีเทาไว้ทดสอบต่างๆ กับเพื่อน'), hostPicks: K('หัวห้องเป็นคนเลือกโหมด') }
   };
-  const t = (k) => T[getLang()][k];
+  const t = (k) => T[getLang() === 'en' ? 'en' : 'th'][k];
   function applyStatic() {
     $('t-hint').textContent = t('hint'); $('t-ability').textContent = t('ability'); $('mine').textContent = t('mine');
     $('t-room').textContent = t('room'); $('t-mode').textContent = t('mode'); $('copy-hint').textContent = t('copy'); $('leave').textContent = t('leave'); $('start').textContent = t('start');

@@ -11,6 +11,7 @@
   if (new URLSearchParams(location.search).has('sandbox')) document.write('<script src="sandbox.js"><\/script>');
   else document.write('<script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"><\/script>');
 </script>
+<script src="i18n-ko.js"></script>
 <script src="game.js"></script>
 <script src="friends.js" defer></script>
 <script src="rig.js"></script>
@@ -436,8 +437,8 @@
   const oyOf = (f) => (f - 1) * FH;                                    // first tile row of floor f
   const floorAt = (y) => Math.max(1, Math.min(NFLOORS, 1 + Math.floor(y / T / FH)));
   const FLOOR_NAMES = { 1: 'LOBBY', 2: 'CONFERENCE', 3: 'FITNESS & SPA', 4: 'SERVICE', 18: 'SUITES', 19: 'SKY LOUNGE', 20: 'ROOFTOP' };
-  const FLOOR_NAMES_TH = { 1: 'ล็อบบี้', 2: 'ห้องประชุม', 3: 'ฟิตเนสและสปา', 4: 'ฝ่ายบริการ', 18: 'ห้องสวีท', 19: 'สกายเลานจ์', 20: 'ดาดฟ้า' };
-  const floorName = (f) => f === TEST_F ? (getLang() === 'th' ? 'พื้นที่ทดสอบ' : 'TEST AREA') : getLang() === 'th' ? 'ชั้น ' + f + ' · ' + (FLOOR_NAMES_TH[f] || 'ห้องพัก') : f + 'F · ' + (FLOOR_NAMES[f] || 'GUEST ROOMS');
+  const FLOOR_NAMES_TH = { 1: K('ล็อบบี้'), 2: K('ห้องประชุม'), 3: K('ฟิตเนสและสปา'), 4: K('ฝ่ายบริการ'), 18: K('ห้องสวีท'), 19: K('สกายเลานจ์'), 20: K('ดาดฟ้า') };
+  const floorName = (f) => f === TEST_F ? (getLang() !== 'en' ? K('พื้นที่ทดสอบ') : 'TEST AREA') : getLang() !== 'en' ? K('ชั้น ') + f + ' · ' + (FLOOR_NAMES_TH[f] || K('ห้องพัก')) : f + 'F · ' + (FLOOR_NAMES[f] || 'GUEST ROOMS');
   const ROOMS_DEF = [];    // named rooms (labels on the floor and the phone map)
   const PROPS = [];
   const STAIRS = {};       // floor → stairwell rectangle (tiles, absolute rows)
@@ -1705,7 +1706,7 @@
   $('c').addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse' || !me || callOpen()) return;
     if (e.button === 0) attack();
-    else if (e.button === 2) { e.preventDefault(); if (me.canPush) push(); else floatText(me.x, me.y + 40, getLang() === 'th' ? 'ผลักไม่ได้' : "Can't push", '#A9A396'); }
+    else if (e.button === 2) { e.preventDefault(); if (me.canPush) push(); else floatText(me.x, me.y + 40, getLang() !== 'en' ? K('ผลักไม่ได้') : "Can't push", '#A9A396'); }
   });
   $('c').addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('blur', () => keys.clear());
@@ -1844,7 +1845,7 @@
   function leaveHiding() {
     if (!me.hidden) return;
     me.hidden = false;
-    floatText(me.x, me.y - 120, getLang() === 'th' ? 'ออกมาจากตู้เสื้อผ้า' : 'Climbed out of the wardrobe', '#EDE6D6');
+    floatText(me.x, me.y - 120, getLang() !== 'en' ? K('ออกมาจากตู้เสื้อผ้า') : 'Climbed out of the wardrobe', '#EDE6D6');
     send(true);
   }
   function updateWhere() {
@@ -2739,14 +2740,14 @@
     me.inv.items.splice(i, 1); me.held = null;
     me.inv.wear[it.garment] = s.id;
     if (old) me.inv.items.splice(i, 0, { id: old, n: 1 });       // what you had on goes where the new one was
-    floatText(me.x, me.y + 40, (getLang() === 'th' ? 'ใส่ ' : 'Put on ') + it.name, '#F3D9A0');
+    floatText(me.x, me.y + 40, (getLang() !== 'en' ? K('ใส่ ') : 'Put on ') + it.name, '#F3D9A0');
     afterWear();
   }
   function takeOff(slot) {
     const id = me.inv.wear[slot]; if (!id || me.act === 'dead') return;
-    if (me.inv.items.length >= me.inv.slots) { floatText(me.x, me.y + 40, getLang() === 'th' ? 'กระเป๋าเต็ม ถอดไม่ได้' : 'No room in your pockets', '#E0A93A'); return; }
+    if (me.inv.items.length >= me.inv.slots) { floatText(me.x, me.y + 40, getLang() !== 'en' ? K('กระเป๋าเต็ม ถอดไม่ได้') : 'No room in your pockets', '#E0A93A'); return; }
     delete me.inv.wear[slot]; invAdd(id);
-    floatText(me.x, me.y + 40, (getLang() === 'th' ? 'ถอด ' : 'Took off ') + ITEMS[id].name, '#F3D9A0');
+    floatText(me.x, me.y + 40, (getLang() !== 'en' ? K('ถอด ') : 'Took off ') + ITEMS[id].name, '#F3D9A0');
     afterWear();
   }
   function afterWear() { invDirty = true; renderInventory(); renderBody(); saveSoon(); send(true); }
@@ -2760,8 +2761,8 @@
     if (it.kit) { heal(); return; }
     if (it.keep) { floatText(me.x, me.y + 40, 'Nothing to use the ' + it.name.toLowerCase() + ' on yet', '#A9A396'); return; }
     if (it.empty && fillBottle(i)) return;
-    if (it.plank) { const d = nearDoor(); if (d) boardDoor(d); else floatText(me.x, me.y + 40, getLang() === 'th' ? 'ไปยืนที่ประตูแล้วกด E เพื่อตอกปิด' : 'Stand at a door and press E to board it up', '#A9A396'); return; }
-    if (it.empty) { floatText(me.x, me.y + 40, getLang() === 'th' ? 'ขวดเปล่า · เก็บไว้เติมน้ำ' : 'Empty · keep it to refill with water', '#A9A396'); return; }
+    if (it.plank) { const d = nearDoor(); if (d) boardDoor(d); else floatText(me.x, me.y + 40, getLang() !== 'en' ? K('ไปยืนที่ประตูแล้วกด E เพื่อตอกปิด') : 'Stand at a door and press E to board it up', '#A9A396'); return; }
+    if (it.empty) { floatText(me.x, me.y + 40, getLang() !== 'en' ? K('ขวดเปล่า · เก็บไว้เติมน้ำ') : 'Empty · keep it to refill with water', '#A9A396'); return; }
     if (it.bites) { startChips(s); return; }
     if (it.wear) {
       me.sanity = clamp(me.sanity + it.mind); invRemoveAt(i);
@@ -2861,7 +2862,7 @@
     me.eatKind = 'chips'; me.eatOff = off;
     startAct('eat', CHIPS.len - off);
     me.chips = { s, t0: performance.now() / 1000 - off, next: done };
-    floatText(me.x, me.y + 40, (getLang() === 'th' ? 'มันฝรั่งทอด · เหลือ ' : 'Chips · ') + left + (getLang() === 'th' ? ' กำ' : ' handfuls left'), '#F3D9A0');
+    floatText(me.x, me.y + 40, (getLang() !== 'en' ? K('มันฝรั่งทอด · เหลือ ') : 'Chips · ') + left + (getLang() !== 'en' ? K(' กำ') : ' handfuls left'), '#F3D9A0');
     send(true);
   }
   function updateChips(now) {
@@ -2874,7 +2875,7 @@
     me.food = clamp(me.food + it.food); me.water = clamp(me.water + it.water);
     c.next++;
     c.s.u = CHIPS.n - c.next;
-    if (c.s.u <= 0) { invRemoveAt(i); me.chips = null; floatText(me.x, me.y, getLang() === 'th' ? 'กินมันฝรั่งทอดหมดถุง' : 'Finished the chips', '#F3D9A0'); }
+    if (c.s.u <= 0) { invRemoveAt(i); me.chips = null; floatText(me.x, me.y, getLang() !== 'en' ? K('กินมันฝรั่งทอดหมดถุง') : 'Finished the chips', '#F3D9A0'); }
     invDirty = true; renderInventory(); updateCard(); saveSoon();
   }
   function useHeld() { const i = heldIndex(); if (i < 0) return; useSlot(i); }
@@ -2997,7 +2998,7 @@
     if (me.hidden) {
       nearBox = null; nearRest = null;
       $('prompt').hidden = !!openBox || storyBusy;
-      $('prompt-text').textContent = getLang() === 'th' ? 'ซ่อนอยู่ในตู้เสื้อผ้า · ขยับเพื่อออกมา' : 'Hiding in the wardrobe · move to climb out';
+      $('prompt-text').textContent = getLang() !== 'en' ? K('ซ่อนอยู่ในตู้เสื้อผ้า · ขยับเพื่อออกมา') : 'Hiding in the wardrobe · move to climb out';
       return;
     }
     if (me.act !== 'down' && me.act !== 'dead') {
@@ -3027,15 +3028,15 @@
   // things E does besides searching and sleeping: vents, the bath, boarding a door up (or prying the boards off)
   function findSpecial(within) {
     if (crawl) return null;
-    const th = getLang() === 'th'; let sp = null, sd = Math.min(within, 75);
-    VENTS.forEach((v) => { if (v.f !== curFloor) return; const d = Math.hypot(v.x + v.w / 2 - me.x, v.y + v.h - me.y); if (d < sd) { sd = d; sp = { kind: 'vent', p: v, label: th ? 'คลานเข้าช่องแอร์' : 'Crawl into the vent' }; } });
+    const th = getLang() !== 'en'; let sp = null, sd = Math.min(within, 75);
+    VENTS.forEach((v) => { if (v.f !== curFloor) return; const d = Math.hypot(v.x + v.w / 2 - me.x, v.y + v.h - me.y); if (d < sd) { sd = d; sp = { kind: 'vent', p: v, label: th ? K('คลานเข้าช่องแอร์') : 'Crawl into the vent' }; } });
     const w = nearWater();
-    if (w && w.p.kind === 'tub' && w.d < sd) { const have = WS.t[tubKey(w.p)] || 0; sd = w.d; sp = { kind: 'tub', p: w.p, label: waterOn() && have < TUB.full ? (th ? 'เปิดน้ำใส่อ่าง (เก็บน้ำ)' : 'Fill the bath (store water)') : have > 0 || waterOn() ? (th ? 'ดื่มน้ำ' : 'Drink') + (waterOn() ? '' : ' (' + have + ')') : (th ? 'อ่างแห้ง' : 'Bath is dry') }; }
+    if (w && w.p.kind === 'tub' && w.d < sd) { const have = WS.t[tubKey(w.p)] || 0; sd = w.d; sp = { kind: 'tub', p: w.p, label: waterOn() && have < TUB.full ? (th ? K('เปิดน้ำใส่อ่าง (เก็บน้ำ)') : 'Fill the bath (store water)') : have > 0 || waterOn() ? (th ? K('ดื่มน้ำ') : 'Drink') + (waterOn() ? '' : ' (' + have + ')') : (th ? K('อ่างแห้ง') : 'Bath is dry') }; }
     const d = nearDoor(Math.min(sd, 75));
     if (d) {
       const nb = boardsOn(DOOR_IDX.get(d)), plank = me.inv.items.some((s) => s && s.id === 'plank');
-      if (plank && nb < BOARD.max) sp = { kind: 'board', p: d, label: (th ? 'ตอกไม้ปิดประตู ' : 'Board up the door ') + nb + '/' + BOARD.max };
-      else if (nb > 0) sp = { kind: 'unboard', p: d, label: (th ? 'งัดไม้ออก ' : 'Pry a plank off ') + nb + '/' + BOARD.max };
+      if (plank && nb < BOARD.max) sp = { kind: 'board', p: d, label: (th ? K('ตอกไม้ปิดประตู ') : 'Board up the door ') + nb + '/' + BOARD.max };
+      else if (nb > 0) sp = { kind: 'unboard', p: d, label: (th ? K('งัดไม้ออก ') : 'Pry a plank off ') + nb + '/' + BOARD.max };
     }
     return sp;
   }
@@ -3129,7 +3130,7 @@
     floatText(me.x, me.y, spot.kind === 'bed' ? 'Sleeping…' : 'Napping…', '#B9B0F0');
     if (me.char === 'christopher') {
       me.sleepUntil = performance.now() / 1000 + CHRIS.sleepHours * 3600 / TIME_SCALE;
-      floatText(me.x, me.y + 30, getLang() === 'th' ? 'หลับลึก 3 วัน' : 'Out cold for three days', '#B9B0F0');
+      floatText(me.x, me.y + 30, getLang() !== 'en' ? K('หลับลึก 3 วัน') : 'Out cold for three days', '#B9B0F0');
     }
     renderMoodles.last = null; send(true);
   }
@@ -3137,7 +3138,7 @@
     if (!me.sleeping) return;
     const left = (me.sleepUntil || 0) - performance.now() / 1000;
     if (me.char === 'christopher' && left > 0 && !force) {      // you can't rouse him early, only a blow does
-      if (!wake.nag || performance.now() - wake.nag > 2500) { wake.nag = performance.now(); floatText(me.x, me.y + 30, (getLang() === 'th' ? 'ยังหลับลึกอยู่ · อีก ' : 'Still out cold · ') + Math.ceil(left * TIME_SCALE / 3600) + (getLang() === 'th' ? ' ชม.' : ' h left'), '#B9B0F0'); }
+      if (!wake.nag || performance.now() - wake.nag > 2500) { wake.nag = performance.now(); floatText(me.x, me.y + 30, (getLang() !== 'en' ? K('ยังหลับลึกอยู่ · อีก ') : 'Still out cold · ') + Math.ceil(left * TIME_SCALE / 3600) + (getLang() !== 'en' ? K(' ชม.') : ' h left'), '#B9B0F0'); }
       return;
     }
     me.sleepUntil = 0;
@@ -3162,7 +3163,7 @@
         me.fraying = now - me.lastKillAt > CHRIS.killGap * 60 / TIME_SCALE;
         if (me.fraying) {
           me.sanity = clamp(me.sanity - CHRIS.fray * dt);
-          if (!updateMind.fray || now - updateMind.fray > 30) { updateMind.fray = now; floatText(me.x, me.y + 20, getLang() === 'th' ? 'ไม่ได้ฆ่ามานาน… สติเริ่มหลุด' : 'Too long without a kill…', '#D98AB5'); }
+          if (!updateMind.fray || now - updateMind.fray > 30) { updateMind.fray = now; floatText(me.x, me.y + 20, getLang() !== 'en' ? K('ไม่ได้ฆ่ามานาน… สติเริ่มหลุด') : 'Too long without a kill…', '#D98AB5'); }
         }
       }
       let ds = 0;
@@ -3192,10 +3193,10 @@
     if (me.sleeping) m.push([me.sleepSpot === 'bed' ? 'Sleeping · move to wake' : 'Napping · move to wake', '#B9B0F0']);
     else if (me.energy <= 0) m.push(['Need sleep · losing sanity', '#9C8CE0']); else if (me.energy < 25) m.push(['Sleepy', '#9C8CE0']);
     if (me.mind === 2) m.push(['Sick · losing health', '#9BC27A']); else if (me.mind === 1) m.push(['Panicking', '#E08AB5']);
-    if (me.swarm >= 3) m.push([getLang() === 'th' ? 'โดนรุม! · หนีแทบไม่ได้' : 'Surrounded! · can\'t break free', '#F04A50']);
-    else if ([...zombies.values()].some((z) => z.act !== 'dead' && !z.dormant && Math.hypot(z.x - me.x, z.y - me.y) < 260)) m.push([getLang() === 'th' ? 'กลัว' : 'Scared', '#E0A93A']);
-    if (!powerOn()) m.push([getLang() === 'th' ? 'ไฟดับ' : 'No power', '#8C8578']);
-    if (!waterOn()) m.push([getLang() === 'th' ? 'น้ำไม่ไหล' : 'No running water', '#8C8578']);
+    if (me.swarm >= 3) m.push([getLang() !== 'en' ? K('โดนรุม! · หนีแทบไม่ได้') : 'Surrounded! · can\'t break free', '#F04A50']);
+    else if ([...zombies.values()].some((z) => z.act !== 'dead' && !z.dormant && Math.hypot(z.x - me.x, z.y - me.y) < 260)) m.push([getLang() !== 'en' ? K('กลัว') : 'Scared', '#E0A93A']);
+    if (!powerOn()) m.push([getLang() !== 'en' ? K('ไฟดับ') : 'No power', '#8C8578']);
+    if (!waterOn()) m.push([getLang() !== 'en' ? K('น้ำไม่ไหล') : 'No running water', '#8C8578']);
     const key = m.map((x) => x[0]).join('|');
     if (key === renderMoodles.last) return; renderMoodles.last = key;
     $('moodles').replaceChildren(...m.map(([t, c]) => el('span', { class: 'moodle', style: 'border-color:' + c }, el('i', { style: 'background:' + c }), t)));
@@ -3321,7 +3322,7 @@
   function flyKick() {
     const now = performance.now() / 1000;
     if (storyBusy || me.hidden || me.sleeping || ['dead', 'hit', 'knocked', 'down', 'flykick', 'shoot'].includes(me.act)) return;
-    if (now < (me.nextFly || 0)) { floatText(me.x, me.y + 40, (getLang() === 'th' ? 'โดดเตะได้ใน ' : 'Flying kick in ') + Math.ceil(me.nextFly - now) + 's', '#A9A396'); return; }
+    if (now < (me.nextFly || 0)) { floatText(me.x, me.y + 40, (getLang() !== 'en' ? K('โดดเตะได้ใน ') : 'Flying kick in ') + Math.ceil(me.nextFly - now) + 's', '#A9A396'); return; }
     if (me.exhausted || me.st < FLYKICK.cost) { tooTired(); return; }
     spendStamina(FLYKICK.cost);
     me.nextFly = now + FLYKICK.cd; me.nextPunch = now + FLYKICK.len;
@@ -3386,10 +3387,10 @@
   function playCutscene(src) {
     return new Promise(done => {
       if (!src) return done();
-      const th = getLang() === 'th';
+      const th = getLang() !== 'en';
       const box = document.createElement('div');
       box.id = 'cutscene';
-      box.innerHTML = '<video playsinline preload="auto"></video><button class="skip">' + (th ? 'ข้าม ⏭' : 'SKIP ⏭') + '</button><button class="tap" hidden>▶ ' + (th ? 'แตะเพื่อเริ่ม' : 'TAP TO PLAY') + '</button>';
+      box.innerHTML = '<video playsinline preload="auto"></video><button class="skip">' + (th ? K('ข้าม ⏭') : 'SKIP ⏭') + '</button><button class="tap" hidden>▶ ' + (th ? K('แตะเพื่อเริ่ม') : 'TAP TO PLAY') + '</button>';
       document.body.append(box);
       const v = box.querySelector('video'), tap = box.querySelector('.tap');
       v.src = src;
@@ -3488,15 +3489,15 @@
   // ---- Body: wounds on each part, like Project Zomboid. A zombie's hit leaves a scratch, a laceration or a bite.
   // Open wounds bleed until bandaged (a scratch stops by itself after a while); bandaged wounds close over time.
   const BODY_PARTS = {
-    hd: ['Head', 'หัว'], nk: ['Neck', 'คอ'], ch: ['Torso', 'ลำตัว'],
-    la: ['Left arm', 'แขนซ้าย'], ra: ['Right arm', 'แขนขวา'], lh: ['Left hand', 'มือซ้าย'], rh: ['Right hand', 'มือขวา'],
-    ll: ['Left leg', 'ขาซ้าย'], rl: ['Right leg', 'ขาขวา'], lf: ['Left foot', 'เท้าซ้าย'], rf: ['Right foot', 'เท้าขวา']
+    hd: ['Head', K('หัว')], nk: ['Neck', K('คอ')], ch: ['Torso', K('ลำตัว')],
+    la: ['Left arm', K('แขนซ้าย')], ra: ['Right arm', K('แขนขวา')], lh: ['Left hand', K('มือซ้าย')], rh: ['Right hand', K('มือขวา')],
+    ll: ['Left leg', K('ขาซ้าย')], rl: ['Right leg', K('ขาขวา')], lf: ['Left foot', K('เท้าซ้าย')], rf: ['Right foot', K('เท้าขวา')]
   };
   const HIT_WEIGHT = { hd: 5, nk: 5, ch: 14, la: 13, ra: 13, lh: 9, rh: 9, ll: 10, rl: 10, lf: 6, rf: 6 };
   const WOUND = {
-    s: { en: 'Scratch', th: 'แผลข่วน', bleed: 0.05, heal: 240, stops: 90 },
-    l: { en: 'Laceration', th: 'แผลฉีก', bleed: 0.15, heal: 480 },
-    b: { en: 'Bite', th: 'แผลกัด', bleed: 0.2, heal: 720 }
+    s: { en: 'Scratch', th: K('แผลข่วน'), bleed: 0.05, heal: 240, stops: 90 },
+    l: { en: 'Laceration', th: K('แผลฉีก'), bleed: 0.15, heal: 480 },
+    b: { en: 'Bite', th: K('แผลกัด'), bleed: 0.2, heal: 720 }
   };
   const MAX_WOUNDS = 8;
   const isBleeding = (w) => !w.bd && !(WOUND[w.k].stops && w.a >= WOUND[w.k].stops);
@@ -3513,11 +3514,11 @@
   }
   function addWound(floored) {
     const r = Math.random(), k = r < (floored ? 0.3 : 0.12) ? 'b' : r < (floored ? 0.6 : 0.42) ? 'l' : 's';
-    const p = pickPart(), th = getLang() === 'th';
+    const p = pickPart(), th = getLang() !== 'en';
     const same = me.wounds.find((w) => w.p === p && w.k === k);
     if (same) { same.bd = false; same.h = Math.max(0, same.h - WOUND[k].heal * 0.3); same.a = 0; }      // reopened
     else if (me.wounds.length < MAX_WOUNDS) me.wounds.push({ p, k, bd: false, h: 0, a: 0 });
-    floatText(me.x, me.y + 64, (th ? WOUND[k].th + 'ที่' + BODY_PARTS[p][1] : WOUND[k].en + ' · ' + BODY_PARTS[p][0].toLowerCase()), k === 'b' ? '#FF5A5F' : '#E0A93A');
+    floatText(me.x, me.y + 64, (th ? WOUND[k].th + K('ที่') + BODY_PARTS[p][1] : WOUND[k].en + ' · ' + BODY_PARTS[p][0].toLowerCase()), k === 'b' ? '#FF5A5F' : '#E0A93A');
     woundsChanged();
   }
   // the worst open wound gets the bandage
@@ -3525,7 +3526,7 @@
     const open = me.wounds.filter((w) => !w.bd).sort((x, y) => WOUND[y.k].bleed - WOUND[x.k].bleed);
     if (!open.length) return false;
     open[0].bd = true;
-    floatText(me.x, me.y + 64, getLang() === 'th' ? 'พันแผลแล้ว' : 'Bandaged', '#7BC47F');
+    floatText(me.x, me.y + 64, getLang() !== 'en' ? K('พันแผลแล้ว') : 'Bandaged', '#7BC47F');
     woundsChanged(); return true;
   }
   // bandage one wound from the body panel with whatever dressing is in your pockets (cheapest first)
@@ -3533,12 +3534,12 @@
   function dressWound(i) {
     const w = me.wounds[i]; if (!w || w.bd || me.act === 'dead') return;
     const slot = DRESSINGS.map((id) => me.inv.items.findIndex((x) => x && x.id === id)).find((j) => j >= 0);
-    if (slot == null || slot < 0) { floatText(me.x, me.y + 40, getLang() === 'th' ? 'ไม่มีผ้าหรือผ้าพันแผล' : 'No cloth or bandage', '#A9A396'); return; }
+    if (slot == null || slot < 0) { floatText(me.x, me.y + 40, getLang() !== 'en' ? K('ไม่มีผ้าหรือผ้าพันแผล') : 'No cloth or bandage', '#A9A396'); return; }
     const it = ITEMS[me.inv.items[slot].id];
     w.bd = true;
     if (it.hp) me.hp = Math.min(me.maxHp, me.hp + it.hp * (me.canHeal ? 2 : 1));
     invRemoveAt(slot);
-    floatText(me.x, me.y + 64, (getLang() === 'th' ? 'พันแผลด้วย ' : 'Bandaged with ') + it.name.toLowerCase(), '#7BC47F');
+    floatText(me.x, me.y + 64, (getLang() !== 'en' ? K('พันแผลด้วย ') : 'Bandaged with ') + it.name.toLowerCase(), '#7BC47F');
     invDirty = true; renderInventory(); updateCard(); woundsChanged(); send(true);
   }
   let woundsDirty = false, bleedAcc = 0, lastWoundSave = 0;
@@ -3553,7 +3554,7 @@
       w.h += w.bd ? 1 : (w.k === 's' ? 0.5 : 0);
       if (w.h >= WOUND[w.k].heal) healed = w;
     });
-    if (healed) { me.wounds.splice(me.wounds.indexOf(healed), 1); floatText(me.x, me.y + 64, getLang() === 'th' ? 'แผลหายแล้ว' : 'A wound has healed', '#7BC47F'); woundsChanged(); }
+    if (healed) { me.wounds.splice(me.wounds.indexOf(healed), 1); floatText(me.x, me.y + 64, getLang() !== 'en' ? K('แผลหายแล้ว') : 'A wound has healed', '#7BC47F'); woundsChanged(); }
     me.bleeding = bleed > 0;
     $('bleedtag').hidden = !me.bleeding;
     bleedAcc += Math.min(0.5, bleed);
@@ -3584,21 +3585,21 @@
   }
   function renderBody() {
     const box = $('bodyp'); if (!box || box.hidden || !me) return;
-    const th = getLang() === 'th', L = (en, t2) => th ? t2 : en;
+    const th = getLang() !== 'en', L = (en, t2) => th ? t2 : en;
     const fig = '<svg viewBox="0 0 120 190" class="bfig" aria-hidden="true">' + Object.entries(BODY_SHAPES).map(([p, sh]) => sh.replace('/>', ` fill="${partColor(p)}" stroke="#15151a" stroke-width="1.5"/>`)).join('') + '</svg>';
     const wounds = me.wounds.length ? me.wounds.map((w, i) => {
-      const st = isBleeding(w) ? L('bleeding', 'เลือดออก') : w.bd ? L('bandaged', 'พันแล้ว') : L('not bleeding', 'เลือดหยุดแล้ว');
+      const st = isBleeding(w) ? L('bleeding', K('เลือดออก')) : w.bd ? L('bandaged', K('พันแล้ว')) : L('not bleeding', K('เลือดหยุดแล้ว'));
       const pct = Math.round(w.h / WOUND[w.k].heal * 100);
-      return `<div class="wrow${isBleeding(w) ? ' bleed' : ''}"><span class="wpart">${L(BODY_PARTS[w.p][0], BODY_PARTS[w.p][1])}</span><span class="wkind">${L(WOUND[w.k].en, WOUND[w.k].th)} · ${st} · ${L('healed', 'หาย')} ${pct}%</span>${w.bd ? '' : `<button data-dress="${i}">${L('BANDAGE', 'พันแผล')}</button>`}</div>`;
-    }).join('') : `<p class="bnone">${L('No wounds.', 'ไม่มีบาดแผล')}</p>`;
-    const SLOT_L = { outer: L('Jacket', 'ชั้นนอก'), mid: L('Middle', 'ชั้นกลาง'), inner: L('Shirt', 'ชั้นใน'), bottom: L('Trousers', 'กางเกง') };
+      return `<div class="wrow${isBleeding(w) ? ' bleed' : ''}"><span class="wpart">${L(BODY_PARTS[w.p][0], BODY_PARTS[w.p][1])}</span><span class="wkind">${L(WOUND[w.k].en, WOUND[w.k].th)} · ${st} · ${L('healed', K('หาย'))} ${pct}%</span>${w.bd ? '' : `<button data-dress="${i}">${L('BANDAGE', K('พันแผล'))}</button>`}</div>`;
+    }).join('') : `<p class="bnone">${L('No wounds.', K('ไม่มีบาดแผล'))}</p>`;
+    const SLOT_L = { outer: L('Jacket', K('ชั้นนอก')), mid: L('Middle', K('ชั้นกลาง')), inner: L('Shirt', K('ชั้นใน')), bottom: L('Trousers', K('กางเกง')) };
     const wear = WEAR_SLOTS.map((k) => { const id = me.inv.wear[k];
-      return `<div class="crow"><span class="cslot">${SLOT_L[k]}</span><span class="cname">${id ? ITEMS[id].name : '<i>' + L('nothing', 'ไม่ได้ใส่') + '</i>'}</span>${id ? `<button data-off="${k}">${L('TAKE OFF', 'ถอด')}</button>` : ''}</div>`; }).join('');
-    const spare = me.inv.items.map((x, i) => x && ITEMS[x.id] && ITEMS[x.id].garment ? `<div class="crow"><span class="cslot">${L('In pocket', 'ในกระเป๋า')}</span><span class="cname">${ITEMS[x.id].name}</span><button data-on="${i}">${L('PUT ON', 'ใส่')}</button></div>` : '').join('');
-    box.innerHTML = `<div class="bhead"><b>${L('BODY', 'ร่างกาย')}</b><button class="bx" data-close="1" aria-label="Close">✕</button></div>
-      <div class="bgrid"><div>${fig}<div class="blegend"><span style="--c:#C8101A">${L('bleeding', 'เลือดออก')}</span><span style="--c:#C9C2B4">${L('bandaged', 'พันแล้ว')}</span></div></div>
-      <div><h4>${L('Wounds', 'บาดแผล')}</h4>${wounds}<h4>${L('Clothes', 'เสื้อผ้า')}</h4>${wear}${spare}
-      <p class="bnote">${L('Take clothes off to hand them to a friend with G.', 'ถอดเสื้อผ้าแล้วกด G เพื่อส่งให้เพื่อนได้')}</p></div></div>`;
+      return `<div class="crow"><span class="cslot">${SLOT_L[k]}</span><span class="cname">${id ? ITEMS[id].name : '<i>' + L('nothing', K('ไม่ได้ใส่')) + '</i>'}</span>${id ? `<button data-off="${k}">${L('TAKE OFF', K('ถอด'))}</button>` : ''}</div>`; }).join('');
+    const spare = me.inv.items.map((x, i) => x && ITEMS[x.id] && ITEMS[x.id].garment ? `<div class="crow"><span class="cslot">${L('In pocket', K('ในกระเป๋า'))}</span><span class="cname">${ITEMS[x.id].name}</span><button data-on="${i}">${L('PUT ON', K('ใส่'))}</button></div>` : '').join('');
+    box.innerHTML = `<div class="bhead"><b>${L('BODY', K('ร่างกาย'))}</b><button class="bx" data-close="1" aria-label="Close">✕</button></div>
+      <div class="bgrid"><div>${fig}<div class="blegend"><span style="--c:#C8101A">${L('bleeding', K('เลือดออก'))}</span><span style="--c:#C9C2B4">${L('bandaged', K('พันแล้ว'))}</span></div></div>
+      <div><h4>${L('Wounds', K('บาดแผล'))}</h4>${wounds}<h4>${L('Clothes', K('เสื้อผ้า'))}</h4>${wear}${spare}
+      <p class="bnote">${L('Take clothes off to hand them to a friend with G.', K('ถอดเสื้อผ้าแล้วกด G เพื่อส่งให้เพื่อนได้'))}</p></div></div>`;
   }
   function toggleBody(force) {
     const box = $('bodyp'); box.hidden = force != null ? !force : !box.hidden;
@@ -3762,7 +3763,7 @@
     me.wounds = []; me.inv.body = null; renderBody();
     me.hp = me.maxHp; me.st = me.maxSt; me.exhausted = false; me.sleeping = false; me.sanity = Math.max(me.sanity, 50); me.energy = Math.max(me.energy, 60); me.act = ''; me.actId++; me.dir = 'down';   // wake up right where you fell
     me.graceUntil = performance.now() / 1000 + RESPAWN_GRACE;
-    floatText(me.x, me.y + 40, getLang() === 'th' ? 'ฟื้นแล้ว!' : 'Back on your feet!', '#7BC47F');
+    floatText(me.x, me.y + 40, getLang() !== 'en' ? K('ฟื้นแล้ว!') : 'Back on your feet!', '#7BC47F');
     $('youdied').hidden = true; $('respawn').hidden = true;
     send(true); updateCard(); renderOnline(); saveSoon();
   }
@@ -3868,12 +3869,12 @@
   }
   const utilSaid = {};
   function updateUtilities() {
-    const h = hoursIn(), th = getLang() === 'th';
+    const h = hoursIn(), th = getLang() !== 'en';
     const say = (k, cond, msg) => { if (cond && !utilSaid[k]) { utilSaid[k] = 1; alertBar(msg); } };
-    say('pw', h >= UTIL.power - UTIL.warn && h < UTIL.power, th ? 'ไฟเริ่มกะพริบ… อีกไม่นานไฟจะดับ' : 'The lights are flickering… the power won\'t last');
-    say('p0', h >= UTIL.power, th ? 'ไฟดับแล้ว' : 'The power is out');
-    say('ww', h >= UTIL.water - UTIL.warn && h < UTIL.water, th ? 'น้ำไหลอ่อนลง… รีบรองน้ำเก็บไว้!' : 'The water pressure is dropping… store water now!');
-    say('w0', h >= UTIL.water, th ? 'น้ำหยุดไหลแล้ว · เหลือแค่น้ำที่เก็บไว้' : 'The taps are dry · only stored water is left');
+    say('pw', h >= UTIL.power - UTIL.warn && h < UTIL.power, th ? K('ไฟเริ่มกะพริบ… อีกไม่นานไฟจะดับ') : 'The lights are flickering… the power won\'t last');
+    say('p0', h >= UTIL.power, th ? K('ไฟดับแล้ว') : 'The power is out');
+    say('ww', h >= UTIL.water - UTIL.warn && h < UTIL.water, th ? K('น้ำไหลอ่อนลง… รีบรองน้ำเก็บไว้!') : 'The water pressure is dropping… store water now!');
+    say('w0', h >= UTIL.water, th ? K('น้ำหยุดไหลแล้ว · เหลือแค่น้ำที่เก็บไว้') : 'The taps are dry · only stored water is left');
   }
   let alertTimer = 0;
   function alertBar(msg) {
@@ -3970,20 +3971,20 @@
     return best;
   }
   function boardDoor(d) {
-    const di = DOOR_IDX.get(d), th = getLang() === 'th';
-    if (boardsOn(di) >= BOARD.max) { floatText(me.x, me.y + 40, th ? 'ตอกครบ 3 แผ่นแล้ว' : 'Already 3 planks', '#A9A396'); return; }
+    const di = DOOR_IDX.get(d), th = getLang() !== 'en';
+    if (boardsOn(di) >= BOARD.max) { floatText(me.x, me.y + 40, th ? K('ตอกครบ 3 แผ่นแล้ว') : 'Already 3 planks', '#A9A396'); return; }
     const i = me.inv.items.findIndex((s) => s && s.id === 'plank'); if (i < 0) return;
     invRemoveAt(i); wsChange('b', di, BOARD.hits); d.open = 0;
     startAct('work', 0.9); play('thud', 0.5); makeHostNoise(me.x, me.y, NOISE.bang);
-    floatText(me.x, me.y + 40, (th ? 'ตอกไม้ปิดประตู ' : 'Boarded up ') + boardsOn(di) + '/' + BOARD.max, '#C8A96A');
+    floatText(me.x, me.y + 40, (th ? K('ตอกไม้ปิดประตู ') : 'Boarded up ') + boardsOn(di) + '/' + BOARD.max, '#C8A96A');
     renderInventory(); send(true);
   }
   function unboardDoor(d) {
-    const di = DOOR_IDX.get(d), th = getLang() === 'th';
+    const di = DOOR_IDX.get(d), th = getLang() !== 'en';
     const left = WS.b[di] || 0, take = ((left - 1) % BOARD.hits) + 1;     // pry off the top plank (whatever's left of it)
     wsChange('b', di, -take); startAct('work', 1.2); play('thud', 0.4);
     if (take === BOARD.hits) invAdd('plank');
-    floatText(me.x, me.y + 40, th ? 'งัดไม้ออก 1 แผ่น' : 'Pried a plank off', '#C8A96A');
+    floatText(me.x, me.y + 40, th ? K('งัดไม้ออก 1 แผ่น') : 'Pried a plank off', '#C8A96A');
     renderInventory(); send(true);
   }
   // only the host moves zombies, so noise from my own hammering is handed to them via the host
@@ -3997,49 +3998,49 @@
   }
   const tubKey = (p) => TUBS.indexOf(p);
   function useTub(p) {
-    const th = getLang() === 'th', k = tubKey(p), have = WS.t[k] || 0;
+    const th = getLang() !== 'en', k = tubKey(p), have = WS.t[k] || 0;
     if (waterOn() && have < TUB.full) {
       wsChange('t', k, TUB.full); startAct('work', 1.6); play('thud', 0.2);
-      floatText(me.x, me.y + 40, th ? 'เปิดน้ำใส่อ่างจนเต็ม · เก็บไว้ดื่มทีหลัง' : 'Filled the bath · water for later', '#6FB3E8'); send(true); return;
+      floatText(me.x, me.y + 40, th ? K('เปิดน้ำใส่อ่างจนเต็ม · เก็บไว้ดื่มทีหลัง') : 'Filled the bath · water for later', '#6FB3E8'); send(true); return;
     }
-    if (have <= 0 && !waterOn()) { floatText(me.x, me.y + 40, th ? 'อ่างแห้ง ก๊อกก็ไม่มีน้ำแล้ว' : 'The bath is empty and the taps are dry', '#A9A396'); return; }
+    if (have <= 0 && !waterOn()) { floatText(me.x, me.y + 40, th ? K('อ่างแห้ง ก๊อกก็ไม่มีน้ำแล้ว') : 'The bath is empty and the taps are dry', '#A9A396'); return; }
     if (!waterOn()) wsChange('t', k, -1);
     me.water = clamp(me.water + TUB.drink); startAct('drink', 1.2); me.eatKind = 'water'; updateCard();
-    floatText(me.x, me.y + 40, (th ? 'ดื่มน้ำ +' : 'Drank +') + TUB.drink + (waterOn() ? '' : ' · ' + (th ? 'เหลือ ' : '') + (WS.t[k] || 0) + (th ? '' : ' left')), '#6FB3E8'); send(true);
+    floatText(me.x, me.y + 40, (th ? K('ดื่มน้ำ +') : 'Drank +') + TUB.drink + (waterOn() ? '' : ' · ' + (th ? K('เหลือ ') : '') + (WS.t[k] || 0) + (th ? '' : ' left')), '#6FB3E8'); send(true);
   }
   function fillBottle(i) {
-    const th = getLang() === 'th', w = nearWater();
+    const th = getLang() !== 'en', w = nearWater();
     if (!w) return false;
-    if (w.p.kind === 'sink' && !waterOn()) { floatText(me.x, me.y + 40, th ? 'ก๊อกไม่มีน้ำแล้ว' : 'The tap is dry', '#A9A396'); return true; }
-    if (w.p.kind === 'tub') { const k = tubKey(w.p); if (!waterOn()) { if (!(WS.t[k] > 0)) { floatText(me.x, me.y + 40, th ? 'อ่างแห้ง' : 'The bath is empty', '#A9A396'); return true; } wsChange('t', k, -1); } }
+    if (w.p.kind === 'sink' && !waterOn()) { floatText(me.x, me.y + 40, th ? K('ก๊อกไม่มีน้ำแล้ว') : 'The tap is dry', '#A9A396'); return true; }
+    if (w.p.kind === 'tub') { const k = tubKey(w.p); if (!waterOn()) { if (!(WS.t[k] > 0)) { floatText(me.x, me.y + 40, th ? K('อ่างแห้ง') : 'The bath is empty', '#A9A396'); return true; } wsChange('t', k, -1); } }
     invRemoveAt(i); invAdd('water_bottle'); renderInventory(); play('thud', 0.15);
-    floatText(me.x, me.y + 40, th ? 'เติมน้ำใส่ขวดแล้ว' : 'Filled the bottle', '#6FB3E8'); return true;
+    floatText(me.x, me.y + 40, th ? K('เติมน้ำใส่ขวดแล้ว') : 'Filled the bottle', '#6FB3E8'); return true;
   }
 
   // ---- bathroom vents: crawl to another room on the same floor
   const VENTS = PROPS.filter((p) => p.kind === 'vent');
   let crawl = null;
   function openVentMenu(v) {
-    const th = getLang() === 'th';
+    const th = getLang() !== 'en';
     const list = VENTS.filter((o) => o.f === v.f && o !== v).sort((a, b) => Math.abs(a.x - v.x) + Math.abs(a.y - v.y) - Math.abs(b.x - v.x) - Math.abs(b.y - v.y));
     const box = $('ventp');
-    box.replaceChildren(el('div', { class: 'vt' }, th ? 'คลานผ่านช่องแอร์ไปห้อง…' : 'Crawl through the vent to…'),
-      ...list.map((o) => el('button', { class: 'vb', onclick: () => { box.hidden = true; startCrawl(v, o); } }, (th ? 'ห้อง ' : 'Room ') + o.room)),
-      el('button', { class: 'vb x', onclick: () => { box.hidden = true; } }, th ? 'ยกเลิก' : 'Cancel'));
+    box.replaceChildren(el('div', { class: 'vt' }, th ? K('คลานผ่านช่องแอร์ไปห้อง…') : 'Crawl through the vent to…'),
+      ...list.map((o) => el('button', { class: 'vb', onclick: () => { box.hidden = true; startCrawl(v, o); } }, (th ? K('ห้อง ') : 'Room ') + o.room)),
+      el('button', { class: 'vb x', onclick: () => { box.hidden = true; } }, th ? K('ยกเลิก') : 'Cancel'));
     box.hidden = false;
   }
   function startCrawl(from, to) {
     const dur = 2 + Math.abs(to.x - from.x) / T * 0.12;
     crawl = { to, until: performance.now() / 1000 + dur };
     me.hidden = true; me.motion = 0; play('thud', 0.25);
-    floatText(me.x, me.y + 40, getLang() === 'th' ? 'คลานเข้าช่องแอร์…' : 'Into the vent…', '#A9A396'); send(true);
+    floatText(me.x, me.y + 40, getLang() !== 'en' ? K('คลานเข้าช่องแอร์…') : 'Into the vent…', '#A9A396'); send(true);
   }
   function updateCrawl(now) {
     if (!crawl) return;
     if (now < crawl.until) { if (Math.random() < 0.02) play('thud', 0.06); return; }
     const v = crawl.to; crawl = null;
     me.x = v.x + v.w / 2; me.y = v.y + v.h + 18; me.hidden = false; me.dir = 'down';
-    play('thud', 0.3); floatText(me.x, me.y + 40, (getLang() === 'th' ? 'ออกมาที่ห้อง ' : 'Came out in room ') + v.room, '#7BC47F'); send(true);
+    play('thud', 0.3); floatText(me.x, me.y + 40, (getLang() !== 'en' ? K('ออกมาที่ห้อง ') : 'Came out in room ') + v.room, '#7BC47F'); send(true);
   }
 
   // ---- corpses lying about. Some of them aren't finished.
@@ -4077,10 +4078,10 @@
   function wearWeapon() {
     const s = me.held, it = s && ITEMS[s.id]; if (!it || !it.weapon || !WEAR_MAX[it.weapon]) return;
     s.dur = (s.dur ?? WEAR_MAX[it.weapon]) - 1;
-    if (s.dur === Math.ceil(WEAR_MAX[it.weapon] * 0.2)) floatText(me.x, me.y + 60, getLang() === 'th' ? it.name + ' ใกล้พังแล้ว' : it.name + ' is about to break', '#E0A93A');
+    if (s.dur === Math.ceil(WEAR_MAX[it.weapon] * 0.2)) floatText(me.x, me.y + 60, getLang() !== 'en' ? it.name + K(' ใกล้พังแล้ว') : it.name + ' is about to break', '#E0A93A');
     if (s.dur <= 0) {
       me.inv.items.splice(me.inv.items.indexOf(s), 1); me.held = null;
-      floatText(me.x, me.y + 60, getLang() === 'th' ? it.name + ' พังแล้ว!' : it.name + ' broke!', '#F04A50'); play('thud', 0.6);
+      floatText(me.x, me.y + 60, getLang() !== 'en' ? it.name + K(' พังแล้ว!') : it.name + ' broke!', '#F04A50'); play('thud', 0.6);
     }
     renderInventory();
   }
@@ -4145,7 +4146,7 @@
             z.nextAtk = now + ZOMBIE.cd * 1.3; z.act = 'attack'; z.actUntil = now + 0.4;
             applyWS('b', di, -1); makeNoise(m.x, m.y, NOISE.bang, 6, z);
             if (wp.door.f === curFloor && Math.hypot(m.x - me.x, m.y - me.y) < 700) play('thud', 0.35);
-            if (!(WS.b[di] > 0) && wp.door.f === curFloor) floatText(m.x, m.y, getLang() === 'th' ? 'ไม้กั้นประตูพังแล้ว!' : 'The boards gave way!', '#F04A50');
+            if (!(WS.b[di] > 0) && wp.door.f === curFloor) floatText(m.x, m.y, getLang() !== 'en' ? K('ไม้กั้นประตูพังแล้ว!') : 'The boards gave way!', '#F04A50');
           }
           z.tx = z.x; z.ty = z.y; return;
         }
@@ -4305,10 +4306,10 @@
   const talkOpen = () => $('talkbox').classList.contains('open');
   function openTalk() {
     if (!me || me.act === 'dead') return;
-    const th = getLang() === 'th';
-    $('talkbox').querySelector('small').textContent = th ? 'พูดออกเสียง · ได้ยินแค่คนที่อยู่ใกล้ ๆ' : 'Say it out loud · only people close by will hear';
-    $('talkin').placeholder = th ? 'พิมพ์สิ่งที่จะพูด…' : 'What do you say…';
-    $('talksend').textContent = th ? 'พูด' : 'SAY';
+    const th = getLang() !== 'en';
+    $('talkbox').querySelector('small').textContent = th ? K('พูดออกเสียง · ได้ยินแค่คนที่อยู่ใกล้ ๆ') : 'Say it out loud · only people close by will hear';
+    $('talkin').placeholder = th ? K('พิมพ์สิ่งที่จะพูด…') : 'What do you say…';
+    $('talksend').textContent = th ? K('พูด') : 'SAY';
     $('talkbox').classList.add('open'); keys.clear(); $('talkin').focus();
   }
   function closeTalk() { $('talkbox').classList.remove('open'); $('talkin').value = ''; $('talkin').blur(); }
@@ -4391,35 +4392,35 @@
     else { const a = Story.ACTIONS[i]; if (a) callFriend(callTo, a); }
   }
   function openCallActions(id) {
-    const th = getLang() === 'th', R = innerHeight <= 500 ? 104 : 130;
+    const th = getLang() !== 'en', R = innerHeight <= 500 ? 104 : 130;
     const c = CHARACTERS.find((x) => x.id === id) || { name: id };
     callTo = id;
     const ring = el('div', { class: 'ring' });
-    const cap = el('div', { class: 'cap' }, (th ? 'ตะโกนบอก ' : 'SHOUT TO ') + c.name, el('small', null, th ? 'ซอมบี้ได้ยินด้วยนะ' : 'Zombies will hear you'));
+    const cap = el('div', { class: 'cap' }, (th ? K('ตะโกนบอก ') : 'SHOUT TO ') + c.name, el('small', null, th ? K('ซอมบี้ได้ยินด้วยนะ') : 'Zombies will hear you'));
     const opts = Story.ACTIONS.map((act, i) => {
       const a = -Math.PI / 2 + i * Math.PI * 2 / Story.ACTIONS.length;
       return el('button', { class: 'opt act', type: 'button', style: `left:calc(50% + ${Math.round(Math.cos(a) * R)}px);top:calc(50% + ${Math.round(Math.sin(a) * R)}px)`,
         onclick: (e) => { e.stopPropagation(); callFriend(id, act); } }, Story.actionLabel(act), el('kbd', null, String(i + 1)));
     });
     const img = el('img', { src: c.chibiColor || c.chibi || '', alt: '', style: 'width:100%;height:100%;object-fit:cover;object-position:50% 0' });
-    const mid = el('button', { class: 'mid', type: 'button', 'aria-label': th ? 'ย้อนกลับ' : 'Back', style: 'overflow:hidden;padding:0', onclick: (e) => { e.stopPropagation(); openCallWheel(); } }, img);
+    const mid = el('button', { class: 'mid', type: 'button', 'aria-label': th ? K('ย้อนกลับ') : 'Back', style: 'overflow:hidden;padding:0', onclick: (e) => { e.stopPropagation(); openCallWheel(); } }, img);
     $('callwheel').replaceChildren(ring, cap, ...opts, mid);
     opts[0].focus({ preventScroll: true });
   }
   function openCallWheel() {
     if (!me || me.act === 'dead' || !window.Story) return;
     callTo = null;
-    const th = getLang() === 'th', R = innerHeight <= 500 ? 96 : 118;
+    const th = getLang() !== 'en', R = innerHeight <= 500 ? 96 : 118;
     const ring = el('div', { class: 'ring' });
-    const cap = el('div', { class: 'cap' }, th ? 'ตะโกนเรียกเพื่อน' : 'SHOUT FOR A FRIEND', el('small', null, th ? 'ซอมบี้ได้ยินด้วยนะ' : 'Zombies will hear you'));
+    const cap = el('div', { class: 'cap' }, th ? K('ตะโกนเรียกเพื่อน') : 'SHOUT FOR A FRIEND', el('small', null, th ? K('ซอมบี้ได้ยินด้วยนะ') : 'Zombies will hear you'));
     const opts = callTargets().map((id, i) => {
       const c = CHARACTERS.find((x) => x.id === id) || { name: id };
       const a = -Math.PI / 2 + i * Math.PI / 2;            // top, right, bottom, left
       const img = el('img', { src: c.chibiColor || c.chibi || '', alt: '' });
       return el('button', { class: 'opt', type: 'button', style: `left:calc(50% + ${Math.round(Math.cos(a) * R)}px);top:calc(50% + ${Math.round(Math.sin(a) * R)}px)`,
-        'aria-label': (th ? 'เรียก ' : 'Call ') + c.name, onclick: (e) => { e.stopPropagation(); openCallActions(id); } }, img, c.name, el('kbd', null, String(i + 1)));
+        'aria-label': (th ? K('เรียก ') : 'Call ') + c.name, onclick: (e) => { e.stopPropagation(); openCallActions(id); } }, img, c.name, el('kbd', null, String(i + 1)));
     });
-    const mid = el('button', { class: 'mid', type: 'button', 'aria-label': th ? 'ปิด' : 'Close', onclick: (e) => { e.stopPropagation(); closeCallWheel(); } }, '✕');
+    const mid = el('button', { class: 'mid', type: 'button', 'aria-label': th ? K('ปิด') : 'Close', onclick: (e) => { e.stopPropagation(); closeCallWheel(); } }, '✕');
     $('callwheel').replaceChildren(ring, cap, ...opts, mid);
     $('callwheel').classList.add('open');
     opts[0].focus({ preventScroll: true });
@@ -4469,7 +4470,7 @@
     document.body.classList.toggle('pusher', me.canPush && !me.canHeal);
     $('punchbtn').textContent = WEAPON.verb;
     $('emotebtn').classList.toggle('on', !!EMOTES[charId]);
-    if (charId !== 'oliver') { $('emotebtn').firstChild.textContent = getLang() === 'th' ? 'โพส' : 'POSE'; $('emotebtn').setAttribute('aria-label', 'Emote: pose for a photo'); }
+    if (charId !== 'oliver') { $('emotebtn').firstChild.textContent = getLang() !== 'en' ? K('โพส') : 'POSE'; $('emotebtn').setAttribute('aria-label', 'Emote: pose for a photo'); }
     if (FINISHERS[charId]) $('smashlbl').textContent = FINISHERS[charId].label;
     if (charId === 'kate') { $('smashlbl').textContent = 'FLY KICK'; $('smashbtn').setAttribute('aria-label', 'Flying kick'); }
     try { roomRow = await findRoom(code); } catch (e) {}
@@ -4553,12 +4554,12 @@
       if (!seen) {
         try { localStorage.setItem(key, '1'); } catch (e) {}
         await playCutscene(CUTSCENES[charId]);
-        Story.title({ kicker: 'THE GRAND MERIDIAN · 11:00', title: getLang() === 'th' ? 'บทที่ 1' : 'CHAPTER 1' });
+        Story.title({ kicker: 'THE GRAND MERIDIAN · 11:00', title: getLang() !== 'en' ? K('บทที่ 1') : 'CHAPTER 1' });
         sayLines(Story.opening(charId), 2.0);
       }
     }
-    $('callbtn').firstChild.textContent = getLang() === 'th' ? 'เรียก' : 'CALL';
-    $('talkbtn').firstChild.textContent = getLang() === 'th' ? 'พูด' : 'SAY';
+    $('callbtn').firstChild.textContent = getLang() !== 'en' ? K('เรียก') : 'CALL';
+    $('talkbtn').firstChild.textContent = getLang() !== 'en' ? K('พูด') : 'SAY';
   })();
 
   function layoutHUD() {

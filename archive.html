@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/sarabun/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/sarabun/600.css">
 <script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
+<script src="i18n-ko.js"></script>
 <script src="game.js"></script>
 <script src="rig.js"></script>
 <style>
@@ -186,8 +187,8 @@
   function show(id) {
     cur = id;
     const c = localize(CHARACTERS.find((x) => x.id === id)), a = ARCHIVE[id] || {};
-    const th = getLang() === 'th';
-    const L = th ? { age: 'อายุ', job: 'อาชีพ', origin: 'สัญชาติ', stats: 'ค่าสถานะ', strength: 'จุดแข็ง', weakness: 'จุดอ่อน', faces: 'สีหน้า', parts: 'ชิ้นส่วนแอนิเมชัน' }
+    const th = getLang() !== 'en';
+    const L = th ? { age: K('อายุ'), job: K('อาชีพ'), origin: K('สัญชาติ'), stats: K('ค่าสถานะ'), strength: K('จุดแข็ง'), weakness: K('จุดอ่อน'), faces: K('สีหน้า'), parts: K('ชิ้นส่วนแอนิเมชัน') }
                  : { age: 'AGE', job: 'JOB', origin: 'ORIGIN', stats: 'STATS', strength: 'STRENGTH', weakness: 'WEAKNESS', faces: 'EXPRESSIONS', parts: 'ANIMATION PARTS' };
     ROSTER.forEach((x) => $('tab-' + x.id).setAttribute('aria-selected', String(x.id === id)));
     history.replaceState(null, '', '#' + id);
@@ -195,13 +196,13 @@
     document.title = c.name + ' · Character Archive — UUJJGK';
 
     const sel = CHARACTERS.find((x) => x.id === id).select || {}, seatedSrc = sel.seated ? sel.src : null;
-    $('pictoggle').replaceChildren(...[['model', th ? 'จิบิ' : 'CHIBI'], ['seated', th ? 'ภาพนั่ง' : 'SEATED']].map(([k, label]) =>
+    $('pictoggle').replaceChildren(...[['model', th ? K('จิบิ') : 'CHIBI'], ['seated', th ? K('ภาพนั่ง') : 'SEATED']].map(([k, label]) =>
       mk('button', { type: 'button', 'aria-pressed': String(pic === k), ...(k === 'seated' && !seatedSrc ? { disabled: '' } : {}),
         onclick: () => { if (pic !== k) { pic = k; show(cur); } } }, label)));
     if (pic === 'seated' && seatedSrc) {
       if (a.rig) { rig = Rig.create(id); ANIMS = rig.anims; GROUND = rig.ground; if (!ANIMS[anim]) { anim = 'walk'; view = 'front'; } }
       canvas = ctx = null;
-      $('model').replaceChildren(mk('div', { class: 'nomodel seated' }, mk('img', { src: seatedSrc, alt: c.name + (th ? ' นั่งเก้าอี้' : ' seated') })));
+      $('model').replaceChildren(mk('div', { class: 'nomodel seated' }, mk('img', { src: seatedSrc, alt: c.name + (th ? K(' นั่งเก้าอี้') : ' seated') })));
       $('controls').replaceChildren();
       $('row2').replaceChildren();
     } else if (a.rig) {
@@ -222,7 +223,7 @@
     } else {
       canvas = ctx = null;
       $('model').replaceChildren(mk('div', { class: 'nomodel' }, mk('img', { src: c.chibiColor || c.chibi, alt: c.name + (c.chibiColor ? '' : ' sketch') })));
-      $('controls').replaceChildren(mk('span', { class: 'anim', style: 'opacity:.6;cursor:default' }, c.chibiColor ? (th ? 'ยังไม่ได้วาดด้านข้างและด้านหลัง' : 'SIDE AND BACK NOT DRAWN YET') : 'COLOR MODEL NOT DRAWN YET'));
+      $('controls').replaceChildren(mk('span', { class: 'anim', style: 'opacity:.6;cursor:default' }, c.chibiColor ? (th ? K('ยังไม่ได้วาดด้านข้างและด้านหลัง') : 'SIDE AND BACK NOT DRAWN YET') : 'COLOR MODEL NOT DRAWN YET'));
       $('row2').replaceChildren();
     }
 
@@ -295,7 +296,7 @@
       };
       step();
     };
-    const L = th ? { front: 'ด้านหน้า', side: 'ด้านข้าง', STAND: 'ยืน', WALK: 'เดิน', RUN: 'วิ่ง', SHOOT: 'ยิงปืน', DRESS: 'ถอดแจ็คเก็ต', TIRED: 'เหนื่อย' } : { front: 'FRONT', side: 'SIDE', STAND: 'STAND', WALK: 'WALK', RUN: 'RUN', SHOOT: 'SHOOT', DRESS: 'NO JACKET', TIRED: 'TIRED' };
+    const L = th ? { front: K('ด้านหน้า'), side: K('ด้านข้าง'), STAND: K('ยืน'), WALK: K('เดิน'), RUN: K('วิ่ง'), SHOOT: K('ยิงปืน'), DRESS: K('ถอดแจ็คเก็ต'), TIRED: K('เหนื่อย') } : { front: 'FRONT', side: 'SIDE', STAND: 'STAND', WALK: 'WALK', RUN: 'RUN', SHOOT: 'SHOOT', DRESS: 'NO JACKET', TIRED: 'TIRED' };
     const controls = () => {
       $('controls').replaceChildren(
         mk('div', { class: 'views', role: 'group', 'aria-label': 'View' }, ...Object.keys(set).map((v) => mk('button', { class: 'vbtn', 'aria-pressed': String(v === flip.view),
@@ -314,7 +315,7 @@
   let pg = { friends: true, zombies: true, ff: false, story: false };
   try { pg = { ...pg, ...JSON.parse(localStorage.getItem(PG_KEY) || '{}') }; } catch (e) {}
   function playground(id, c, th) {
-    const T = th ? { title: 'สนามทดลอง', play: '▶ ลองเล่นเป็น ' + c.name, friends: 'เพื่อนหุ่นยืนนิ่ง', zombies: 'ซอมบี้', ff: 'ตีเพื่อนได้', story: 'โหมดเนื้อเรื่อง (ฉากเปิดตามกลุ่ม)', note: 'เล่นบนเครื่องนี้คนเดียว ไม่บันทึกอะไร' }
+    const T = th ? { title: K('สนามทดลอง'), play: K('▶ ลองเล่นเป็น ') + c.name, friends: K('เพื่อนหุ่นยืนนิ่ง'), zombies: K('ซอมบี้'), ff: K('ตีเพื่อนได้'), story: K('โหมดเนื้อเรื่อง (ฉากเปิดตามกลุ่ม)'), note: K('เล่นบนเครื่องนี้คนเดียว ไม่บันทึกอะไร') }
                  : { title: 'PLAYGROUND', play: '▶ PLAY AS ' + c.name.toUpperCase(), friends: 'Teammate dummies', zombies: 'Zombies', ff: 'Friendly fire', story: 'Story mode (opening scene for the group)', note: 'Offline on this device · nothing is saved' };
     const save = () => { try { localStorage.setItem(PG_KEY, JSON.stringify(pg)); } catch (e) {} };
     const opt = (k, label) => mk('label', { class: 'pgopt' },
@@ -331,8 +332,8 @@
         const b = mk('button', { class: 'pgplay', onclick: go }, T.play);
         if (c.lock === 'story') {
           b.disabled = true;
-          Promise.resolve().then(() => account.get()).then((u) => { if (canPlay(c, u)) b.disabled = false; else b.textContent = th ? 'ต้องผ่านสตอรี่ก่อน' : 'FINISH THE STORY TO UNLOCK'; })
-            .catch(() => { b.textContent = th ? 'ต้องผ่านสตอรี่ก่อน' : 'FINISH THE STORY TO UNLOCK'; });
+          Promise.resolve().then(() => account.get()).then((u) => { if (canPlay(c, u)) b.disabled = false; else b.textContent = th ? K('ต้องผ่านสตอรี่ก่อน') : 'FINISH THE STORY TO UNLOCK'; })
+            .catch(() => { b.textContent = th ? K('ต้องผ่านสตอรี่ก่อน') : 'FINISH THE STORY TO UNLOCK'; });
         }
         return b;
       })(),
