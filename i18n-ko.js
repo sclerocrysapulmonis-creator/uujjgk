@@ -355,4 +355,5 @@ const KO = {
 "เสื้อผ้า": "옷",
 "ถอดเสื้อผ้าแล้วกด G เพื่อส่งให้เพื่อนได้": "옷을 벗은 뒤 G를 눌러 친구에게 줄 수 있어요"
 };
-function K(s) { return KO_ON && Object.prototype.hasOwnProperty.call(KO, s) ? KO[s] : s; }
+// K('ไทย', 'คำเกาหลีเฉพาะที่นี้') — a second argument overrides the shared Korean line for one speaker (Oliver calls Adrian 아저씨)
+function K(s, ko) { if (!KO_ON) return s; if (ko != null) return ko; return Object.prototype.hasOwnProperty.call(KO, s) ? KO[s] : s; }

@@ -65,7 +65,7 @@
       jerome: K('Jerome! Doc, can you hear me?!|Jerome! คุณหมอ ได้ยินไหม!'),
       mina:   K('Mia! Mia, over here!|Mia! Mia ทางนี้!') },
     oliver: {
-      adrian: K('Mr. Adrian!!|คุณ Adrian!!'),
+      adrian: K('Mr. Adrian!!|คุณ Adrian!!', 'Mr. Adrian!!|Adrian 아저씨!!'),
       sofia:  K('Sofia! Are you there?!|พี่ Sofia! อยู่ตรงนั้นไหมครับ!'),
       jerome: K('Mr. Jerome! Can you hear me?!|คุณ Jerome! ได้ยินผมไหมครับ!'),
       mina:   K('Mia! Where are you?!|พี่ Mia! อยู่ไหนครับ!') },
@@ -91,7 +91,7 @@
   };
   const NAME = { adrian: 'Adrian', sofia: 'Sofia', oliver: 'Oliver', jerome: 'Jerome', mina: 'Mia' };
   const ADDR_TH = {
-    oliver: { adrian: K('คุณ Adrian'), jerome: K('คุณ Jerome'), sofia: K('พี่ Sofia'), mina: K('พี่ Mia') },
+    oliver: { adrian: K('คุณ Adrian', 'Adrian 아저씨'), jerome: K('คุณ Jerome'), sofia: K('พี่ Sofia'), mina: K('พี่ Mia') },
     mina:   { adrian: K('คุณ Adrian'), jerome: K('คุณ Jerome'), sofia: K('คุณ Sofia') }
   };
   const ASK = {
