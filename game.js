@@ -78,6 +78,8 @@ function storyCleared(user) { return !!(user && user.prefs && user.prefs.storyCl
 function canPlay(c, user) { return !!c && !c.soon && (!c.lock || c.lock !== 'story' || isAdmin(user) || storyCleared(user)); }
 const SELECT_ART = { adrian: { seated: true, h: 560 }, jerome: { seated: true, h: 560 }, sofia: { seated: true, h: 540 }, oliver: { seated: true, h: 560 }, mina: { seated: true, h: 560 }, christopher: { seated: true, h: 560 }, kate: { h: 600 } };
 CHARACTERS.forEach((c) => { c.select = { src: `assets/select/${c.id}.png`, ...SELECT_ART[c.id] }; });
+// Korean players see the survivors' names in Hangul too
+if (typeof KO_ON !== 'undefined' && KO_ON) CHARACTERS.forEach((c) => { if (KO_NAMES[c.id]) c.name = KO_NAMES[c.id]; });
 
 // ---- language: English, Thai or Korean, remembered on this device. Korean text comes from i18n-ko.js (K).
 const LANG_KEY = 'uujjgk_lang';
