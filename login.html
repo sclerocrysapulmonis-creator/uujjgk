@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/rubik-dirt/index.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/patrick-hand/index.css">
 <script src="https://cdn.jsdelivr.net/npm/appwrite@30.1.0"></script>
+<script src="i18n-ko.js"></script>
 <style>
   :root {
     --red: #E10600;
@@ -209,7 +210,7 @@
         await account.createSession({ tokenId, secret: params.get('secret') });
       } catch (e) {
         show('view-signed-out');
-        showError('Sign-in did not finish: ' + e.message);
+        showError(KE('Sign-in did not finish: ') + e.message);
         history.replaceState(null, '', pageUrl);
         return;
       }
@@ -221,7 +222,7 @@
       await renderUser(user);
     } catch (e) {
       show('view-signed-out');
-      if (params.has('error')) showError('Discord sign-in was cancelled or failed. Please try again.');
+      if (params.has('error')) showError(KE('Discord sign-in was cancelled or failed. Please try again.'));
     }
   }
 
@@ -231,7 +232,7 @@
       return;
     }
     const btn = $('btn-discord');
-    btn.disabled = true; btn.textContent = 'Opening Discord…';
+    btn.disabled = true; btn.textContent = KE('Opening Discord…');
     try {
       const url = await account.createOAuth2Token({
         provider: OAuthProvider.Discord,
@@ -240,7 +241,7 @@
       });
       if (typeof url === 'string') location.href = url; // some SDK versions return the URL instead of redirecting
     } catch (e) {
-      btn.disabled = false; btn.textContent = 'Continue with Discord';
+      btn.disabled = false; btn.textContent = KE('Continue with Discord');
       showError(e.message);
     }
   });

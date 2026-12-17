@@ -14,52 +14,52 @@ const tables = new TablesDB(client);
 const realtime = new Realtime(client);
 
 const CHARACTERS = [
-  { id: 'adrian', no: '01', name: 'Adrian', role: 'FORMER SOLDIER', age: 51, origin: 'UNITED STATES',
+  { id: 'adrian', no: '01', name: 'Adrian', role: KE('FORMER SOLDIER'), age: 51, origin: KE('UNITED STATES'),
     vals: [10, 9, 5, 5, 10, 8],
-    ability: 'FIREARMS EXPERT', abilityText: 'Uses rifles and shotguns with better aim and faster reloads.',
+    ability: KE('FIREARMS EXPERT'), abilityText: 'Uses rifles and shotguns with better aim and faster reloads.',
     bio: 'A retired soldier who checked in alone, for one night only. He has stayed at the Grand Meridian once before, years ago, with someone he no longer talks about. He asked for a room facing the old bridge, and he keeps his one bag closer than anyone needs to.',
     strength: 'Toughest in a fight: 180 HP, takes less damage, 23-damage punch. Hard to rattle. Brings a combat knife and rope.',
     weakness: 'Old knee injury: his stamina comes back slowly.' },
-  { id: 'sofia', no: '02', name: 'Sofia', role: 'TRACK ATHLETE', age: 29, origin: 'BRAZILIAN',
+  { id: 'sofia', no: '02', name: 'Sofia', role: KE('TRACK ATHLETE'), age: 29, origin: KE('BRAZILIAN'),
     vals: [6, 5, 10, 7, 9, 6],
-    ability: 'ADRENALINE DASH', abilityText: 'A burst of speed to lure zombies away or reach supplies first.',
+    ability: KE('ADRENALINE DASH'), abilityText: 'A burst of speed to lure zombies away or reach supplies first.',
     bio: 'She came for a holiday with her boyfriend, a trip they had planned for months. He was the first guest to fall ill. She has not stopped running since.',
     strength: 'Fastest survivor; best at scouting floors. Starts with a fully charged phone and a chocolate bar.',
     weakness: 'Light build: carries the fewest items. Can\'t punch: only weak slaps and a push.' },
-  { id: 'oliver', no: '03', name: 'Oliver', role: 'CHEF', age: 18, origin: 'BRITISH',
+  { id: 'oliver', no: '03', name: 'Oliver', role: KE('CHEF'), age: 18, origin: KE('BRITISH'),
     vals: [5, 5, 7, 6, 6, 7],
-    ability: 'HOTEL KITCHEN', abilityText: 'Cooks meals that restore more health and buff the whole team.',
+    ability: KE('HOTEL KITCHEN'), abilityText: 'Cooks meals that restore more health and buff the whole team.',
     bio: 'A teenage cooking-contest champion on a trip with four friends. He grew up around fresh ingredients and has been cooking since he was eight. He is far more easily frightened than he lets anyone see.',
     strength: 'Gets hungry and thirsty more slowly. His kitchen knife is packed in his suitcase.',
     weakness: 'Youngest of the group: loses his nerve (sanity) fast.' },
-  { id: 'jerome', no: '04', name: 'Jerome', role: 'DOCTOR', age: 32, origin: 'UNITED STATES',
+  { id: 'jerome', no: '04', name: 'Jerome', role: KE('DOCTOR'), age: 32, origin: KE('UNITED STATES'),
     vals: [6, 4, 6, 6, 6, 8],
-    ability: 'TRIAGE', abilityText: 'Heals teammates faster and spots early signs of infection.',
+    ability: KE('TRIAGE'), abilityText: 'Heals teammates faster and spots early signs of infection.',
     bio: 'A surgeon who came with two fellow doctors for a long-overdue weekend off. Thirty-two and firmly single, he planned to do nothing more demanding than sleep in. Now his steady hands are the best chance anyone here has.',
     strength: 'Brings his own first aid kit (10 treatments). Medkits heal twice as much in his hands.',
     weakness: 'Weak in close combat. Once his kit is used up he cannot treat anyone.' },
-  { id: 'mina', no: '05', name: 'Mia', role: 'FARMER', age: 26, origin: 'CHINESE AMERICAN',
+  { id: 'mina', no: '05', name: 'Mia', role: KE('FARMER'), age: 26, origin: KE('CHINESE AMERICAN'),
     vals: [7, 7, 6, 7, 8, 9],
-    ability: 'ROOFTOP GARDEN', abilityText: 'Grows food on the hotel roof and crafts remedies from plants.',
+    ability: KE('ROOFTOP GARDEN'), abilityText: 'Grows food on the hotel roof and crafts remedies from plants.',
     bio: 'Her grandfather treated her to a night in a grand city hotel, her first ever. She still cannot work the key card or the lift, but when everything went wrong, she was the one who stepped forward.',
     strength: 'Hardy: big stamina. Her grandfather\'s pepper spray is in her suitcase.',
     weakness: 'New to the city: slow with locks and tech.' },
   // soon: no drawings yet, so not shown or playable anywhere until the art arrives (then delete `soon`)
-  { id: 'christopher', no: '06', name: 'Christopher', role: 'PRIEST', age: 52, origin: 'IRISH', lock: 'story',
+  { id: 'christopher', no: '06', name: 'Christopher', role: KE('PRIEST'), age: 52, origin: KE('IRISH'), lock: 'story',
     vals: [9, 10, 3, 4, 10, 9],
-    ability: 'OLD TRADE', abilityText: 'Fights with bare hands: every punch lands for 30, and each kill steadies him instead of shaking him.',
+    ability: KE('OLD TRADE'), abilityText: 'Fights with bare hands: every punch lands for 30, and each kill steadies him instead of shaking him.',
     bio: 'A parish priest in a pressed collar. Before the collar he sold his gun to whoever paid, in wars nobody here has heard of, and it left scars over most of his body. He is fifty-two and still stronger than men half his age. He prays for the dead, and he enjoys making them that way a little too much.',
     strength: '30-damage punches, the most stamina of anyone, and a mind harder than Adrian\'s. Gets hungry and tired slowly. Killing calms him. Carries a Glock: 5 rounds, one shot every 8 seconds.',
     weakness: 'Heavy and slow: the slowest survivor, cannot sprint, and the worst at sneaking. Too long without a kill and his mind frays. Stays awake for a week, but once he sleeps he is out for three days.' },
-  { id: 'kate', no: '07', name: 'Kate', role: 'POLICE OFFICER', age: 46, origin: 'CANADIAN',
+  { id: 'kate', no: '07', name: 'Kate', role: KE('POLICE OFFICER'), age: 46, origin: KE('CANADIAN'),
     vals: [7, 7, 6, 7, 7, 8],
-    ability: 'BUILDING PLANS', abilityText: 'Her map shows every floor of the hotel, all 20, from wherever she stands. Press B for a flying kick that floors a zombie.',
+    ability: KE('BUILDING PLANS'), abilityText: 'Her map shows every floor of the hotel, all 20, from wherever she stands. Press B for a flying kick that floors a zombie.',
     bio: 'A police officer invited to a party in the hotel\'s function hall. She stepped out to the restroom, and when she came back the lights were out and everyone was gone. The tables are still set and the food is still warm.',
     strength: 'Kicks hard (25), and a flying kick hits for nearly twice that and knocks zombies down. Sees all 20 floors on her map.',
     weakness: 'The flying kick costs a lot of stamina and needs 6 seconds to come back. Her party dress and heels were not made for running.' },
-  { id: 'noel', no: '08', name: 'Noel', role: 'CHEMISTRY STUDENT', age: 24, origin: '', soon: true, lock: 'chapter2',
+  { id: 'noel', no: '08', name: 'Noel', role: KE('CHEMISTRY STUDENT'), age: 24, origin: '', soon: true, lock: 'chapter2',
     vals: [5, 4, 6, 6, 5, 8],
-    ability: 'LAB GENIUS', abilityText: 'A chemistry prodigy who also knows his way around technology.',
+    ability: KE('LAB GENIUS'), abilityText: 'A chemistry prodigy who also knows his way around technology.',
     bio: 'A ginger university student in glasses, studying chemistry. A genius with a beaker and just as good with a circuit board. Playable from Chapter 2.',
     strength: 'Chemistry and technology.',
     weakness: 'Not a fighter.' }
@@ -198,22 +198,22 @@ async function createRoom(user) {
       return code;
     } catch (e) { if (!isUniqueError(e)) throw e; }
   }
-  throw new Error('Could not create a room code. Please try again.');
+  throw new Error(KE('Could not create a room code. Please try again.'));
 }
 
 // Take the lowest free slot. The database refuses a slot someone else just took, so retry.
 async function joinRoom(code, user, profile) {
   const room = await findRoom(code);
-  if (!room) throw new Error('No room with code ' + code + '. Check the code and try again.');
+  if (!room) throw new Error(KE('No room with code ') + code + '. Check the code and try again.');
 
   for (let attempt = 0; attempt < MAX_PLAYERS + 1; attempt++) {
     const players = await listPlayers(code);
     const mine = players.find((p) => p.userId === user.$id);
     if (mine) return { room, me: mine };           // already a member: always let them back in
-    if (room.status === 'started') throw new Error('That game has already started. Only its players can rejoin.');
+    if (room.status === 'started') throw new Error(KE('That game has already started. Only its players can rejoin.'));
     const used = new Set(players.map((p) => p.slot));
     const slot = [1, 2, 3, 4, 5].find((s) => !used.has(s));
-    if (!slot) throw new Error('Room ' + code + ' is full (5/5).');
+    if (!slot) throw new Error(KE('Room ') + code + KE(' is full (5/5).'));
     try {
       const row = await tables.createRow({
         databaseId: DB_ID, tableId: PLAYERS, rowId: ID.unique(),
@@ -223,7 +223,7 @@ async function joinRoom(code, user, profile) {
       return { room, me: flat(row) };
     } catch (e) { if (!isUniqueError(e)) throw e; }
   }
-  throw new Error('Room is busy, please try again.');
+  throw new Error(KE('Room is busy, please try again.'));
 }
 
 // Where a member of this room should go: the game itself once it has started.

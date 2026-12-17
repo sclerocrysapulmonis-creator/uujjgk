@@ -151,7 +151,7 @@
       if (players.some((p) => p.userId === user.$id)) {
         lastRoom = await findRoom(last).catch(() => null);
         $('rejoin-code').textContent = last;
-        $('rejoin-btn').textContent = lastRoom && lastRoom.status === 'started' ? 'Rejoin the game' : 'Go back in';
+        $('rejoin-btn').textContent = lastRoom && lastRoom.status === 'started' ? KE('Rejoin the game') : KE('Go back in');
         $('rejoin').hidden = false;
       }
     }
@@ -162,13 +162,13 @@
   $('create').addEventListener('click', async () => {
     clearError();
     const btn = $('create');
-    busy(btn, true, 'Opening a room…');
+    busy(btn, true, KE('Opening a room…'));
     try {
       const code = await createRoom(user);
       const { room } = await joinRoom(code, user, profile);
       go(code, room);
     } catch (e) {
-      busy(btn, false, 'Create room');
+      busy(btn, false, KE('Create room'));
       showError(e.message);
     }
   });
@@ -177,14 +177,14 @@
     e.preventDefault();
     clearError();
     const code = normalizeCode($('code').value);
-    if (code.length !== 6) { showError('Room codes have 6 characters.'); return; }
+    if (code.length !== 6) { showError(KE('Room codes have 6 characters.')); return; }
     const btn = $('join');
-    busy(btn, true, 'Joining…');
+    busy(btn, true, KE('Joining…'));
     try {
       const { room } = await joinRoom(code, user, profile);
       go(code, room);
     } catch (err) {
-      busy(btn, false, 'Join room');
+      busy(btn, false, KE('Join room'));
       showError(err.message);
     }
   });

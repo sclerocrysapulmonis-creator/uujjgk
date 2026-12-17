@@ -436,9 +436,9 @@
   const GRID = Array.from({ length: ROWS }, () => Array(COLS).fill('#'));
   const oyOf = (f) => (f - 1) * FH;                                    // first tile row of floor f
   const floorAt = (y) => Math.max(1, Math.min(NFLOORS, 1 + Math.floor(y / T / FH)));
-  const FLOOR_NAMES = { 1: 'LOBBY', 2: 'CONFERENCE', 3: 'FITNESS & SPA', 4: 'SERVICE', 18: 'SUITES', 19: 'SKY LOUNGE', 20: 'ROOFTOP' };
+  const FLOOR_NAMES = { 1: KE('LOBBY'), 2: KE('CONFERENCE'), 3: KE('FITNESS & SPA'), 4: KE('SERVICE'), 18: KE('SUITES'), 19: KE('SKY LOUNGE'), 20: KE('ROOFTOP') };
   const FLOOR_NAMES_TH = { 1: K('ล็อบบี้'), 2: K('ห้องประชุม'), 3: K('ฟิตเนสและสปา'), 4: K('ฝ่ายบริการ'), 18: K('ห้องสวีท'), 19: K('สกายเลานจ์'), 20: K('ดาดฟ้า') };
-  const floorName = (f) => f === TEST_F ? (getLang() !== 'en' ? K('พื้นที่ทดสอบ') : 'TEST AREA') : getLang() !== 'en' ? K('ชั้น ') + f + ' · ' + (FLOOR_NAMES_TH[f] || K('ห้องพัก')) : f + 'F · ' + (FLOOR_NAMES[f] || 'GUEST ROOMS');
+  const floorName = (f) => f === TEST_F ? (getLang() !== 'en' ? K('พื้นที่ทดสอบ') : KE('TEST AREA')) : getLang() !== 'en' ? K('ชั้น ') + f + ' · ' + (FLOOR_NAMES_TH[f] || K('ห้องพัก')) : f + 'F · ' + (FLOOR_NAMES[f] || KE('GUEST ROOMS'));
   const ROOMS_DEF = [];    // named rooms (labels on the floor and the phone map)
   const PROPS = [];
   const STAIRS = {};       // floor → stairwell rectangle (tiles, absolute rows)
@@ -477,29 +477,29 @@
   // Left half of the stairs goes up, right half goes down: walk onto the steps at the far end.
   function core(top) {
     const y0 = top, y1 = top === 19 ? 31 : 32;
-    const s = room('STAIRS', 28, y0, 35, y1, 't'); door(31, y0, 2, 1);
+    const s = room(KE('STAIRS'), 28, y0, 35, y1, 't'); door(31, y0, 2, 1);
     STAIRS[FL] = s;
     const base = y1 - 4.4;
     if (FL < FLOORS) add('steps', 29, base, 3, 4.4, 0, { noSolid: true, up: true, label: '▲ ' + (FL + 1) + 'F' });
-    else add('block', 29.2, y1 - 2.2, 2.6, 1, 40, { col: '#5A524A', lid: '#6E655B', label: 'ROOF' });
+    else add('block', 29.2, y1 - 2.2, 2.6, 1, 40, { col: '#5A524A', lid: '#6E655B', label: KE('ROOF') });
     if (FL > 1) add('steps', 32, base, 3, 4.4, 0, { noSolid: true, up: false, label: '▼ ' + (FL - 1) + 'F' });
-    else add('block', 32.2, y1 - 2.2, 2.6, 1, 40, { col: '#5A524A', lid: '#6E655B', label: 'NO EXIT' });
+    else add('block', 32.2, y1 - 2.2, 2.6, 1, 40, { col: '#5A524A', lid: '#6E655B', label: KE('NO EXIT') });
     add('rail', 31.85, base, 0.3, 4.4, 34);
     if (FL === FLOORS) {
-      room('LIFT MACHINES', 35, y0, 42, y1, 's'); door(37, y0, 2, 1);
-      add('block', 36.3, y0 + 3, 2.4, 2, 70, { col: '#4C5560', lid: '#66717E', label: 'MOTOR' });
-      add('block', 39.2, y0 + 3, 2.4, 2, 70, { col: '#4C5560', lid: '#66717E', label: 'MOTOR' });
-      add('crate', 36.4, y1 - 2.4, 1.4, 1.2, 50, { box: 'toolbox', cname: 'Toolbox', cid: '20-lmtool' });
+      room(KE('LIFT MACHINES'), 35, y0, 42, y1, 's'); door(37, y0, 2, 1);
+      add('block', 36.3, y0 + 3, 2.4, 2, 70, { col: '#4C5560', lid: '#66717E', label: KE('MOTOR') });
+      add('block', 39.2, y0 + 3, 2.4, 2, 70, { col: '#4C5560', lid: '#66717E', label: KE('MOTOR') });
+      add('crate', 36.4, y1 - 2.4, 1.4, 1.2, 50, { box: 'toolbox', cname: KE('Toolbox'), cid: '20-lmtool' });
       return;
     }
-    room('LIFTS', 35, y0, 42, y1, 'o'); door(37, y0, 3, 1);
+    room(KE('LIFTS'), 35, y0, 42, y1, 'o'); door(37, y0, 3, 1);
     clock(40, y0);
     add('lift', 36.2, y1 - 1.6, 2.5, 0.6, 150);
     add('lift', 39.2, y1 - 1.6, 2.5, 0.6, 150);
     add('plant', 40.9, y0 + 1.3, 0.7, 0.7, 70);
   }
   // The corridor every floor shares, from the left wall to the right.
-  function corridor(name = 'FLOOR ' + FL, ch = 'h') { room(name, 0, 14, 55, 18, ch, { corr: true }); }
+  function corridor(name = KE('FLOOR ') + FL, ch = 'h') { room(name, 0, 14, 55, 18, ch, { corr: true }); }
 
   // ---- guest rooms: 7 per floor, numbered like 801…807 (top row 01–04, bottom row 05–07)
   // Every room has one bed and a bathroom in the far corner.
@@ -516,20 +516,20 @@
     // the bed upright in the corner by the window wall, the wardrobe along the side wall under it, the bathroom opposite
     if (top) add('bed', x0 + 1.6, 1.1, 2.6, 3.0, 30, { art: 'bed-up' });
     else add('bed', x0 + 1.2, Y(4.0, 2.1), 4.12, 2.1, 30, { art: 'bed-side' });     // rooms below the corridor: the bed side-on, clear of the far wall (which hides what's right against it)
-    add('wardrobe', x0 + 1.05, top ? 5.0 : 21.0, 1.15, 3.1, 70, { box: 'wardrobe', cname: 'Wardrobe', cid: id + '-ward' });
+    add('wardrobe', x0 + 1.05, top ? 5.0 : 21.0, 1.15, 3.1, 70, { box: 'wardrobe', cname: KE('Wardrobe'), cid: id + '-ward' });
     if (top) {
-      add('tvdesk', x0 + 5.0, 1.1, 2.6, 0.8, 40, { box: 'drawers', cname: 'TV desk', cid: id + '-tv' });
-      add('minibar', x0 + 7.4, 1.1, 1.3, 0.9, 60, { box: 'minibar', cname: 'Minibar', cid: id + '-mini' });
+      add('tvdesk', x0 + 5.0, 1.1, 2.6, 0.8, 40, { box: 'drawers', cname: KE('TV desk'), cid: id + '-tv' });
+      add('minibar', x0 + 7.4, 1.1, 1.3, 0.9, 60, { box: 'minibar', cname: KE('Minibar'), cid: id + '-mini' });
     } else {
-      add('tvdesk', x0 + 5.5, Y(3.6, 0.8), 2.0, 0.8, 40, { box: 'drawers', cname: 'TV desk', cid: id + '-tv' });
-      add('minibar', x0 + 7.6, Y(3.6, 0.9), 1.3, 0.9, 60, { box: 'minibar', cname: 'Minibar', cid: id + '-mini' });
+      add('tvdesk', x0 + 5.5, Y(3.6, 0.8), 2.0, 0.8, 40, { box: 'drawers', cname: KE('TV desk'), cid: id + '-tv' });
+      add('minibar', x0 + 7.6, Y(3.6, 0.9), 1.3, 0.9, 60, { box: 'minibar', cname: KE('Minibar'), cid: id + '-mini' });
     }
-    if (num % 3 || PACKED_ROOMS.includes(id)) add('luggage', x0 + 6.6, Y(10.5, 0.8), 1.4, 0.8, 44, { box: 'suitcase', cname: 'Suitcase', cid: id + '-case' });
+    if (num % 3 || PACKED_ROOMS.includes(id)) add('luggage', x0 + 6.6, Y(10.5, 0.8), 1.4, 0.8, 44, { box: 'suitcase', cname: KE('Suitcase'), cid: id + '-case' });
     add('rtable', x1 - 3.6, Y(11, 1.4), 1.6, 1.4, 26);
     // bathroom
     add('tub', x1 - 3.9, Y(1.1, 1.4), 3.8, 1.4, 26);
     add('toilet', x1 - 0.95, Y(3.0, 0.8), 0.8, 0.8, 34);
-    add('sink', x1 - 3.95, Y(3.0, 0.7), 1.0, 0.7, 46, { box: 'cabinet', cname: 'Bathroom cabinet', cid: id + '-cab' });
+    add('sink', x1 - 3.95, Y(3.0, 0.7), 1.0, 0.7, 46, { box: 'cabinet', cname: KE('Bathroom cabinet'), cid: id + '-cab' });
     add('vent', x1 - 2.3, Y(4.3, 0.6), 0.9, 0.6, 0, { noSolid: true, room: id });   // air vent: crawl to another room (E)
     return { x0, x1, top };
   }
@@ -538,7 +538,7 @@
     corridor();
     guestRoom(5, 0, 14, false); guestRoom(6, 14, 28, false); guestRoom(7, 42, 55, false);
     core(18);
-    add('vending', 52.6, 14.6, 1.6, 0.8, 110, { box: 'vending', cname: 'Vending machine', cid: FL + '-vend' });
+    add('vending', 52.6, 14.6, 1.6, 0.8, 110, { box: 'vending', cname: KE('Vending machine'), cid: FL + '-vend' });
     add('plant', 1.2, 15.2, 0.7, 0.7, 70);
     const corr = [[8, 16.5], [20, 16.5], [46, 16.5], [52, 16.5]], rooms = [[7, 24], [21, 24], [48, 24], [35, 9], [48, 9], [7, 9], [21, 9]];
     zs(2, [...corr, ...rooms]);
@@ -546,9 +546,9 @@
 
   // ================================================================ 1F LOBBY (as before; the guest room became the stairs and lifts)
   FL = 1; OY = 0;
-  room('KITCHEN', 0, 0, 18, 15, 'k'); room('RESTAURANT', 18, 0, 38, 15, 'w'); room('STORAGE', 38, 0, 55, 15, 's');
+  room(KE('KITCHEN'), 0, 0, 18, 15, 'k'); room(KE('RESTAURANT'), 18, 0, 38, 15, 'w'); room(KE('STORAGE'), 38, 0, 55, 15, 's');
   room('', 0, 15, 55, 19, 'h');
-  room('LOBBY', 0, 19, 28, 37, '.'); room('STAFF ROOM', 42, 19, 55, 31, 'b');
+  room(KE('LOBBY'), 0, 19, 28, 37, '.'); room(KE('STAFF ROOM'), 42, 19, 55, 31, 'b');
   fill(5, 22, 22, 30, 'c');
   NO_DOORS = true;    // the lobby's openings stay open
   [[8, 15, 2, 1, 'h'], [18, 6, 1, 2, 'w'], [27, 15, 3, 1, 'h'], [46, 15, 2, 1, 'h'], [12, 19, 4, 1, 'h'], [48, 19, 2, 1, 'h']].forEach((d) => door(...d));
@@ -563,114 +563,114 @@
   add('sofa', 9.3, 28.6, 3, 1, 36, { art: 'sofa-front' }); add('table', 13.05, 28.9, 3, 1.2, 24); add('sofa', 16.8, 28.6, 3, 1, 36, { art: 'sofa-front' });
   add('sofa', 13.05, 31.3, 3, 1, 36, { art: 'sofa-back' });
   // a baseball bat lying next to the red sofa; only Mia can take it for now
-  add('batspot', 19.9, 29.75, 1.1, 0.6, 0, { box: 'batspot', cname: 'Baseball bat', cid: 'lobby-bat', only: 'mina', noSolid: true });
+  add('batspot', 19.9, 29.75, 1.1, 0.6, 0, { box: 'batspot', cname: KE('Baseball bat'), cid: 'lobby-bat', only: 'mina', noSolid: true });
   add('plant', 1.3, 20.3, 0.7, 0.7, 70); add('plant', 26, 20.3, 0.7, 0.7, 70); add('plant', 1.3, 35.6, 0.7, 0.7, 70); add('plant', 26, 35.6, 0.7, 0.7, 70);
-  add('desk', 9, 34.2, 10, 1.1, 40, { label: 'RECEPTION', box: 'desk', cname: 'Reception desk', cid: 'lobby-desk' });
-  add('luggage', 23.6, 33, 1.4, 0.8, 44, { box: 'luggage', cname: 'Luggage', cid: 'lobby-luggage' });
+  add('desk', 9, 34.2, 10, 1.1, 40, { label: KE('RECEPTION'), box: 'desk', cname: KE('Reception desk'), cid: 'lobby-desk' });
+  add('luggage', 23.6, 33, 1.4, 0.8, 44, { box: 'luggage', cname: KE('Luggage'), cid: 'lobby-luggage' });
   // kitchen
-  add('counter', 1.2, 1, 4, 1.1, 50, { box: 'cupboard', cname: 'Cupboard', cid: 'k-cup1' });
-  add('counter', 5.4, 1, 4, 1.1, 50, { box: 'cupboard', cname: 'Cupboard', cid: 'k-cup2' });
+  add('counter', 1.2, 1, 4, 1.1, 50, { box: 'cupboard', cname: KE('Cupboard'), cid: 'k-cup1' });
+  add('counter', 5.4, 1, 4, 1.1, 50, { box: 'cupboard', cname: KE('Cupboard'), cid: 'k-cup2' });
   add('stove', 9.6, 1, 2.4, 1.1, 50);
-  add('fridge', 14.6, 1, 2, 1.1, 120, { box: 'fridge', cname: 'Fridge', cid: 'k-fridge' });
-  add('counter', 5, 7, 6, 1.4, 44, { box: 'drawers', cname: 'Prep counter drawers', cid: 'k-island' });
-  add('fridge', 1.2, 12, 2, 1.1, 120, { box: 'fridge', cname: 'Cold store', cid: 'k-cold' });
+  add('fridge', 14.6, 1, 2, 1.1, 120, { box: 'fridge', cname: KE('Fridge'), cid: 'k-fridge' });
+  add('counter', 5, 7, 6, 1.4, 44, { box: 'drawers', cname: KE('Prep counter drawers'), cid: 'k-island' });
+  add('fridge', 1.2, 12, 2, 1.1, 120, { box: 'fridge', cname: KE('Cold store'), cid: 'k-cold' });
   // restaurant
-  add('bar', 20, 2, 10, 1.2, 46, { box: 'bar', cname: 'Bar', cid: 'r-bar' });
-  add('vending', 35, 1.1, 1.6, 1, 120, { box: 'vending', cname: 'Vending machine', cid: 'r-vend' });
+  add('bar', 20, 2, 10, 1.2, 46, { box: 'bar', cname: KE('Bar'), cid: 'r-bar' });
+  add('vending', 35, 1.1, 1.6, 1, 120, { box: 'vending', cname: KE('Vending machine'), cid: 'r-vend' });
   add('rtable', 21, 7, 2, 2, 26); add('rtable', 26, 7, 2, 2, 26); add('rtable', 31, 7, 2, 2, 26);
   add('rtable', 21, 11, 2, 2, 26); add('rtable', 31, 11, 2, 2, 26);
   // storage
-  add('shelf', 40, 3, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf1' }); add('shelf', 48, 3, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf2' });
-  add('shelf', 40, 8, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf3' }); add('shelf', 48, 8, 6, 0.8, 110, { box: 'shelf', cname: 'Shelf', cid: 's-shelf4' });
-  add('crate', 51, 12, 1.4, 1.2, 50, { box: 'crate', cname: 'Crate', cid: 's-crate1' }); add('crate', 39.5, 12.4, 1.4, 1.2, 50, { box: 'crate', cname: 'Crate', cid: 's-crate2' });
+  add('shelf', 40, 3, 6, 0.8, 110, { box: 'shelf', cname: KE('Shelf'), cid: 's-shelf1' }); add('shelf', 48, 3, 6, 0.8, 110, { box: 'shelf', cname: KE('Shelf'), cid: 's-shelf2' });
+  add('shelf', 40, 8, 6, 0.8, 110, { box: 'shelf', cname: KE('Shelf'), cid: 's-shelf3' }); add('shelf', 48, 8, 6, 0.8, 110, { box: 'shelf', cname: KE('Shelf'), cid: 's-shelf4' });
+  add('crate', 51, 12, 1.4, 1.2, 50, { box: 'crate', cname: KE('Crate'), cid: 's-crate1' }); add('crate', 39.5, 12.4, 1.4, 1.2, 50, { box: 'crate', cname: KE('Crate'), cid: 's-crate2' });
   // staff room
-  add('locker', 43.4, 20.3, 1.6, 0.9, 120, { box: 'locker', cname: 'Locker', cid: 'st-locker1' });
-  add('locker', 45.2, 20.3, 1.6, 0.9, 120, { box: 'locker', cname: 'Locker', cid: 'st-locker2' });
-  add('firstaid', 52.4, 20.3, 1.4, 0.7, 70, { box: 'firstaid', cname: 'First-aid cabinet', cid: 'st-firstaid' });
+  add('locker', 43.4, 20.3, 1.6, 0.9, 120, { box: 'locker', cname: KE('Locker'), cid: 'st-locker1' });
+  add('locker', 45.2, 20.3, 1.6, 0.9, 120, { box: 'locker', cname: KE('Locker'), cid: 'st-locker2' });
+  add('firstaid', 52.4, 20.3, 1.4, 0.7, 70, { box: 'firstaid', cname: KE('First-aid cabinet'), cid: 'st-firstaid' });
   add('rtable', 47, 25, 3, 2, 26);
   zs(4, [[3, 34], [24, 35], [14, 9], [28, 5], [47, 6], [50, 28.6], [6, 17.5], [40, 17.5]]);
 
   // ================================================================ 2F CONFERENCE
   FL = 2; OY = oyOf(2);
-  room('BALLROOM', 0, 0, 28, 14, 'm'); door(5, 14, 2, 1); door(20, 14, 2, 1);
-  room('MEETING ROOM A', 28, 0, 42, 14, 'o'); door(33, 14, 2, 1);
-  room('BUSINESS CENTRE', 42, 0, 55, 14, 'o'); door(47, 14, 2, 1);
-  corridor('CONFERENCE');
-  room('CLOAKROOM', 0, 18, 14, 32, 'b'); door(5, 18, 2, 1);
-  room('CATERING PANTRY', 14, 18, 28, 32, 'k'); door(19, 18, 2, 1);
-  room('MEETING ROOM B', 42, 18, 55, 32, 'o'); door(47, 18, 2, 1);
+  room(KE('BALLROOM'), 0, 0, 28, 14, 'm'); door(5, 14, 2, 1); door(20, 14, 2, 1);
+  room(KE('MEETING ROOM A'), 28, 0, 42, 14, 'o'); door(33, 14, 2, 1);
+  room(KE('BUSINESS CENTRE'), 42, 0, 55, 14, 'o'); door(47, 14, 2, 1);
+  corridor(KE('CONFERENCE'));
+  room(KE('CLOAKROOM'), 0, 18, 14, 32, 'b'); door(5, 18, 2, 1);
+  room(KE('CATERING PANTRY'), 14, 18, 28, 32, 'k'); door(19, 18, 2, 1);
+  room(KE('MEETING ROOM B'), 42, 18, 55, 32, 'o'); door(47, 18, 2, 1);
   core(18);
   clock(14, 0);
-  add('block', 9, 1.2, 10, 2, 22, { col: '#5A2A30', lid: '#7A3A42', label: 'STAGE' });
-  add('bar', 1.4, 1.2, 5, 1, 46, { box: 'bar', cname: 'Buffet table', cid: '2-buffet' });
+  add('block', 9, 1.2, 10, 2, 22, { col: '#5A2A30', lid: '#7A3A42', label: KE('STAGE') });
+  add('bar', 1.4, 1.2, 5, 1, 46, { box: 'bar', cname: KE('Buffet table'), cid: '2-buffet' });
   [[3, 6], [8, 6], [13, 6], [18, 6], [23, 6], [5, 10], [11, 10], [17, 10], [22, 10]].forEach(([x, y]) => add('rtable', x, y, 2, 2, 26));
   add('table', 30, 5, 10, 2.4, 26);
-  add('desk', 30, 1.2, 4, 0.9, 40, { label: 'AV', box: 'desk', cname: 'AV desk', cid: '2-av' });
-  add('desk', 43.4, 1.2, 5, 0.9, 40, { label: 'PCs', box: 'desk', cname: 'Computer desk', cid: '2-pc1' });
-  add('desk', 49, 1.2, 5, 0.9, 40, { label: 'PCs', box: 'desk', cname: 'Computer desk', cid: '2-pc2' });
-  add('block', 44, 7, 3, 1, 60, { col: '#C9C6BE', lid: '#E2DFD7', label: 'PRINTER' });
-  add('shelf', 1.4, 19.3, 6, 0.8, 110, { box: 'suitcase', cname: 'Coat rack', cid: '2-coats1' });
-  add('shelf', 1.4, 25, 6, 0.8, 110, { box: 'suitcase', cname: 'Coat rack', cid: '2-coats2' });
-  add('counter', 15.2, 19.3, 5, 1.1, 50, { box: 'cupboard', cname: 'Pantry cupboard', cid: '2-cup' });
-  add('fridge', 25, 19.3, 2, 1.1, 120, { box: 'fridge', cname: 'Catering fridge', cid: '2-fridge' });
-  add('crate', 15.5, 29, 1.4, 1.2, 50, { box: 'crate', cname: 'Catering crate', cid: '2-crate' });
+  add('desk', 30, 1.2, 4, 0.9, 40, { label: 'AV', box: 'desk', cname: KE('AV desk'), cid: '2-av' });
+  add('desk', 43.4, 1.2, 5, 0.9, 40, { label: KE('PCs'), box: 'desk', cname: KE('Computer desk'), cid: '2-pc1' });
+  add('desk', 49, 1.2, 5, 0.9, 40, { label: KE('PCs'), box: 'desk', cname: KE('Computer desk'), cid: '2-pc2' });
+  add('block', 44, 7, 3, 1, 60, { col: '#C9C6BE', lid: '#E2DFD7', label: KE('PRINTER') });
+  add('shelf', 1.4, 19.3, 6, 0.8, 110, { box: 'suitcase', cname: KE('Coat rack'), cid: '2-coats1' });
+  add('shelf', 1.4, 25, 6, 0.8, 110, { box: 'suitcase', cname: KE('Coat rack'), cid: '2-coats2' });
+  add('counter', 15.2, 19.3, 5, 1.1, 50, { box: 'cupboard', cname: KE('Pantry cupboard'), cid: '2-cup' });
+  add('fridge', 25, 19.3, 2, 1.1, 120, { box: 'fridge', cname: KE('Catering fridge'), cid: '2-fridge' });
+  add('crate', 15.5, 29, 1.4, 1.2, 50, { box: 'crate', cname: KE('Catering crate'), cid: '2-crate' });
   add('table', 44, 24, 9, 2.4, 26);
   zs(3, [[6, 8], [20, 11], [10, 16.5], [46, 16.5], [34, 9], [48, 29], [21, 26]]);
 
   // ================================================================ 3F FITNESS & SPA
   FL = 3; OY = oyOf(3);
-  room('GYM', 0, 0, 20, 14, 'g'); door(9, 14, 2, 1);
-  room('POOL', 20, 0, 42, 14, 'p'); door(30, 14, 3, 1);
-  room('SPA', 42, 0, 55, 14, 'v'); door(47, 14, 2, 1);
-  corridor('FITNESS & SPA');
-  room('LOCKER ROOMS', 0, 18, 14, 32, 'q'); door(5, 18, 2, 1);
-  room('JUICE BAR', 14, 18, 28, 32, 'w'); door(19, 18, 2, 1);
-  room('MASSAGE', 42, 18, 55, 32, 'v'); door(47, 18, 2, 1);
+  room(KE('GYM'), 0, 0, 20, 14, 'g'); door(9, 14, 2, 1);
+  room(KE('POOL'), 20, 0, 42, 14, 'p'); door(30, 14, 3, 1);
+  room(KE('SPA'), 42, 0, 55, 14, 'v'); door(47, 14, 2, 1);
+  corridor(KE('FITNESS & SPA'));
+  room(KE('LOCKER ROOMS'), 0, 18, 14, 32, 'q'); door(5, 18, 2, 1);
+  room(KE('JUICE BAR'), 14, 18, 28, 32, 'w'); door(19, 18, 2, 1);
+  room(KE('MASSAGE'), 42, 18, 55, 32, 'v'); door(47, 18, 2, 1);
   core(18);
   clock(10, 0);
-  [2, 5, 8].forEach((x, i) => add('block', x, 1.3, 2, 1.2, 60, { col: '#3A3D42', lid: '#55595F', label: i ? '' : 'RUN' }));
-  add('block', 12, 1.3, 6, 0.8, 70, { col: '#4A4D52', lid: '#6A6E74', label: 'WEIGHTS' });
+  [2, 5, 8].forEach((x, i) => add('block', x, 1.3, 2, 1.2, 60, { col: '#3A3D42', lid: '#55595F', label: i ? '' : KE('RUN') }));
+  add('block', 12, 1.3, 6, 0.8, 70, { col: '#4A4D52', lid: '#6A6E74', label: KE('WEIGHTS') });
   add('block', 3, 7, 3, 1.5, 40, { col: '#3A3D42', lid: '#55595F' }); add('block', 10, 7, 3, 1.5, 40, { col: '#3A3D42', lid: '#55595F' });
   add('pool', 23, 2.4, 16, 7.6, 0, { flat: true });
   add('block', 21.4, 11.4, 2.4, 0.9, 20, { col: '#E8E2D2', lid: '#F4F0E6' }); add('block', 36.6, 11.4, 2.4, 0.9, 20, { col: '#E8E2D2', lid: '#F4F0E6' });
-  add('locker', 43.4, 1.2, 1.6, 0.9, 120, { box: 'linen', cname: 'Towel cupboard', cid: '3-towel' });
-  add('block', 47, 5, 4, 2, 30, { col: '#9C7B4E', lid: '#B8955F', label: 'SAUNA' });
-  for (let i = 0; i < 4; i++) add('locker', 1.3 + i * 1.8, 19.3, 1.6, 0.9, 120, { box: 'locker', cname: 'Locker', cid: '3-lock' + i });
+  add('locker', 43.4, 1.2, 1.6, 0.9, 120, { box: 'linen', cname: KE('Towel cupboard'), cid: '3-towel' });
+  add('block', 47, 5, 4, 2, 30, { col: '#9C7B4E', lid: '#B8955F', label: KE('SAUNA') });
+  for (let i = 0; i < 4; i++) add('locker', 1.3 + i * 1.8, 19.3, 1.6, 0.9, 120, { box: 'locker', cname: KE('Locker'), cid: '3-lock' + i });
   add('block', 2, 25, 6, 0.8, 30, { col: '#8A6A50', lid: '#A0805F' });
-  add('bar', 15.4, 19.3, 7, 1.2, 46, { box: 'bar', cname: 'Juice bar', cid: '3-juice' });
-  add('fridge', 25, 19.3, 2, 1.1, 120, { box: 'fridge', cname: 'Fridge', cid: '3-fridge' });
+  add('bar', 15.4, 19.3, 7, 1.2, 46, { box: 'bar', cname: KE('Juice bar'), cid: '3-juice' });
+  add('fridge', 25, 19.3, 2, 1.1, 120, { box: 'fridge', cname: KE('Fridge'), cid: '3-fridge' });
   add('rtable', 17, 25, 2, 2, 26); add('rtable', 22, 25, 2, 2, 26);
   add('block', 44, 22, 2, 4, 30, { col: '#D8CBB8', lid: '#EAE0D0' }); add('block', 49, 22, 2, 4, 30, { col: '#D8CBB8', lid: '#EAE0D0' });
-  add('firstaid', 52.4, 19.3, 1.4, 0.7, 70, { box: 'firstaid', cname: 'First-aid cabinet', cid: '3-firstaid' });
+  add('firstaid', 52.4, 19.3, 1.4, 0.7, 70, { box: 'firstaid', cname: KE('First-aid cabinet'), cid: '3-firstaid' });
   zs(3, [[10, 10], [26, 12], [40, 12], [8, 16.5], [46, 16.5], [6, 28], [48, 28]]);
 
   // ================================================================ 4F SERVICE (staff only)
   FL = 4; OY = oyOf(4);
-  room('LAUNDRY', 0, 0, 20, 14, 'l'); door(9, 14, 2, 1);
-  room('LINEN STORE', 20, 0, 36, 14, 's'); door(27, 14, 2, 1);
-  room('HOUSEKEEPING', 36, 0, 55, 14, 'b'); door(45, 14, 2, 1);
-  corridor('SERVICE');
-  room('MAINTENANCE', 0, 18, 14, 32, 's'); door(5, 18, 2, 1);
-  room('STAFF CANTEEN', 14, 18, 28, 32, 'b'); door(19, 18, 2, 1);
-  room('ELECTRICAL', 42, 18, 55, 32, 'x'); door(47, 18, 2, 1);
+  room(KE('LAUNDRY'), 0, 0, 20, 14, 'l'); door(9, 14, 2, 1);
+  room(KE('LINEN STORE'), 20, 0, 36, 14, 's'); door(27, 14, 2, 1);
+  room(KE('HOUSEKEEPING'), 36, 0, 55, 14, 'b'); door(45, 14, 2, 1);
+  corridor(KE('SERVICE'));
+  room(KE('MAINTENANCE'), 0, 18, 14, 32, 's'); door(5, 18, 2, 1);
+  room(KE('STAFF CANTEEN'), 14, 18, 28, 32, 'b'); door(19, 18, 2, 1);
+  room(KE('ELECTRICAL'), 42, 18, 55, 32, 'x'); door(47, 18, 2, 1);
   core(18);
   clock(19, 18);
   for (let i = 0; i < 5; i++) add('block', 1.4 + i * 3.6, 1.2, 2.6, 1.3, 60, { col: '#D7DCDD', lid: '#EEF1F1' });
-  add('block', 3, 8, 12, 1.2, 40, { col: '#8E9A9A', lid: '#C9D1D0', label: 'FOLDING' });
-  add('shelf', 21.4, 2, 6, 0.8, 110, { box: 'linen', cname: 'Linen shelf', cid: '4-linen1' }); add('shelf', 28.6, 2, 6, 0.8, 110, { box: 'linen', cname: 'Linen shelf', cid: '4-linen2' });
-  add('shelf', 21.4, 7, 6, 0.8, 110, { box: 'shelf', cname: 'Supply shelf', cid: '4-sup1' }); add('shelf', 28.6, 7, 6, 0.8, 110, { box: 'shelf', cname: 'Supply shelf', cid: '4-sup2' });
-  add('block', 38, 3, 3, 1.4, 50, { col: '#6A7686', lid: '#8693A4', label: 'CART' }); add('block', 42, 3, 3, 1.4, 50, { col: '#6A7686', lid: '#8693A4', label: 'CART' });
-  add('desk', 47, 8, 6, 1, 40, { label: 'KEYS', box: 'desk', cname: 'Housekeeping desk', cid: '4-hk' });
-  add('locker', 52.6, 1.2, 1.6, 0.9, 120, { box: 'locker', cname: 'Locker', cid: '4-lock' });
-  add('block', 1.4, 19.3, 5, 1.1, 50, { col: '#5E5A52', lid: '#7A746A', label: 'BENCH' });
-  add('crate', 8, 19.4, 1.4, 1.2, 50, { box: 'toolbox', cname: 'Toolbox', cid: '4-tool1' }); add('crate', 2, 28, 1.4, 1.2, 50, { box: 'toolbox', cname: 'Toolbox', cid: '4-tool2' });
-  add('counter', 15.2, 19.3, 5, 1.1, 50, { box: 'cupboard', cname: 'Cupboard', cid: '4-cup' });
-  add('fridge', 21.4, 19.3, 2, 1.1, 120, { box: 'fridge', cname: 'Staff fridge', cid: '4-fridge' });
-  add('vending', 25, 19.3, 1.6, 1, 120, { box: 'vending', cname: 'Vending machine', cid: '4-vend' });
+  add('block', 3, 8, 12, 1.2, 40, { col: '#8E9A9A', lid: '#C9D1D0', label: KE('FOLDING') });
+  add('shelf', 21.4, 2, 6, 0.8, 110, { box: 'linen', cname: KE('Linen shelf'), cid: '4-linen1' }); add('shelf', 28.6, 2, 6, 0.8, 110, { box: 'linen', cname: KE('Linen shelf'), cid: '4-linen2' });
+  add('shelf', 21.4, 7, 6, 0.8, 110, { box: 'shelf', cname: KE('Supply shelf'), cid: '4-sup1' }); add('shelf', 28.6, 7, 6, 0.8, 110, { box: 'shelf', cname: KE('Supply shelf'), cid: '4-sup2' });
+  add('block', 38, 3, 3, 1.4, 50, { col: '#6A7686', lid: '#8693A4', label: KE('CART') }); add('block', 42, 3, 3, 1.4, 50, { col: '#6A7686', lid: '#8693A4', label: KE('CART') });
+  add('desk', 47, 8, 6, 1, 40, { label: KE('KEYS'), box: 'desk', cname: KE('Housekeeping desk'), cid: '4-hk' });
+  add('locker', 52.6, 1.2, 1.6, 0.9, 120, { box: 'locker', cname: KE('Locker'), cid: '4-lock' });
+  add('block', 1.4, 19.3, 5, 1.1, 50, { col: '#5E5A52', lid: '#7A746A', label: KE('BENCH') });
+  add('crate', 8, 19.4, 1.4, 1.2, 50, { box: 'toolbox', cname: KE('Toolbox'), cid: '4-tool1' }); add('crate', 2, 28, 1.4, 1.2, 50, { box: 'toolbox', cname: KE('Toolbox'), cid: '4-tool2' });
+  add('counter', 15.2, 19.3, 5, 1.1, 50, { box: 'cupboard', cname: KE('Cupboard'), cid: '4-cup' });
+  add('fridge', 21.4, 19.3, 2, 1.1, 120, { box: 'fridge', cname: KE('Staff fridge'), cid: '4-fridge' });
+  add('vending', 25, 19.3, 1.6, 1, 120, { box: 'vending', cname: KE('Vending machine'), cid: '4-vend' });
   add('rtable', 16, 25, 3, 2, 26); add('rtable', 22, 25, 3, 2, 26);
-  add('block', 43.4, 19.3, 10, 1, 110, { col: '#5A6470', lid: '#77828F', label: 'MAIN BREAKER · OFF' });
-  add('block', 44, 26, 3, 2, 80, { col: '#4A4E54', lid: '#62676E', label: 'GENERATOR' });
-  add('firstaid', 52.4, 26, 1.4, 0.7, 70, { box: 'firstaid', cname: 'First-aid cabinet', cid: '4-firstaid' });
+  add('block', 43.4, 19.3, 10, 1, 110, { col: '#5A6470', lid: '#77828F', label: KE('MAIN BREAKER · OFF') });
+  add('block', 44, 26, 3, 2, 80, { col: '#4A4E54', lid: '#62676E', label: KE('GENERATOR') });
+  add('firstaid', 52.4, 26, 1.4, 0.7, 70, { box: 'firstaid', cname: KE('First-aid cabinet'), cid: '4-firstaid' });
   zs(2, [[10, 11], [28, 11], [45, 11], [8, 16.5], [46, 16.5], [20, 28]]);
 
   // ================================================================ 5F–17F GUEST ROOMS
@@ -686,7 +686,7 @@
   FL = 18; OY = oyOf(18);
   function suite(num, x0, x1, top) {
     const id = String(num), Y = (y, h) => top ? y : 33 - y - h;
-    room('SUITE ' + id, x0, top ? 0 : 18, x1, top ? 14 : 32, 'r', { guest: true });
+    room(KE('SUITE ') + id, x0, top ? 0 : 18, x1, top ? 14 : 32, 'r', { guest: true });
     door(x0 + 3, top ? 14 : 18, 2, 1);
     // bathroom in the far corner, a bigger one
     const bx = x1 - 7;
@@ -695,64 +695,64 @@
     add('bed', x1 - 12, Y(1.6, 2.1), 4.12, 2.1, 30, { art: 'bed-side' });
     add('sofa', x0 + 2, Y(8, 1), 3, 1, 36, { art: top ? 'sofa-front' : 'sofa-back' }); add('table', x0 + 2, Y(10, 1.2), 3, 1.2, 24);
     add('rtable', x0 + 8, Y(9, 2), 2, 2, 26);
-    add('block', x0 + 1.4, Y(1.2, 1.4), 3, 1.4, 60, { col: '#1E1C1A', lid: '#3A3631', label: 'PIANO' });
-    add('minibar', x0 + 5.4, Y(1.1, 0.9), 1.4, 0.9, 60, { box: 'minibar', cname: 'Minibar', cid: id + '-mini' });
-    add('bar', x1 - 12, Y(12, 1), 4, 1, 46, { box: 'bar', cname: 'Wet bar', cid: id + '-bar' });
-    add('wardrobe', x1 - 3, Y(8, 1), 1.8, 1, 120, { box: 'wardrobe', cname: 'Walk-in wardrobe', cid: id + '-ward' });
+    add('block', x0 + 1.4, Y(1.2, 1.4), 3, 1.4, 60, { col: '#1E1C1A', lid: '#3A3631', label: KE('PIANO') });
+    add('minibar', x0 + 5.4, Y(1.1, 0.9), 1.4, 0.9, 60, { box: 'minibar', cname: KE('Minibar'), cid: id + '-mini' });
+    add('bar', x1 - 12, Y(12, 1), 4, 1, 46, { box: 'bar', cname: KE('Wet bar'), cid: id + '-bar' });
+    add('wardrobe', x1 - 3, Y(8, 1), 1.8, 1, 120, { box: 'wardrobe', cname: KE('Walk-in wardrobe'), cid: id + '-ward' });
     add('tub', x1 - 5.9, Y(1.1, 1.4), 3.8, 1.4, 26);
     add('toilet', x1 - 0.95, Y(3.0, 0.8), 0.8, 0.8, 34);
-    add('sink', x1 - 5.95, Y(3.2, 0.7), 1.0, 0.7, 46, { box: 'cabinet', cname: 'Bathroom cabinet', cid: id + '-cab' });
+    add('sink', x1 - 5.95, Y(3.2, 0.7), 1.0, 0.7, 46, { box: 'cabinet', cname: KE('Bathroom cabinet'), cid: id + '-cab' });
   }
   suite(1801, 0, 28, true); suite(1802, 28, 55, true);
-  corridor('SUITES');
+  corridor(KE('SUITES'));
   suite(1803, 0, 28, false);
-  room('BUTLER PANTRY', 42, 18, 55, 32, 'k'); door(47, 18, 2, 1);
-  add('counter', 43.4, 19.3, 5, 1.1, 50, { box: 'cupboard', cname: 'Pantry cupboard', cid: '18-cup' });
-  add('fridge', 50, 19.3, 2, 1.1, 120, { box: 'fridge', cname: 'Fridge', cid: '18-fridge' });
-  add('firstaid', 52.4, 26, 1.4, 0.7, 70, { box: 'firstaid', cname: 'First-aid cabinet', cid: '18-firstaid' });
+  room(KE('BUTLER PANTRY'), 42, 18, 55, 32, 'k'); door(47, 18, 2, 1);
+  add('counter', 43.4, 19.3, 5, 1.1, 50, { box: 'cupboard', cname: KE('Pantry cupboard'), cid: '18-cup' });
+  add('fridge', 50, 19.3, 2, 1.1, 120, { box: 'fridge', cname: KE('Fridge'), cid: '18-fridge' });
+  add('firstaid', 52.4, 26, 1.4, 0.7, 70, { box: 'firstaid', cname: KE('First-aid cabinet'), cid: '18-firstaid' });
   core(18);
   zs(2, [[12, 9], [40, 9], [12, 24], [8, 16.5], [46, 16.5], [48, 26]]);
 
   // ================================================================ 19F SKY LOUNGE
   FL = 19; OY = oyOf(19);
-  room('SKY BAR', 0, 0, 20, 14, 'w'); door(9, 14, 2, 1);
-  room('SKY RESTAURANT', 20, 0, 42, 14, 'w'); door(25, 14, 2, 1); door(36, 14, 2, 1);
-  room('SKY KITCHEN', 42, 0, 55, 14, 'k'); door(47, 14, 2, 1);
-  corridor('SKY LOUNGE');
-  room('WINE CELLAR', 0, 18, 14, 32, 's'); door(5, 18, 2, 1);
-  room('PRIVATE DINING', 14, 18, 28, 32, 'w'); door(19, 18, 2, 1);
-  room('STAFF ROOM', 42, 18, 55, 32, 'b'); door(47, 18, 2, 1);
+  room(KE('SKY BAR'), 0, 0, 20, 14, 'w'); door(9, 14, 2, 1);
+  room(KE('SKY RESTAURANT'), 20, 0, 42, 14, 'w'); door(25, 14, 2, 1); door(36, 14, 2, 1);
+  room(KE('SKY KITCHEN'), 42, 0, 55, 14, 'k'); door(47, 14, 2, 1);
+  corridor(KE('SKY LOUNGE'));
+  room(KE('WINE CELLAR'), 0, 18, 14, 32, 's'); door(5, 18, 2, 1);
+  room(KE('PRIVATE DINING'), 14, 18, 28, 32, 'w'); door(19, 18, 2, 1);
+  room(KE('STAFF ROOM'), 42, 18, 55, 32, 'b'); door(47, 18, 2, 1);
   core(18);
   clock(30, 0);
-  add('bar', 1.4, 1.2, 12, 1.2, 46, { box: 'bar', cname: 'Sky bar', cid: '19-bar' });
+  add('bar', 1.4, 1.2, 12, 1.2, 46, { box: 'bar', cname: KE('Sky bar'), cid: '19-bar' });
   add('rtable', 3, 6, 2, 2, 26); add('rtable', 9, 6, 2, 2, 26); add('rtable', 14, 9, 2, 2, 26); add('rtable', 4, 10, 2, 2, 26);
   [[23, 3], [28, 3], [33, 3], [38, 3], [23, 8], [28, 8], [33, 8], [38, 8]].forEach(([x, y]) => add('rtable', x, y, 2, 2, 26));
-  add('counter', 43.4, 1, 4, 1.1, 50, { box: 'cupboard', cname: 'Cupboard', cid: '19-cup' });
+  add('counter', 43.4, 1, 4, 1.1, 50, { box: 'cupboard', cname: KE('Cupboard'), cid: '19-cup' });
   add('stove', 47.8, 1, 2.4, 1.1, 50);
-  add('fridge', 52, 1, 2, 1.1, 120, { box: 'fridge', cname: 'Fridge', cid: '19-fridge' });
-  add('counter', 45, 7, 6, 1.4, 44, { box: 'drawers', cname: 'Prep counter drawers', cid: '19-prep' });
-  add('shelf', 1.4, 19.3, 6, 0.8, 110, { box: 'bar', cname: 'Wine rack', cid: '19-wine1' }); add('shelf', 1.4, 24, 6, 0.8, 110, { box: 'bar', cname: 'Wine rack', cid: '19-wine2' });
+  add('fridge', 52, 1, 2, 1.1, 120, { box: 'fridge', cname: KE('Fridge'), cid: '19-fridge' });
+  add('counter', 45, 7, 6, 1.4, 44, { box: 'drawers', cname: KE('Prep counter drawers'), cid: '19-prep' });
+  add('shelf', 1.4, 19.3, 6, 0.8, 110, { box: 'bar', cname: KE('Wine rack'), cid: '19-wine1' }); add('shelf', 1.4, 24, 6, 0.8, 110, { box: 'bar', cname: KE('Wine rack'), cid: '19-wine2' });
   add('table', 17, 23, 8, 2.4, 26);
-  add('locker', 43.4, 19.3, 1.6, 0.9, 120, { box: 'locker', cname: 'Locker', cid: '19-lock1' }); add('locker', 45.2, 19.3, 1.6, 0.9, 120, { box: 'locker', cname: 'Locker', cid: '19-lock2' });
-  add('firstaid', 52.4, 19.3, 1.4, 0.7, 70, { box: 'firstaid', cname: 'First-aid cabinet', cid: '19-firstaid' });
+  add('locker', 43.4, 19.3, 1.6, 0.9, 120, { box: 'locker', cname: KE('Locker'), cid: '19-lock1' }); add('locker', 45.2, 19.3, 1.6, 0.9, 120, { box: 'locker', cname: KE('Locker'), cid: '19-lock2' });
+  add('firstaid', 52.4, 19.3, 1.4, 0.7, 70, { box: 'firstaid', cname: KE('First-aid cabinet'), cid: '19-firstaid' });
   zs(3, [[8, 9], [30, 11], [48, 10], [10, 16.5], [46, 16.5], [21, 28], [6, 28]]);
 
   // ================================================================ 20F ROOFTOP (open air; the stairs come up into the roof hut)
   FL = 20; OY = oyOf(20);
-  room('ROOFTOP GARDEN', 0, 0, 28, 14, 'e'); door(5, 14, 3, 1, 'x'); door(19, 14, 3, 1, 'x');
-  room('HELIPAD', 28, 0, 55, 14, 'x'); door(33, 14, 4, 1, 'x'); door(47, 14, 4, 1, 'x');
-  corridor('ROOF', 'x');
-  room('WATER TANKS', 0, 18, 14, 32, 'x'); door(5, 18, 3, 1, 'x');
-  room('GREENHOUSE', 14, 18, 28, 32, 'e'); door(19, 18, 2, 1, 'e');
-  room('PLANT ROOM', 42, 18, 55, 32, 'x'); door(47, 18, 2, 1, 'x');
+  room(KE('ROOFTOP GARDEN'), 0, 0, 28, 14, 'e'); door(5, 14, 3, 1, 'x'); door(19, 14, 3, 1, 'x');
+  room(KE('HELIPAD'), 28, 0, 55, 14, 'x'); door(33, 14, 4, 1, 'x'); door(47, 14, 4, 1, 'x');
+  corridor(KE('ROOF'), 'x');
+  room(KE('WATER TANKS'), 0, 18, 14, 32, 'x'); door(5, 18, 3, 1, 'x');
+  room(KE('GREENHOUSE'), 14, 18, 28, 32, 'e'); door(19, 18, 2, 1, 'e');
+  room(KE('PLANT ROOM'), 42, 18, 55, 32, 'x'); door(47, 18, 2, 1, 'x');
   core(18);
-  [[2, 2], [8, 2], [14, 2], [20, 2], [2, 7], [8, 7], [14, 7], [20, 7]].forEach(([x, y], i) => add('planter', x, y, 4, 1.4, 34, { box: 'garden', cname: 'Planter', cid: '20-plant' + i }));
-  add('crate', 25, 11, 1.4, 1.2, 50, { box: 'toolbox', cname: 'Garden shed box', cid: '20-shed' });
+  [[2, 2], [8, 2], [14, 2], [20, 2], [2, 7], [8, 7], [14, 7], [20, 7]].forEach(([x, y], i) => add('planter', x, y, 4, 1.4, 34, { box: 'garden', cname: KE('Planter'), cid: '20-plant' + i }));
+  add('crate', 25, 11, 1.4, 1.2, 50, { box: 'toolbox', cname: KE('Garden shed box'), cid: '20-shed' });
   add('helipad', 34, 2, 15, 10, 0, { noSolid: true });
   add('tank', 2, 21, 3, 3, 120); add('tank', 8, 21, 3, 3, 120); add('tank', 2, 27, 3, 3, 120);
-  [[16, 21], [16, 26], [22, 21], [22, 26]].forEach(([x, y], i) => add('planter', x, y, 4, 1.4, 34, { box: 'garden', cname: 'Seed bed', cid: '20-green' + i }));
+  [[16, 21], [16, 26], [22, 21], [22, 26]].forEach(([x, y], i) => add('planter', x, y, 4, 1.4, 34, { box: 'garden', cname: KE('Seed bed'), cid: '20-green' + i }));
   add('block', 44, 21, 4, 3, 90, { col: '#5A6470', lid: '#77828F', label: 'AC' }); add('block', 49, 21, 4, 3, 90, { col: '#5A6470', lid: '#77828F', label: 'AC' });
-  add('crate', 44, 28, 1.4, 1.2, 50, { box: 'toolbox', cname: 'Toolbox', cid: '20-tool' });
+  add('crate', 44, 28, 1.4, 1.2, 50, { box: 'toolbox', cname: KE('Toolbox'), cid: '20-tool' });
   zs(1, [[12, 11], [52, 12], [10, 28], [50, 28]]);
 
   // ================================================================ TEST AREA (TEST mode rooms only)
@@ -760,11 +760,11 @@
   // a wardrobe to hide in and a few zombies (the host can switch them off).
   FL = TEST_F; OY = oyOf(TEST_F);
   room(null, 0, 0, 55, 38, 'u');
-  [['T-weapons', 'Weapons'], ['T-med', 'Medical'], ['T-food', 'Food & drink'], ['T-clothes', 'Clothes'], ['T-clothes2', 'Clothes'], ['T-misc', 'Odds and ends']]
-    .forEach(([cid, cname], i) => add('crate', 6 + i * 4, 3, 1.4, 1.2, 50, { box: 'toolbox', cname: 'Test crate · ' + cname, cid }));
+  [['T-weapons', KE('Weapons')], ['T-med', KE('Medical')], ['T-food', KE('Food & drink')], ['T-clothes', KE('Clothes')], ['T-clothes2', KE('Clothes')], ['T-misc', KE('Odds and ends')]]
+    .forEach(([cid, cname], i) => add('crate', 6 + i * 4, 3, 1.4, 1.2, 50, { box: 'toolbox', cname: KE('Test crate · ') + cname, cid }));
   add('bed', 34, 3, 4.12, 2.1, 30, { art: 'bed-side' });
   add('sofa', 41, 3.4, 3, 1, 36, { art: 'sofa-front' });
-  add('wardrobe', 47, 3.2, 1.8, 1, 120, { box: 'wardrobe', cname: 'Wardrobe', cid: 'T-ward' });
+  add('wardrobe', 47, 3.2, 1.8, 1, 120, { box: 'wardrobe', cname: KE('Wardrobe'), cid: 'T-ward' });
   add('table', 26, 17, 4, 1.6, 26);
   zs(3, [[10, 30], [28, 32], [46, 30]]);
 
@@ -841,16 +841,16 @@
   };
   // Each survivor's weapon. Melee damage = fist damage (from STRENGTH) + bonus; cost = stamina per swing.
   // Everyone starts bare-handed. Blades are items you carry (Oliver's knife is in his suitcase, Adrian brings his own).
-  const FISTS = { name: 'Fists', verb: 'PUNCH', kind: 'melee', bonus: 0, range: 100, cd: 0.55, cost: 10 };
+  const FISTS = { name: KE('Fists'), verb: KE('PUNCH'), kind: 'melee', bonus: 0, range: 100, cd: 0.55, cost: 10 };
   const WEAPONS = { christopher: { ...FISTS, cd: 0.50, cost: 9 },
-    kate: { ...FISTS, name: 'Kick', verb: 'KICK', range: 118, cd: 0.6, cost: 11 },
-    sofia: { ...FISTS, name: 'Slap', verb: 'SLAP', range: 90, cd: 0.45, cost: 7 } };   // Sofia can't punch: she slaps (weak) and pushes
+    kate: { ...FISTS, name: KE('Kick'), verb: KE('KICK'), range: 118, cd: 0.6, cost: 11 },
+    sofia: { ...FISTS, name: KE('Slap'), verb: KE('SLAP'), range: 90, cd: 0.45, cost: 7 } };   // Sofia can't punch: she slaps (weak) and pushes
   let WEAPON = FISTS;
   // weapons that can be picked up; carrying one replaces the survivor's own
   const WEAPON_ITEMS = {
-    bat: { name: 'Baseball bat', verb: 'SWING', kind: 'melee', bonus: 14, range: 125, cd: 0.7, cost: 14 },
-    kitchen_knife: { name: 'Kitchen knife', verb: 'STAB', kind: 'melee', bonus: 6, range: 95, cd: 0.40, cost: 8 },
-    combat_knife: { name: 'Combat knife', verb: 'STAB', kind: 'melee', bonus: 10, range: 100, cd: 0.42, cost: 8 }
+    bat: { name: KE('Baseball bat'), verb: KE('SWING'), kind: 'melee', bonus: 14, range: 125, cd: 0.7, cost: 14 },
+    kitchen_knife: { name: KE('Kitchen knife'), verb: KE('STAB'), kind: 'melee', bonus: 6, range: 95, cd: 0.40, cost: 8 },
+    combat_knife: { name: KE('Combat knife'), verb: KE('STAB'), kind: 'melee', bonus: 10, range: 100, cd: 0.42, cost: 8 }
   };
   function syncWeapon() {
     if (!me || !me.inv) return;
@@ -862,8 +862,8 @@
     const had = WEAPON; WEAPON = want;
     me.dmg = WEAPON.kind === 'gun' ? WEAPON.dmg : me.baseDmg + WEAPON.bonus;
     $('punchbtn').textContent = WEAPON.verb;
-    $('weapon').textContent = WEAPON.name + ' · ' + me.dmg + ' damage' + (me.canHeal ? ' · H to heal' : '');
-    if (had && carried) floatText(me.x, me.y + 20, 'Equipped ' + WEAPON.name, '#F3D9A0');
+    $('weapon').textContent = WEAPON.name + ' · ' + me.dmg + KE(' damage') + (me.canHeal ? KE(' · H to heal') : '');
+    if (had && carried) floatText(me.x, me.y + 20, KE('Equipped ') + WEAPON.name, '#F3D9A0');
   }
   // STAMINA stat (1-10) sets how fast stamina comes back; running and attacking use it up.
   function staminaFor(charId) {
@@ -1291,7 +1291,7 @@
     if (heldId && a.act !== 'dead' && !(a._last && a._last.drawnHeld && rig)) drawHeld(a, heldId);
     // name tag
     // story mode: only the survivor's name over their head (no player name, no health bar)
-    const label = STORY_MODE ? (a.charName || a.name) + (a.act === 'dead' ? ' · DEAD' : '') : a.name + (a.charName ? ' · ' + a.charName : '') + (a.act === 'dead' ? ' · DEAD' : '');
+    const label = STORY_MODE ? (a.charName || a.name) + (a.act === 'dead' ? KE(' · DEAD') : '') : a.name + (a.charName ? ' · ' + a.charName : '') + (a.act === 'dead' ? KE(' · DEAD') : '');
     ctx.font = '600 12px Inter, system-ui, sans-serif';
     const tw = Math.max(64, ctx.measureText(label).width + 14);
     const low = a._last && /crouch/.test(a._last.key) ? 34 : 0;          // crouching: the tag comes down with the head
@@ -1382,7 +1382,7 @@
     if (act === 'hit' || act === 'knocked' || act === 'down') splatter(a.x, a.y, dir, act === 'down' ? 18 : 12);
     else if (act === 'dead') {
       splatter(a.x, a.y, dir, 24, true);
-      if (isOther && me && me.act !== 'dead' && Math.hypot(a.x - me.x, a.y - me.y) < 520) loseSanity(10, 'A friend fell…');
+      if (isOther && me && me.act !== 'dead' && Math.hypot(a.x - me.x, a.y - me.y) < 520) loseSanity(10, KE('A friend fell…'));
     }
     a._bAct = act;
   }
@@ -1632,7 +1632,7 @@
         box('#8D9298', '#A9AEB4');
         ctx.fillStyle = '#6E737A'; ctx.fillRect(p.x + p.w / 2 - 1, top + 12, 2, p.h + p.tall - 14);
         ctx.fillStyle = '#C8101A'; ctx.font = '700 10px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('OUT OF ORDER', p.x + p.w / 2, top + 26);
+        ctx.fillText(KE('OUT OF ORDER'), p.x + p.w / 2, top + 26);
         break;
       case 'tvdesk':
         box('#5A4637', '#76604D');
@@ -1706,7 +1706,7 @@
   $('c').addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse' || !me || callOpen()) return;
     if (e.button === 0) attack();
-    else if (e.button === 2) { e.preventDefault(); if (me.canPush) push(); else floatText(me.x, me.y + 40, getLang() !== 'en' ? K('ผลักไม่ได้') : "Can't push", '#A9A396'); }
+    else if (e.button === 2) { e.preventDefault(); if (me.canPush) push(); else floatText(me.x, me.y + 40, getLang() !== 'en' ? K('ผลักไม่ได้') : KE("Can't push"), '#A9A396'); }
   });
   $('c').addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('blur', () => keys.clear());
@@ -1845,7 +1845,7 @@
   function leaveHiding() {
     if (!me.hidden) return;
     me.hidden = false;
-    floatText(me.x, me.y - 120, getLang() !== 'en' ? K('ออกมาจากตู้เสื้อผ้า') : 'Climbed out of the wardrobe', '#EDE6D6');
+    floatText(me.x, me.y - 120, getLang() !== 'en' ? K('ออกมาจากตู้เสื้อผ้า') : KE('Climbed out of the wardrobe'), '#EDE6D6');
     send(true);
   }
   function updateWhere() {
@@ -1886,7 +1886,7 @@
     if (stick.id !== null && Math.hypot(stick.x, stick.y) > 0.15) { ix = stick.x; iy = stick.y; }
     const len = Math.hypot(ix, iy);
     if (me.hidden && len > 0.3 && !storyBusy) leaveHiding();
-    if (me.sleeping && len > 0.3) wake('Woke up');
+    if (me.sleeping && len > 0.3) wake(KE('Woke up'));
     const crit = isCritical(me);
     let gait = wantedGait();
     me.crouch = gait === GAIT.SLOW && me.act !== 'dead' && !me.sleeping;
@@ -2028,7 +2028,7 @@
     const c = $('clock');
     if (!live && !wall) { c.hidden = true; return; }
     c.hidden = false;
-    c.textContent = (wall ? 'Clock ' : 'Phone ') + fmtTime(h) + (live ? ' · ' + Math.ceil(live.b) + '%' : '') + (phone.torch && live ? ' · light' : '') + (phone.call && phone.call.st === 'talk' ? ' · on call' : '');
+    c.textContent = (wall ? KE('Clock ') : KE('Phone ')) + fmtTime(h) + (live ? ' · ' + Math.ceil(live.b) + '%' : '') + (phone.torch && live ? KE(' · light') : '') + (phone.call && phone.call.st === 'talk' ? KE(' · on call') : '');
     c.classList.toggle('low', !!live && live.b < 15);
     c.classList.toggle('call', !!(phone.call && phone.call.st === 'talk'));
   }
@@ -2053,7 +2053,7 @@
   const PHONE_LOOK = { adrian: { c: '#1d1d1f', wp: 'adrian' }, jerome: { c: '#29325c', wp: 'jerome' }, sofia: { c: '#5f4c80', wp: 'sofia' }, oliver: { c: '#7e9a74', wp: 'oliver' } };
   const phoneLook = (s) => PHONE_LOOK[(s && s.c) || (me && me.char)] || null;
   function openPhone() {
-    if (!me || !me.inv || !me.inv.items.some((s) => s && s.id === 'phone')) { floatText(me.x, me.y, 'No phone', '#A9A396'); return; }
+    if (!me || !me.inv || !me.inv.items.some((s) => s && s.id === 'phone')) { floatText(me.x, me.y, KE('No phone'), '#A9A396'); return; }
     phone.open = true; $('phone').hidden = false; if (phone.app === 'chat') phone.unread = 0; renderPhone(true);
   }
   function closePhone() { phone.open = false; $('phone').hidden = true; if (document.activeElement && $('phone').contains(document.activeElement)) document.activeElement.blur(); }
@@ -2063,7 +2063,7 @@
     phone.torch = false;
     if (phone.call) endCall('');
     phone.incoming = null;
-    floatText(me.x, me.y, 'Phone died', '#A9A396');
+    floatText(me.x, me.y, KE('Phone died'), '#A9A396');
     renderPhone(true); renderInventory();
   }
   function updatePhone(dt) {
@@ -2076,8 +2076,8 @@
     // a call that went nowhere, or whose other end left
     if (phone.call) {
       const o = others.get(phone.call.t);
-      if (!o) endCall('Call ended');
-      else if (phone.call.st === 'ring' && Date.now() - phone.call.t0 > 20000) endCall('No answer');
+      if (!o) endCall(KE('Call ended'));
+      else if (phone.call.st === 'ring' && Date.now() - phone.call.t0 > 20000) endCall(KE('No answer'));
     }
     if (phone.incoming && (!others.has(phone.incoming.from) || Date.now() - phone.incoming.t0 > 21000)) { phone.incoming = null; renderPhone(true); }
     phone.outbox = phone.outbox.filter((m) => Date.now() - m.t0 < 15000);
@@ -2086,7 +2086,7 @@
   // --- calls: ring someone; while you talk you both see each other on the map
   function startCall(uid) {
     const o = others.get(uid); if (!o) return;
-    if (!o.phoneOn) { flashPhone('Can\'t reach ' + o.charName + ' · phone off'); return; }
+    if (!o.phoneOn) { flashPhone(KE('Can\'t reach ') + o.charName + KE(' · phone off')); return; }
     phone.call = { t: uid, id: Math.random().toString(36).slice(2, 9), st: 'ring', t0: Date.now(), name: o.charName || o.name };
     phoneApp('call'); send(true);
   }
@@ -2116,18 +2116,18 @@
       } else if (!phone.call && alive && ca.st === 'ring' && (!phone.incoming || phone.incoming.id !== ca.id) && !seenHits.has('call' + ca.id)) {
         seenHits.add('call' + ca.id);
         phone.incoming = { from: uid, id: ca.id, name: o.charName || o.name, t0: Date.now() };
-        floatText(me.x, me.y, (o.charName || o.name) + ' is calling…', '#B9E7BB');
+        floatText(me.x, me.y, (o.charName || o.name) + KE(' is calling…'), '#B9E7BB');
         play('punch3', 0);
         if (!phone.open) { phone.open = true; $('phone').hidden = false; }
         renderPhone(true);
       }
-    } else if (phone.call && phone.call.t === uid && phone.call.st === 'talk') endCall('Call ended');
+    } else if (phone.call && phone.call.t === uid && phone.call.st === 'talk') endCall(KE('Call ended'));
     if (phone.incoming && phone.incoming.from === uid && (!ca || ca.id !== phone.incoming.id)) { phone.incoming = null; renderPhone(true); }
     (meta.cm || []).forEach((m) => {
       if (seenHits.has('msg' + m.id)) return; seenHits.add('msg' + m.id);
       if (!alive) return;                                            // a dead phone gets nothing
       phone.chat.push({ who: o.charName || o.name, x: String(m.x).slice(0, 160), me: false });
-      if (!(phone.open && phone.app === 'chat')) { phone.unread++; floatText(me.x, me.y, 'Message from ' + (o.charName || o.name), '#9FC2F0'); }
+      if (!(phone.open && phone.app === 'chat')) { phone.unread++; floatText(me.x, me.y, KE('Message from ') + (o.charName || o.name), '#9FC2F0'); }
       renderPhone(true);
     });
   }
@@ -2166,9 +2166,9 @@
     const allFloors = me.char === 'kate' && curFloor !== TEST_F;
     if (!allFloors || !view.f) view.f = curFloor;
     const flip = (d) => { const f = Math.max(1, Math.min(FLOORS, view.f + d)); if (f === view.f) return; view.cy += (f - view.f) * FH; view.f = f; };
-    screen.append(cvm, el('div', { class: 'ph-mapbtns' }, btn('+', () => zoomBy(1.4), 'Zoom in'), btn('−', () => zoomBy(1 / 1.4), 'Zoom out'),
-      btn('◎', () => { view.f = curFloor; view.cx = me.x / T; view.cy = me.y / T; }, 'Center on me'),
-      ...(allFloors ? [btn('▲', () => flip(1), 'Floor up'), btn('▼', () => flip(-1), 'Floor down')] : [])));
+    screen.append(cvm, el('div', { class: 'ph-mapbtns' }, btn('+', () => zoomBy(1.4), KE('Zoom in')), btn('−', () => zoomBy(1 / 1.4), KE('Zoom out')),
+      btn('◎', () => { view.f = curFloor; view.cx = me.x / T; view.cy = me.y / T; }, KE('Center on me')),
+      ...(allFloors ? [btn('▲', () => flip(1), KE('Floor up')), btn('▼', () => flip(-1), KE('Floor down'))] : [])));
     const pts = new Map(); let pinch = 0;
     cvm.addEventListener('pointerdown', (e) => { cvm.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
     cvm.addEventListener('pointermove', (e) => {
@@ -2219,49 +2219,49 @@
       const oldInp = sc.querySelector('.ph-send input'), keep = oldInp ? { v: oldInp.value, f: document.activeElement === oldInp } : null;
       phone.key = key; phone.map = null;
       const kids = [];
-      if (!ph) kids.push(el('div', { class: 'ph-dead' }, el('div', null, svgOf('<rect x="4" y="8" width="15" height="9" rx="1"/><path d="M21 11v3"/>'), 'Battery dead', el('br'), 'No way to charge it')));
-      else if (phone.incoming) kids.push(el('div', { class: 'ph-call' }, el('div', { class: 'st' }, 'Incoming call'), el('div', { class: 'who' }, phone.incoming.name),
-        el('div', { class: 'btns' }, el('button', { class: 'ph-btn stop', onclick: declineCall }, 'Decline'), el('button', { class: 'ph-btn go', onclick: answerCall }, 'Answer'))));
+      if (!ph) kids.push(el('div', { class: 'ph-dead' }, el('div', null, svgOf('<rect x="4" y="8" width="15" height="9" rx="1"/><path d="M21 11v3"/>'), KE('Battery dead'), el('br'), KE('No way to charge it'))));
+      else if (phone.incoming) kids.push(el('div', { class: 'ph-call' }, el('div', { class: 'st' }, KE('Incoming call')), el('div', { class: 'who' }, phone.incoming.name),
+        el('div', { class: 'btns' }, el('button', { class: 'ph-btn stop', onclick: declineCall }, KE('Decline')), el('button', { class: 'ph-btn go', onclick: answerCall }, KE('Answer')))));
       else if (phone.app === 'home') {
         const app = (id, label, extra = {}) => { const [bg, paths] = PH_ICON[id]; const i = el('i', { style: 'background:' + bg }); i.append(svgOf(paths));
-          const b = el('button', { class: 'ph-app' + (extra.on ? ' on' : ''), onclick: extra.onclick || (() => phoneApp(id)) }, i, label); if (extra.badge) b.append(el('b', null, String(extra.badge))); return b; };
-        kids.push(el('div', { class: 'ph-grid' }, app('call', phone.call ? 'On call' : 'Call'), app('chat', 'Chat', { badge: phone.unread }), app('notes', 'Notes'),
-          app('clock', 'Clock'), app('map', 'Map'), app('torch', phone.torch ? 'Light on' : 'Flashlight', { on: phone.torch, onclick: () => { phone.torch = !phone.torch; renderPhone(true); send(true); } })));
+          const b = el('button', { class: 'ph-app' + (extra.on ? KE(' on') : ''), onclick: extra.onclick || (() => phoneApp(id)) }, i, label); if (extra.badge) b.append(el('b', null, String(extra.badge))); return b; };
+        kids.push(el('div', { class: 'ph-grid' }, app('call', phone.call ? KE('On call') : KE('Call')), app('chat', KE('Chat'), { badge: phone.unread }), app('notes', KE('Notes')),
+          app('clock', KE('Clock')), app('map', KE('Map')), app('torch', phone.torch ? KE('Light on') : KE('Flashlight'), { on: phone.torch, onclick: () => { phone.torch = !phone.torch; renderPhone(true); send(true); } })));
       } else {
-        const head = (t) => el('div', { class: 'ph-head' }, el('button', { onclick: () => phoneApp('home'), 'aria-label': 'Back' }, '‹'), t);
+        const head = (t) => el('div', { class: 'ph-head' }, el('button', { onclick: () => phoneApp('home'), 'aria-label': KE('Back') }, '‹'), t);
         if (phone.app === 'call') {
           if (phone.call) kids.push(el('div', { class: 'ph-call' }, el('div', { class: 'st', id: 'ph-callst' }, ''), el('div', { class: 'who' }, phone.call.name),
-            el('div', { class: 'st' }, phone.call.st === 'talk' ? 'You can see each other on the map' : ''),
-            el('div', { class: 'btns' }, phone.call.st === 'talk' ? el('button', { class: 'ph-btn', onclick: () => phoneApp('map') }, 'Map') : '', el('button', { class: 'ph-btn stop', onclick: () => endCall('') }, 'Hang up'))));
+            el('div', { class: 'st' }, phone.call.st === 'talk' ? KE('You can see each other on the map') : ''),
+            el('div', { class: 'btns' }, phone.call.st === 'talk' ? el('button', { class: 'ph-btn', onclick: () => phoneApp('map') }, KE('Map')) : '', el('button', { class: 'ph-btn stop', onclick: () => endCall('') }, KE('Hang up')))));
           else {
             const rows = []; others.forEach((o, uid) => rows.push(el('div', { class: 'ph-row' }, el('span', null, (o.charName || o.name), el('br'), el('small', { style: 'color:#A9A396' }, o.phoneOn ? o.name : 'phone off')),
-              el('button', { class: 'ph-btn go', disabled: !o.phoneOn || o.act === 'dead', onclick: () => startCall(uid) }, 'Call'))));
-            kids.push(head('Contacts'), el('div', { class: 'ph-body' }, ...(rows.length ? rows : [el('div', { style: 'color:#A9A396;padding:10px 0' }, 'Nobody else is here.')])));
+              el('button', { class: 'ph-btn go', disabled: !o.phoneOn || o.act === 'dead', onclick: () => startCall(uid) }, KE('Call')))));
+            kids.push(head(KE('Contacts')), el('div', { class: 'ph-body' }, ...(rows.length ? rows : [el('div', { style: 'color:#A9A396;padding:10px 0' }, KE('Nobody else is here.'))])));
           }
         } else if (phone.app === 'chat') {
-          const box = el('div', { class: 'ph-msgs' }, ...(phone.chat.length ? phone.chat.map((m) => el('div', { class: 'ph-msg' + (m.me ? ' me' : '') }, m.me ? '' : el('small', null, m.who), m.x)) : [el('div', { style: 'color:#A9A396' }, 'Team chat. Messages reach phones that still have battery.')]));
-          const inp = el('input', { type: 'text', maxlength: '160', placeholder: 'Message the team', 'aria-label': 'Message' });
+          const box = el('div', { class: 'ph-msgs' }, ...(phone.chat.length ? phone.chat.map((m) => el('div', { class: 'ph-msg' + (m.me ? KE(' me') : '') }, m.me ? '' : el('small', null, m.who), m.x)) : [el('div', { style: 'color:#A9A396' }, KE('Team chat. Messages reach phones that still have battery.'))]));
+          const inp = el('input', { type: 'text', maxlength: '160', placeholder: KE('Message the team'), 'aria-label': KE('Message') });
           const go = () => { const v = inp.value; inp.value = ''; sendChat(v); const n = $('ph-screen').querySelector('.ph-send input'); if (n) n.focus(); };
           inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-          kids.push(head('Team chat'), box, el('div', { class: 'ph-send' }, inp, el('button', { class: 'ph-btn go', onclick: go }, 'Send')));
+          kids.push(head(KE('Team chat')), box, el('div', { class: 'ph-send' }, inp, el('button', { class: 'ph-btn go', onclick: go }, KE('Send'))));
           if (keep) { inp.value = keep.v; }
           setTimeout(() => { box.scrollTop = box.scrollHeight; if (keep && keep.f) inp.focus(); }, 0);
         } else if (phone.app === 'notes') {
-          const ta = el('textarea', { id: 'ph-notes', placeholder: 'Write anything: codes, where things are, who is hurt…' });
+          const ta = el('textarea', { id: 'ph-notes', placeholder: KE('Write anything: codes, where things are, who is hurt…') });
           ta.value = loadNotes(); ta.addEventListener('input', () => saveNotes(ta.value));
-          kids.push(head('Notes'), ta);
+          kids.push(head(KE('Notes')), ta);
         } else if (phone.app === 'clock') {
-          kids.push(head('Clock'), el('div', { class: 'ph-big' }, el('div', { class: 't', id: 'ph-bigtime' }, fmtTime(h)), el('div', { class: 's', id: 'ph-day' }, 'Day ' + dayNum())));
+          kids.push(head(KE('Clock')), el('div', { class: 'ph-big' }, el('div', { class: 't', id: 'ph-bigtime' }, fmtTime(h)), el('div', { class: 's', id: 'ph-day' }, KE('Day ') + dayNum())));
         } else if (phone.app === 'map') {
-          kids.push(head('Map'));
+          kids.push(head(KE('Map')));
         }
       }
       sc.replaceChildren(...kids);
       if (ph && !phone.incoming && phone.app === 'map') mountMap(sc);
     }
     // live parts
-    if (phone.app === 'clock' && $('ph-bigtime')) { $('ph-bigtime').textContent = fmtTime(h); $('ph-day').textContent = 'Day ' + dayNum(); }
-    if (phone.call && $('ph-callst')) { const sec = Math.floor((Date.now() - phone.call.t0) / 1000); $('ph-callst').textContent = phone.call.st === 'talk' ? 'On call · ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') : 'Calling…'; }
+    if (phone.app === 'clock' && $('ph-bigtime')) { $('ph-bigtime').textContent = fmtTime(h); $('ph-day').textContent = KE('Day ') + dayNum(); }
+    if (phone.call && $('ph-callst')) { const sec = Math.floor((Date.now() - phone.call.t0) / 1000); $('ph-callst').textContent = phone.call.st === 'talk' ? KE('On call · ') + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') : KE('Calling…'); }
     if (phone.map) drawPhoneMap();
   }
   $('ph-close').addEventListener('click', closePhone);
@@ -2368,7 +2368,7 @@
   function setNet(s) {
     if (s === net) return;
     net = s;
-    $('net').textContent = s === 'live' ? 'Online · synced' : s;
+    $('net').textContent = s === 'live' ? KE('Online · synced') : s;
     $('net').classList.toggle('bad', s !== 'live');
     $('reconnect').hidden = s === 'live';
   }
@@ -2405,7 +2405,7 @@
     phoneFrom(pr.userId, meta, o);
     if (meta.sy && (!o.say || o.say.id !== meta.sy.id)) heard(o, meta.sy, meta.x, meta.y);
     // a friend helped me up
-    if (meta.hu && meta.hu.t === user.$id && !seenHits.has(meta.hu.id)) { seenHits.add(meta.hu.id); if (me.act === 'down') getUp('Helped up by ' + (meta.n || 'a friend')); }
+    if (meta.hu && meta.hu.t === user.$id && !seenHits.has(meta.hu.id)) { seenHits.add(meta.hu.id); if (me.act === 'down') getUp(KE('Helped up by ') + (meta.n || 'a friend')); }
     // Did this player land a punch on me?
     if (meta.h && meta.h.t === user.$id && !seenHits.has(meta.h.id)) { seenHits.add(meta.h.id); if (friendlyFire) takeHit(meta.h.d, o.tx, false, true, !!meta.h.k); }
     // ...or on a zombie (only the player running the zombies applies it)
@@ -2444,9 +2444,9 @@
   function renderOnlineNow() {
     const dot = (a) => el('span', { class: 'dot', style: 'background:' + (a.act === 'dead' ? '#F04A50' : '#7BC47F') });
     const hpTxt = (a) => a.maxHp ? ' · ' + (a.act === 'dead' ? 'dead' : Math.max(0, a.hp) + ' HP') : '';
-    const rows = [el('div', { class: 'row' }, dot(me), el('span', { class: 'me' }, me.name + ' · ' + me.charName + ' (you)' + hpTxt(me)))];
+    const rows = [el('div', { class: 'row' }, dot(me), el('span', { class: 'me' }, me.name + ' · ' + me.charName + KE(' (you)') + hpTxt(me)))];
     others.forEach((o) => rows.push(el('div', { class: 'row' }, dot(o), el('span', null, o.name + (o.charName ? ' · ' + o.charName : '') + hpTxt(o)))));
-    const head = el('button', { class: 'ohead', 'aria-expanded': String(!$('online').classList.contains('collapsed')), onclick: () => { $('online').classList.toggle('collapsed'); renderOnlineNow(); } }, 'ONLINE ' + (others.size + 1) + '/5');
+    const head = el('button', { class: 'ohead', 'aria-expanded': String(!$('online').classList.contains('collapsed')), onclick: () => { $('online').classList.toggle('collapsed'); renderOnlineNow(); } }, KE('ONLINE ') + (others.size + 1) + '/5');
     $('online').replaceChildren(head, ...rows);
   }
 
@@ -2496,10 +2496,10 @@
   async function reconnect(reason) {
     if (reconnecting || !presenceApi) return;
     reconnecting = true;
-    setNet('Reconnecting…');
+    setNet(KE('Reconnecting…'));
     const waits = [0, 1000, 2000, 4000, 8000];
     for (let i = 0; ; i++) {
-      if (!navigator.onLine) { setNet('Offline · waiting for internet'); await new Promise((r) => addEventListener('online', r, { once: true })); setNet('Reconnecting…'); }
+      if (!navigator.onLine) { setNet(KE('Offline · waiting for internet')); await new Promise((r) => addEventListener('online', r, { once: true })); setNet(KE('Reconnecting…')); }
       await new Promise((r) => setTimeout(r, i < waits.length ? waits[i] : 10000));
       try {
         await connect();
@@ -2512,7 +2512,7 @@
     setNet('live');
   }
 
-  addEventListener('offline', () => { if (presenceApi) setNet('Offline · waiting for internet'); });
+  addEventListener('offline', () => { if (presenceApi) setNet(KE('Offline · waiting for internet')); });
   addEventListener('online', () => reconnect('back online'));
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { saveState(true); return; }
@@ -2553,52 +2553,52 @@
 
   // ------------------------------------------------------------ items, food and water
   const ITEMS = {
-    water_bottle: { name: 'Water bottle', water: 35, icon: 'water_pic', empties: 'empty_bottle' },
-    empty_bottle: { name: 'Empty bottle', empty: true, icon: 'empty_pic' },
-    baseball_bat: { name: 'Baseball bat', weapon: 'bat', only: 'mina', icon: 'bat' },
-    soda:         { name: 'Soda', water: 20, food: 4, energy: 12, icon: 'can' },
-    juice:        { name: 'Juice box', water: 25, food: 3, icon: 'box' },
-    canned_beans: { name: 'Canned beans', food: 32, water: -2, icon: 'can' },
-    bread:        { name: 'Bread', food: 20, water: -3, icon: 'bread' },
-    sandwich:     { name: 'Sandwich', food: 28, icon: 'bread' },
-    chips:        { name: 'Chips', food: 4, water: -1, uses: 7, bites: true, stack: 1, icon: 'chips_pic' },   // food/water per handful
-    chocolate:    { name: 'Chocolate', food: 10, stamina: 25, mind: 6, icon: 'snack_pic' },
-    energy_bar:   { name: 'Energy bar', food: 16, stamina: 15, icon: 'bar' },
-    apple:        { name: 'Apple', food: 12, water: 6, icon: 'apple' },
-    bandage:      { name: 'Bandage', hp: 12, med: true, icon: 'bandage' },
-    medkit:       { name: 'First aid kit', hp: 35, med: true, icon: 'medkit', stack: 2 },
-    backpack:     { name: 'Backpack', bag: true, icon: 'backpack', stack: 1 },
-    phone:        { name: 'Phone', phone: true, icon: 'phone', stack: 1 },
-    kitchen_knife:{ name: 'Kitchen knife', weapon: 'kitchen_knife', icon: 'knife', stack: 1 },
-    combat_knife: { name: 'Combat knife', weapon: 'combat_knife', icon: 'knife', stack: 1 },
-    rope:         { name: 'Rope', keep: true, icon: 'rope', stack: 1 },
-    plank:        { name: 'Wooden plank', plank: true, icon: 'plank', stack: 4 },
-    cloth:        { name: 'Cloth', hp: 8, med: true, icon: 'cloth' },
-    clothes:      { name: 'Clean clothes', mind: 15, wear: true, icon: 'shirt', stack: 1 },
-    pepper_spray: { name: 'Pepper spray', spray: true, uses: 3, icon: 'spray', stack: 1 },
-    doctor_kit:   { name: "Jerome's first aid kit", kit: true, uses: 10, icon: 'medkit', stack: 1 },
-    glock:        { name: 'Glock', gun: true, ammo: 5, icon: 'gun', stack: 1 },
+    water_bottle: { name: KE('Water bottle'), water: 35, icon: 'water_pic', empties: 'empty_bottle' },
+    empty_bottle: { name: KE('Empty bottle'), empty: true, icon: 'empty_pic' },
+    baseball_bat: { name: KE('Baseball bat'), weapon: 'bat', only: 'mina', icon: 'bat' },
+    soda:         { name: KE('Soda'), water: 20, food: 4, energy: 12, icon: 'can' },
+    juice:        { name: KE('Juice box'), water: 25, food: 3, icon: 'box' },
+    canned_beans: { name: KE('Canned beans'), food: 32, water: -2, icon: 'can' },
+    bread:        { name: KE('Bread'), food: 20, water: -3, icon: 'bread' },
+    sandwich:     { name: KE('Sandwich'), food: 28, icon: 'bread' },
+    chips:        { name: KE('Chips'), food: 4, water: -1, uses: 7, bites: true, stack: 1, icon: 'chips_pic' },   // food/water per handful
+    chocolate:    { name: KE('Chocolate'), food: 10, stamina: 25, mind: 6, icon: 'snack_pic' },
+    energy_bar:   { name: KE('Energy bar'), food: 16, stamina: 15, icon: 'bar' },
+    apple:        { name: KE('Apple'), food: 12, water: 6, icon: 'apple' },
+    bandage:      { name: KE('Bandage'), hp: 12, med: true, icon: 'bandage' },
+    medkit:       { name: KE('First aid kit'), hp: 35, med: true, icon: 'medkit', stack: 2 },
+    backpack:     { name: KE('Backpack'), bag: true, icon: 'backpack', stack: 1 },
+    phone:        { name: KE('Phone'), phone: true, icon: 'phone', stack: 1 },
+    kitchen_knife:{ name: KE('Kitchen knife'), weapon: 'kitchen_knife', icon: 'knife', stack: 1 },
+    combat_knife: { name: KE('Combat knife'), weapon: 'combat_knife', icon: 'knife', stack: 1 },
+    rope:         { name: KE('Rope'), keep: true, icon: 'rope', stack: 1 },
+    plank:        { name: KE('Wooden plank'), plank: true, icon: 'plank', stack: 4 },
+    cloth:        { name: KE('Cloth'), hp: 8, med: true, icon: 'cloth' },
+    clothes:      { name: KE('Clean clothes'), mind: 15, wear: true, icon: 'shirt', stack: 1 },
+    pepper_spray: { name: KE('Pepper spray'), spray: true, uses: 3, icon: 'spray', stack: 1 },
+    doctor_kit:   { name: KE("Jerome's first aid kit"), kit: true, uses: 10, icon: 'medkit', stack: 1 },
+    glock:        { name: KE('Glock'), gun: true, ammo: 5, icon: 'gun', stack: 1 },
     // clothes you can take off, hand over (G) and put on. art = which of Oliver's outfit drawings it shows in
-    white_shirt:  { name: "Oliver's T-shirt", garment: 'inner', art: 'ws', icon: 'shirt', stack: 1 },
-    hoodie:       { name: "Oliver's hoodie", garment: 'mid', art: 'hd', icon: 'shirt', stack: 1 },
-    oli_jacket:   { name: "Oliver's jacket", garment: 'outer', art: 'oj', icon: 'jacket', stack: 1 },
-    oli_pants:    { name: "Oliver's trousers", garment: 'bottom', icon: 'pants', stack: 1 },
-    a_shirt:      { name: "Adrian's henley", garment: 'inner', art: 'as', icon: 'shirt', stack: 1 },
-    a_jacket:     { name: "Adrian's leather jacket", garment: 'outer', art: 'aj', icon: 'jacket', stack: 1 },
-    a_pants:      { name: "Adrian's trousers", garment: 'bottom', icon: 'pants', stack: 1 },
-    j_shirt:      { name: "Jerome's shirt", garment: 'inner', art: 'js', icon: 'shirt', stack: 1 },
-    j_vest:       { name: "Jerome's sweater vest", garment: 'mid', art: 'jv', icon: 'shirt', stack: 1 },
-    j_jacket:     { name: "Jerome's jacket", garment: 'outer', art: 'jj', icon: 'jacket', stack: 1 },
-    j_pants:      { name: "Jerome's trousers", garment: 'bottom', icon: 'pants', stack: 1 },
-    m_top:        { name: "Mia's top", garment: 'inner', icon: 'shirt', stack: 1 },
-    m_bottom:     { name: "Mia's bottoms", garment: 'bottom', icon: 'pants', stack: 1 },
-    s_top:        { name: "Sofia's top", garment: 'inner', icon: 'shirt', stack: 1 },
-    s_bottom:     { name: "Sofia's bottoms", garment: 'bottom', icon: 'pants', stack: 1 },
-    c_shirt:      { name: "Christopher's clerical shirt", garment: 'inner', icon: 'shirt', stack: 1 },
-    c_coat:       { name: "Christopher's coat", garment: 'outer', icon: 'jacket', stack: 1 },
-    c_pants:      { name: "Christopher's trousers", garment: 'bottom', icon: 'pants', stack: 1 },
-    k_dress:      { name: "Kate's party dress", garment: 'inner', icon: 'shirt', stack: 1 },
-    k_jacket:     { name: "Kate's cropped jacket", garment: 'outer', art: 'kj', icon: 'jacket', stack: 1 }
+    white_shirt:  { name: KE("Oliver's T-shirt"), garment: 'inner', art: 'ws', icon: 'shirt', stack: 1 },
+    hoodie:       { name: KE("Oliver's hoodie"), garment: 'mid', art: 'hd', icon: 'shirt', stack: 1 },
+    oli_jacket:   { name: KE("Oliver's jacket"), garment: 'outer', art: 'oj', icon: 'jacket', stack: 1 },
+    oli_pants:    { name: KE("Oliver's trousers"), garment: 'bottom', icon: 'pants', stack: 1 },
+    a_shirt:      { name: KE("Adrian's henley"), garment: 'inner', art: 'as', icon: 'shirt', stack: 1 },
+    a_jacket:     { name: KE("Adrian's leather jacket"), garment: 'outer', art: 'aj', icon: 'jacket', stack: 1 },
+    a_pants:      { name: KE("Adrian's trousers"), garment: 'bottom', icon: 'pants', stack: 1 },
+    j_shirt:      { name: KE("Jerome's shirt"), garment: 'inner', art: 'js', icon: 'shirt', stack: 1 },
+    j_vest:       { name: KE("Jerome's sweater vest"), garment: 'mid', art: 'jv', icon: 'shirt', stack: 1 },
+    j_jacket:     { name: KE("Jerome's jacket"), garment: 'outer', art: 'jj', icon: 'jacket', stack: 1 },
+    j_pants:      { name: KE("Jerome's trousers"), garment: 'bottom', icon: 'pants', stack: 1 },
+    m_top:        { name: KE("Mia's top"), garment: 'inner', icon: 'shirt', stack: 1 },
+    m_bottom:     { name: KE("Mia's bottoms"), garment: 'bottom', icon: 'pants', stack: 1 },
+    s_top:        { name: KE("Sofia's top"), garment: 'inner', icon: 'shirt', stack: 1 },
+    s_bottom:     { name: KE("Sofia's bottoms"), garment: 'bottom', icon: 'pants', stack: 1 },
+    c_shirt:      { name: KE("Christopher's clerical shirt"), garment: 'inner', icon: 'shirt', stack: 1 },
+    c_coat:       { name: KE("Christopher's coat"), garment: 'outer', icon: 'jacket', stack: 1 },
+    c_pants:      { name: KE("Christopher's trousers"), garment: 'bottom', icon: 'pants', stack: 1 },
+    k_dress:      { name: KE("Kate's party dress"), garment: 'inner', icon: 'shirt', stack: 1 },
+    k_jacket:     { name: KE("Kate's cropped jacket"), garment: 'outer', art: 'kj', icon: 'jacket', stack: 1 }
   };
   // items that carry their own count (uses or rounds) in the slot
   // which eating move: a bag of chips, a bar / snack, or a drink
@@ -2740,14 +2740,14 @@
     me.inv.items.splice(i, 1); me.held = null;
     me.inv.wear[it.garment] = s.id;
     if (old) me.inv.items.splice(i, 0, { id: old, n: 1 });       // what you had on goes where the new one was
-    floatText(me.x, me.y + 40, (getLang() !== 'en' ? K('ใส่ ') : 'Put on ') + it.name, '#F3D9A0');
+    floatText(me.x, me.y + 40, (getLang() !== 'en' ? K('ใส่ ') : KE('Put on ')) + it.name, '#F3D9A0');
     afterWear();
   }
   function takeOff(slot) {
     const id = me.inv.wear[slot]; if (!id || me.act === 'dead') return;
-    if (me.inv.items.length >= me.inv.slots) { floatText(me.x, me.y + 40, getLang() !== 'en' ? K('กระเป๋าเต็ม ถอดไม่ได้') : 'No room in your pockets', '#E0A93A'); return; }
+    if (me.inv.items.length >= me.inv.slots) { floatText(me.x, me.y + 40, getLang() !== 'en' ? K('กระเป๋าเต็ม ถอดไม่ได้') : KE('No room in your pockets'), '#E0A93A'); return; }
     delete me.inv.wear[slot]; invAdd(id);
-    floatText(me.x, me.y + 40, (getLang() !== 'en' ? K('ถอด ') : 'Took off ') + ITEMS[id].name, '#F3D9A0');
+    floatText(me.x, me.y + 40, (getLang() !== 'en' ? K('ถอด ') : KE('Took off ')) + ITEMS[id].name, '#F3D9A0');
     afterWear();
   }
   function afterWear() { invDirty = true; renderInventory(); renderBody(); saveSoon(); send(true); }
@@ -2759,20 +2759,20 @@
     if (it.gun) { fireGlock(); return; }
     if (it.spray) { sprayAhead(); return; }
     if (it.kit) { heal(); return; }
-    if (it.keep) { floatText(me.x, me.y + 40, 'Nothing to use the ' + it.name.toLowerCase() + ' on yet', '#A9A396'); return; }
+    if (it.keep) { floatText(me.x, me.y + 40, KE('Nothing to use the ') + it.name.toLowerCase() + KE(' on yet'), '#A9A396'); return; }
     if (it.empty && fillBottle(i)) return;
-    if (it.plank) { const d = nearDoor(); if (d) boardDoor(d); else floatText(me.x, me.y + 40, getLang() !== 'en' ? K('ไปยืนที่ประตูแล้วกด E เพื่อตอกปิด') : 'Stand at a door and press E to board it up', '#A9A396'); return; }
-    if (it.empty) { floatText(me.x, me.y + 40, getLang() !== 'en' ? K('ขวดเปล่า · เก็บไว้เติมน้ำ') : 'Empty · keep it to refill with water', '#A9A396'); return; }
+    if (it.plank) { const d = nearDoor(); if (d) boardDoor(d); else floatText(me.x, me.y + 40, getLang() !== 'en' ? K('ไปยืนที่ประตูแล้วกด E เพื่อตอกปิด') : KE('Stand at a door and press E to board it up'), '#A9A396'); return; }
+    if (it.empty) { floatText(me.x, me.y + 40, getLang() !== 'en' ? K('ขวดเปล่า · เก็บไว้เติมน้ำ') : KE('Empty · keep it to refill with water'), '#A9A396'); return; }
     if (it.bites) { startChips(s); return; }
     if (it.wear) {
       me.sanity = clamp(me.sanity + it.mind); invRemoveAt(i);
-      floatText(me.x, me.y, 'Changed clothes · +' + it.mind + ' sanity', '#D98AB5');
+      floatText(me.x, me.y, KE('Changed clothes · +') + it.mind + KE(' sanity'), '#D98AB5');
       invDirty = true; renderInventory(); updateCard(); saveSoon(); send(true); return;
     }
-    if (it.weapon) { floatText(me.x, me.y + 40, 'Ready in your hand: attack with Space', '#A9A396'); return; }
+    if (it.weapon) { floatText(me.x, me.y + 40, KE('Ready in your hand: attack with Space'), '#A9A396'); return; }
     if (it.bag) {
-      if (me.inv.slots >= BAG_SLOTS) { floatText(me.x, me.y + 40, 'Already wearing a backpack', '#A9A396'); return; }
-      me.inv.slots = BAG_SLOTS; invRemoveAt(i); floatText(me.x, me.y, 'Backpack on · +6 slots', '#F3D9A0');
+      if (me.inv.slots >= BAG_SLOTS) { floatText(me.x, me.y + 40, KE('Already wearing a backpack'), '#A9A396'); return; }
+      me.inv.slots = BAG_SLOTS; invRemoveAt(i); floatText(me.x, me.y, KE('Backpack on · +6 slots'), '#F3D9A0');
     } else {
       if (it.food) me.food = clamp(me.food + it.food);
       if (it.water) me.water = clamp(me.water + it.water);
@@ -2780,7 +2780,7 @@
       if (it.energy) me.energy = clamp(me.energy + it.energy);
       if (it.mind) me.sanity = clamp(me.sanity + it.mind);
       if (it.hp) { const amt = it.hp * (me.canHeal ? 2 : 1); me.hp = Math.min(me.maxHp, me.hp + amt); floatText(me.x, me.y, '+' + amt, '#7BC47F'); if (it.med) bandageWorst(); }
-      else floatText(me.x, me.y, it.water && !it.food ? 'Drank ' + it.name : 'Ate ' + it.name, '#F3D9A0');
+      else floatText(me.x, me.y, it.water && !it.food ? KE('Drank ') + it.name : KE('Ate ') + it.name, '#F3D9A0');
       // survivors drawn with eating / drinking moves show them
       if (!it.hp && me.rig && (me.rig.anims.eat || me.rig.anims['side-snack']) && !me.act) {
         me.eatKind = eatKindOf(s.id); me.eatOff = 0;
@@ -2794,7 +2794,7 @@
   }
   function dropSlot(i) {
     const s = me.inv.items[i]; if (!s) return;
-    floatText(me.x, me.y + 40, 'Dropped ' + ITEMS[s.id].name, '#A9A396');
+    floatText(me.x, me.y + 40, KE('Dropped ') + ITEMS[s.id].name, '#A9A396');
     invRemoveAt(i); invDirty = true; renderInventory(); saveSoon();
   }
   let invDirty = false;
@@ -2803,7 +2803,7 @@
     const bar = $('inv'); const kids = [];
     for (let i = 0; i < me.inv.slots; i++) {
       const s = me.inv.items[i];
-      const btn = el('button', { class: 'slot' + (s ? '' : ' empty'), 'aria-label': s ? `Slot ${i + 1}: ${ITEMS[s.id].name}${s.n > 1 ? ' ×' + s.n : ''}. Tap to hold` : `Slot ${i + 1}: empty` },
+      const btn = el('button', { class: 'slot' + (s ? '' : KE(' empty')), 'aria-label': s ? `Slot ${i + 1}: ${ITEMS[s.id].name}${s.n > 1 ? ' ×' + s.n : ''}. Tap to hold` : `Slot ${i + 1}: empty` },
         el('span', { class: 'key' }, i < 9 ? String(i + 1) : i === 9 ? '0' : ''));
       if (s) {
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -2824,23 +2824,23 @@
     bar.replaceChildren(...kids);
     if (me.held && !me.inv.items.includes(me.held)) me.held = null;
     renderActions(true);
-    $('invlabel').textContent = me.inv.slots > BASE_SLOTS ? 'BACKPACK' : 'POCKETS';
+    $('invlabel').textContent = me.inv.slots > BASE_SLOTS ? KE('BACKPACK') : KE('POCKETS');
   }
   function describe(it) {
     const parts = [];
-    if (it.food) parts.push((it.food > 0 ? '+' : '') + it.food + ' food');
-    if (it.water) parts.push((it.water > 0 ? '+' : '') + it.water + ' water');
-    if (it.stamina) parts.push('+' + it.stamina + ' stamina');
-    if (it.energy) parts.push('+' + it.energy + ' energy');
-    if (it.mind) parts.push('+' + it.mind + ' sanity');
-    if (it.hp) parts.push('+' + it.hp + ' health');
-    if (it.bag) parts.push('+6 slots');
-    if (it.weapon) parts.push('weapon · ' + WEAPON_ITEMS[it.weapon].bonus + ' extra damage');
-    if (it.gun) parts.push(it.ammo + ' rounds · R to fire · one shot every ' + GUN.cd + ' s');
-    if (it.spray) parts.push(it.uses + ' sprays · stops zombies in front of you for ' + SPRAY.stun + ' s');
-    if (it.kit) parts.push(it.uses + ' treatments · H to heal');
+    if (it.food) parts.push((it.food > 0 ? '+' : '') + it.food + KE(' food'));
+    if (it.water) parts.push((it.water > 0 ? '+' : '') + it.water + KE(' water'));
+    if (it.stamina) parts.push('+' + it.stamina + KE(' stamina'));
+    if (it.energy) parts.push('+' + it.energy + KE(' energy'));
+    if (it.mind) parts.push('+' + it.mind + KE(' sanity'));
+    if (it.hp) parts.push('+' + it.hp + KE(' health'));
+    if (it.bag) parts.push(KE('+6 slots'));
+    if (it.weapon) parts.push(KE('weapon · ') + WEAPON_ITEMS[it.weapon].bonus + KE(' extra damage'));
+    if (it.gun) parts.push(it.ammo + KE(' rounds · R to fire · one shot every ') + GUN.cd + ' s');
+    if (it.spray) parts.push(it.uses + KE(' sprays · stops zombies in front of you for ') + SPRAY.stun + ' s');
+    if (it.kit) parts.push(it.uses + KE(' treatments · H to heal'));
     if (it.keep) parts.push('no use yet');
-    if (it.garment) parts.push('clothes · U to put on · I to see what you wear');
+    if (it.garment) parts.push(KE('clothes · U to put on · I to see what you wear'));
     return parts.length ? ' (' + parts.join(', ') + ')' : '';
   }
   const clamp = (v) => Math.max(0, Math.min(100, v));
@@ -2862,7 +2862,7 @@
     me.eatKind = 'chips'; me.eatOff = off;
     startAct('eat', CHIPS.len - off);
     me.chips = { s, t0: performance.now() / 1000 - off, next: done };
-    floatText(me.x, me.y + 40, (getLang() !== 'en' ? K('มันฝรั่งทอด · เหลือ ') : 'Chips · ') + left + (getLang() !== 'en' ? K(' กำ') : ' handfuls left'), '#F3D9A0');
+    floatText(me.x, me.y + 40, (getLang() !== 'en' ? K('มันฝรั่งทอด · เหลือ ') : KE('Chips · ')) + left + (getLang() !== 'en' ? K(' กำ') : KE(' handfuls left')), '#F3D9A0');
     send(true);
   }
   function updateChips(now) {
@@ -2875,7 +2875,7 @@
     me.food = clamp(me.food + it.food); me.water = clamp(me.water + it.water);
     c.next++;
     c.s.u = CHIPS.n - c.next;
-    if (c.s.u <= 0) { invRemoveAt(i); me.chips = null; floatText(me.x, me.y, getLang() !== 'en' ? K('กินมันฝรั่งทอดหมดถุง') : 'Finished the chips', '#F3D9A0'); }
+    if (c.s.u <= 0) { invRemoveAt(i); me.chips = null; floatText(me.x, me.y, getLang() !== 'en' ? K('กินมันฝรั่งทอดหมดถุง') : KE('Finished the chips'), '#F3D9A0'); }
     invDirty = true; renderInventory(); updateCard(); saveSoon();
   }
   function useHeld() { const i = heldIndex(); if (i < 0) return; useSlot(i); }
@@ -2897,11 +2897,11 @@
     const now = performance.now() / 1000;
     if (now < (me.nextTreat || 0)) return;
     const o = mateNear(needsCare);
-    if (!o) { floatText(me.x, me.y + 40, 'No hurt friend nearby', '#A9A396'); return; }
+    if (!o) { floatText(me.x, me.y + 40, KE('No hurt friend nearby'), '#A9A396'); return; }
     const amt = it.hp * (me.canHeal ? 2 : 1), revive = o.act === 'dead';
     me.heal = { t: o.userId, id: uid(), amt, rev: revive };
     me.healUntil = now + 1.5; me.nextTreat = now + 0.8;
-    floatText(o.x, o.y, (revive ? 'REVIVED +' : '+') + amt, '#7BC47F');
+    floatText(o.x, o.y, (revive ? KE('REVIVED +') : '+') + amt, '#7BC47F');
     invRemoveAt(i); invDirty = true; renderInventory(); saveSoon(); send(true);
   }
 
@@ -2910,14 +2910,14 @@
   function giveHeld() {
     const i = heldIndex(); if (i < 0 || me.act === 'dead') return;
     const o = mateNear(canTake);
-    if (!o) { floatText(me.x, me.y + 40, 'Stand next to a friend to give', '#A9A396'); return; }
+    if (!o) { floatText(me.x, me.y + 40, KE('Stand next to a friend to give'), '#A9A396'); return; }
     const item = me.held.id;
     me.gifts.push({ t: o.userId, id: uid(), item, ex: extrasOf(me.held), t0: performance.now(), name: o.name });
-    floatText(o.x, o.y + 40, 'Gave ' + ITEMS[item].name, '#F3D9A0');
+    floatText(o.x, o.y + 40, KE('Gave ') + ITEMS[item].name, '#F3D9A0');
     invRemoveAt(i); invDirty = true; renderInventory(); saveSoon(); send(true);
   }
   function giftBack(g, why) {
-    if (!invAdd(g.item, g.ex)) { floatText(me.x, me.y + 40, ITEMS[g.item].name + ' fell on the floor', '#E0A93A'); }
+    if (!invAdd(g.item, g.ex)) { floatText(me.x, me.y + 40, ITEMS[g.item].name + KE(' fell on the floor'), '#E0A93A'); }
     else floatText(me.x, me.y + 40, why, '#E0A93A');
     renderInventory(); saveSoon();
   }
@@ -2925,21 +2925,21 @@
   function receiveGift(g, from) {
     const ok = !!ITEMS[g.item] && me.act !== 'dead' && invAdd(g.item, g.ex);
     me.acks.push({ id: g.id, ok: ok ? 1 : 0, t0: performance.now() });
-    if (ok) { floatText(me.x, me.y + 40, '+ ' + ITEMS[g.item].name + ' from ' + from, '#F3D9A0'); renderInventory(); saveSoon(); }
-    else floatText(me.x, me.y + 40, 'Pockets full · could not take it', '#E0A93A');
+    if (ok) { floatText(me.x, me.y + 40, '+ ' + ITEMS[g.item].name + KE(' from ') + from, '#F3D9A0'); renderInventory(); saveSoon(); }
+    else floatText(me.x, me.y + 40, KE('Pockets full · could not take it'), '#E0A93A');
     send(true);
   }
   // my friend answered one of my gifts
   function onGiftAnswer(a) {
     const k = me.gifts.findIndex((g) => g.id === a.id); if (k < 0) return;
     const [g] = me.gifts.splice(k, 1);
-    if (!a.ok) giftBack(g, g.name + "'s pockets are full");
+    if (!a.ok) giftBack(g, g.name + KE("'s pockets are full"));
     send(true);
   }
   setInterval(() => {
     if (!me || !me.gifts) return;
     const now = performance.now();
-    me.gifts.filter((g) => now - g.t0 > 20000).forEach((g) => { me.gifts.splice(me.gifts.indexOf(g), 1); giftBack(g, 'Gift not received · returned'); });
+    me.gifts.filter((g) => now - g.t0 > 20000).forEach((g) => { me.gifts.splice(me.gifts.indexOf(g), 1); giftBack(g, KE('Gift not received · returned')); });
     me.acks = me.acks.filter((a) => now - a.t0 < 12000);
   }, 1000);
 
@@ -2952,17 +2952,17 @@
     const it = ITEMS[s.id];
     const hurt = it.med ? mateNear(needsCare) : null;
     const mate = mateNear(canTake);
-    const useLabel = it.garment ? 'WEAR' : it.phone ? 'OPEN' : it.gun ? 'FIRE' : it.spray ? 'SPRAY' : it.kit ? 'TREAT' : it.bag || it.wear ? 'WEAR' : it.med ? 'USE ON ME' : it.water && !it.food || (it.water || 0) > (it.food || 0) ? 'DRINK' : 'EAT';
+    const useLabel = it.garment ? KE('WEAR') : it.phone ? KE('OPEN') : it.gun ? KE('FIRE') : it.spray ? KE('SPRAY') : it.kit ? KE('TREAT') : it.bag || it.wear ? KE('WEAR') : it.med ? KE('USE ON ME') : it.water && !it.food || (it.water || 0) > (it.food || 0) ? KE('DRINK') : KE('EAT');
     const sig = [s.id, s.n, hurt && hurt.userId, hurt && hurt.act, mate && mate.userId, me.inv.slots].join('|');
     if (!force && sig === actSig && !box.hidden) return;
     actSig = sig;
     const b = (label, key, cls, fn, aria) => el('button', { class: 'abtn ' + (cls || ''), onclick: fn, 'aria-label': aria || label }, label, key ? el('kbd', null, key) : '');
     const kids = [el('span', { class: 'aname' }, it.name + (s.n > 1 ? ' ×' + s.n : ''))];
     if (!it.weapon && !it.keep) kids.push(b(useLabel, 'U', 'main', useHeld));
-    if (hurt) kids.push(b((hurt.act === 'dead' ? 'REVIVE ' : 'TREAT ') + short(hurt.name), 'T', 'green', treatWithHeld, (hurt.act === 'dead' ? 'Revive ' : 'Treat ') + hurt.name));
-    if (mate) kids.push(b('GIVE ' + short(mate.name), 'G', '', giveHeld, 'Give to ' + mate.name));
-    kids.push(b('DROP', 'X', '', dropHeld));
-    kids.push(b('✕', '', '', () => holdSlot(-1), 'Put it back in your pocket'));
+    if (hurt) kids.push(b((hurt.act === 'dead' ? KE('REVIVE ') : KE('TREAT ')) + short(hurt.name), 'T', 'green', treatWithHeld, (hurt.act === 'dead' ? KE('Revive ') : KE('Treat ')) + hurt.name));
+    if (mate) kids.push(b(KE('GIVE ') + short(mate.name), 'G', '', giveHeld, KE('Give to ') + mate.name));
+    kids.push(b(KE('DROP'), 'X', '', dropHeld));
+    kids.push(b('✕', '', '', () => holdSlot(-1), KE('Put it back in your pocket')));
     box.replaceChildren(...kids);
     box.hidden = false;
   }
@@ -2998,7 +2998,7 @@
     if (me.hidden) {
       nearBox = null; nearRest = null;
       $('prompt').hidden = !!openBox || storyBusy;
-      $('prompt-text').textContent = getLang() !== 'en' ? K('ซ่อนอยู่ในตู้เสื้อผ้า · ขยับเพื่อออกมา') : 'Hiding in the wardrobe · move to climb out';
+      $('prompt-text').textContent = getLang() !== 'en' ? K('ซ่อนอยู่ในตู้เสื้อผ้า · ขยับเพื่อออกมา') : KE('Hiding in the wardrobe · move to climb out');
       return;
     }
     if (me.act !== 'down' && me.act !== 'dead') {
@@ -3007,7 +3007,7 @@
     if (nearDowned || (me.act === 'down' && SANDBOX_MODE)) {
       nearBox = null; nearRest = null;
       $('prompt').hidden = !!openBox;
-      $('prompt-text').textContent = nearDowned ? 'Help ' + nearDowned.name + ' up' : 'Get up (playground)';
+      $('prompt-text').textContent = nearDowned ? KE('Help ') + nearDowned.name + KE(' up') : KE('Get up (playground)');
       return;
     }
     let best = null, bd = 70;
@@ -3020,8 +3020,8 @@
     if (nearSpecial) { best = nearBox = null; nearRest = null; }
     $('prompt').hidden = (!best && !nearRest && !nearSpecial) || !!openBox || me.act === 'dead' || !!crawl;
     if (nearSpecial) $('prompt-text').textContent = nearSpecial.label;
-    else if (best) $('prompt-text').textContent = (best.box === 'batspot' ? 'Pick up ' : 'Search ') + best.cname;
-    else if (nearRest) $('prompt-text').textContent = me.sleeping ? 'Wake up' : (nearRest.kind === 'bed' ? 'Sleep in bed' : 'Nap on sofa');
+    else if (best) $('prompt-text').textContent = (best.box === 'batspot' ? KE('Pick up ') : KE('Search ')) + best.cname;
+    else if (nearRest) $('prompt-text').textContent = me.sleeping ? KE('Wake up') : (nearRest.kind === 'bed' ? KE('Sleep in bed') : KE('Nap on sofa'));
     if (openBox && boxDistance(openBox) > 110) closeLoot();
   }
   let nearSpecial = null;
@@ -3029,14 +3029,14 @@
   function findSpecial(within) {
     if (crawl) return null;
     const th = getLang() !== 'en'; let sp = null, sd = Math.min(within, 75);
-    VENTS.forEach((v) => { if (v.f !== curFloor) return; const d = Math.hypot(v.x + v.w / 2 - me.x, v.y + v.h - me.y); if (d < sd) { sd = d; sp = { kind: 'vent', p: v, label: th ? K('คลานเข้าช่องแอร์') : 'Crawl into the vent' }; } });
+    VENTS.forEach((v) => { if (v.f !== curFloor) return; const d = Math.hypot(v.x + v.w / 2 - me.x, v.y + v.h - me.y); if (d < sd) { sd = d; sp = { kind: 'vent', p: v, label: th ? K('คลานเข้าช่องแอร์') : KE('Crawl into the vent') }; } });
     const w = nearWater();
-    if (w && w.p.kind === 'tub' && w.d < sd) { const have = WS.t[tubKey(w.p)] || 0; sd = w.d; sp = { kind: 'tub', p: w.p, label: waterOn() && have < TUB.full ? (th ? K('เปิดน้ำใส่อ่าง (เก็บน้ำ)') : 'Fill the bath (store water)') : have > 0 || waterOn() ? (th ? K('ดื่มน้ำ') : 'Drink') + (waterOn() ? '' : ' (' + have + ')') : (th ? K('อ่างแห้ง') : 'Bath is dry') }; }
+    if (w && w.p.kind === 'tub' && w.d < sd) { const have = WS.t[tubKey(w.p)] || 0; sd = w.d; sp = { kind: 'tub', p: w.p, label: waterOn() && have < TUB.full ? (th ? K('เปิดน้ำใส่อ่าง (เก็บน้ำ)') : KE('Fill the bath (store water)')) : have > 0 || waterOn() ? (th ? K('ดื่มน้ำ') : KE('Drink')) + (waterOn() ? '' : ' (' + have + ')') : (th ? K('อ่างแห้ง') : KE('Bath is dry')) }; }
     const d = nearDoor(Math.min(sd, 75));
     if (d) {
       const nb = boardsOn(DOOR_IDX.get(d)), plank = me.inv.items.some((s) => s && s.id === 'plank');
-      if (plank && nb < BOARD.max) sp = { kind: 'board', p: d, label: (th ? K('ตอกไม้ปิดประตู ') : 'Board up the door ') + nb + '/' + BOARD.max };
-      else if (nb > 0) sp = { kind: 'unboard', p: d, label: (th ? K('งัดไม้ออก ') : 'Pry a plank off ') + nb + '/' + BOARD.max };
+      if (plank && nb < BOARD.max) sp = { kind: 'board', p: d, label: (th ? K('ตอกไม้ปิดประตู ') : KE('Board up the door ')) + nb + '/' + BOARD.max };
+      else if (nb > 0) sp = { kind: 'unboard', p: d, label: (th ? K('งัดไม้ออก ') : KE('Pry a plank off ')) + nb + '/' + BOARD.max };
     }
     return sp;
   }
@@ -3046,8 +3046,8 @@
     if (me.hidden) { leaveHiding(); return; }
     if (openBox) { closeLoot(); return; }
     if (nearDowned) { helpUp(nearDowned); return; }
-    if (me.act === 'down') { if (SANDBOX_MODE) getUp('Got up'); return; }
-    if (me.sleeping) { wake('Woke up'); return; }
+    if (me.act === 'down') { if (SANDBOX_MODE) getUp(KE('Got up')); return; }
+    if (me.sleeping) { wake(KE('Woke up')); return; }
     if (nearSpecial && me.act !== 'dead' && !me.act) { const sp = nearSpecial; if (sp.kind === 'vent') openVentMenu(sp.p); else if (sp.kind === 'tub') useTub(sp.p); else if (sp.kind === 'board') boardDoor(sp.p); else if (sp.kind === 'unboard') unboardDoor(sp.p); return; }
     if (!nearBox && nearRest) { startSleep(nearRest); return; }
     if (!nearBox || me.act === 'dead') return;
@@ -3065,13 +3065,13 @@
       svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.innerHTML = ICONS[ITEMS[it.id].icon] || '';
       return el('div', { class: 'lrow' }, svg,
         el('div', { class: 'lname' }, el('b', null, ITEMS[it.id].name), el('span', null, describe(ITEMS[it.id]).replace(/[()]/g, ''))),
-        el('button', { class: 'take', onclick: () => take(openBox, it) }, 'Take'));
+        el('button', { class: 'take', onclick: () => take(openBox, it) }, KE('Take')));
     });
-    $('loot-list').replaceChildren(...(rows.length ? rows : [el('p', { class: 'lempty' }, 'Nothing useful left.')]));
+    $('loot-list').replaceChildren(...(rows.length ? rows : [el('p', { class: 'lempty' }, KE('Nothing useful left.'))]));
     $('loot-all').hidden = !items.length;
   }
   async function take(box, it) {
-    if (!invAdd(it.id)) { floatText(me.x, me.y + 40, 'No room · find a backpack', '#E0A93A'); return; }
+    if (!invAdd(it.id)) { floatText(me.x, me.y + 40, KE('No room · find a backpack'), '#E0A93A'); return; }
     claimed.add(box.cid + ':' + it.idx); renderLoot(); renderInventory();
     try {
       await tables.createRow({ databaseId: DB_ID, tableId: 'claims', rowId: ID.unique(), data: { code, cid: box.cid, idx: it.idx, userId: user.$id } });
@@ -3080,7 +3080,7 @@
       // someone grabbed it first: give it back
       const i = me.inv.items.findIndex((s) => s.id === it.id); if (i >= 0) invRemoveAt(i);
       renderInventory();
-      floatText(me.x, me.y + 40, isUniqueError(e) ? 'Someone took it first' : 'Could not take it', '#E0A93A');
+      floatText(me.x, me.y + 40, isUniqueError(e) ? KE('Someone took it first') : KE('Could not take it'), '#E0A93A');
     }
   }
   async function takeAll() { if (!openBox) return; for (const it of boxItems(openBox)) await take(openBox, it); }
@@ -3117,7 +3117,7 @@
   const CHRIS = { awakeDays: 7, sleepHours: 72, killGap: 120, fray: 0.15 };
   function onKill() {
     me.kills++; me.lastKillAt = performance.now() / 1000;
-    if (me.char === 'christopher') { me.sanity = clamp(me.sanity + 4); floatText(me.x, me.y + 20, '+sanity', '#D98AB5'); return; }   // a sadist: killing steadies him
+    if (me.char === 'christopher') { me.sanity = clamp(me.sanity + 4); floatText(me.x, me.y + 20, KE('+sanity'), '#D98AB5'); return; }   // a sadist: killing steadies him
     loseSanity(6, '-sanity');
   }
   const RESTS = PROPS.filter((p) => p.kind === 'bed' || p.kind === 'sofa'), RESTS_F = byFloor(RESTS);
@@ -3127,10 +3127,10 @@
     me.sleeping = true; me.sleepSpot = spot.kind; me.motion = 0; me.w = false;
     me.preSleep = { x: me.x, y: me.y };                      // lie down on it; stand back up where you were
     me.x = spot.x + spot.w / 2; me.y = spot.kind === 'bed' ? spot.y + spot.h * 0.55 : spot.y + spot.h * 0.8;
-    floatText(me.x, me.y, spot.kind === 'bed' ? 'Sleeping…' : 'Napping…', '#B9B0F0');
+    floatText(me.x, me.y, spot.kind === 'bed' ? KE('Sleeping…') : KE('Napping…'), '#B9B0F0');
     if (me.char === 'christopher') {
       me.sleepUntil = performance.now() / 1000 + CHRIS.sleepHours * 3600 / TIME_SCALE;
-      floatText(me.x, me.y + 30, getLang() !== 'en' ? K('หลับลึก 3 วัน') : 'Out cold for three days', '#B9B0F0');
+      floatText(me.x, me.y + 30, getLang() !== 'en' ? K('หลับลึก 3 วัน') : KE('Out cold for three days'), '#B9B0F0');
     }
     renderMoodles.last = null; send(true);
   }
@@ -3138,7 +3138,7 @@
     if (!me.sleeping) return;
     const left = (me.sleepUntil || 0) - performance.now() / 1000;
     if (me.char === 'christopher' && left > 0 && !force) {      // you can't rouse him early, only a blow does
-      if (!wake.nag || performance.now() - wake.nag > 2500) { wake.nag = performance.now(); floatText(me.x, me.y + 30, (getLang() !== 'en' ? K('ยังหลับลึกอยู่ · อีก ') : 'Still out cold · ') + Math.ceil(left * TIME_SCALE / 3600) + (getLang() !== 'en' ? K(' ชม.') : ' h left'), '#B9B0F0'); }
+      if (!wake.nag || performance.now() - wake.nag > 2500) { wake.nag = performance.now(); floatText(me.x, me.y + 30, (getLang() !== 'en' ? K('ยังหลับลึกอยู่ · อีก ') : KE('Still out cold · ')) + Math.ceil(left * TIME_SCALE / 3600) + (getLang() !== 'en' ? K(' ชม.') : KE(' h left')), '#B9B0F0'); }
       return;
     }
     me.sleepUntil = 0;
@@ -3152,8 +3152,8 @@
     if (me.sleeping) {
       me.energy = clamp(me.energy + (me.sleepSpot === 'bed' ? 4 : 2.5) * dt);
       me.sanity = clamp(me.sanity + (me.sleepSpot === 'bed' ? 1.5 : 1) * dt);
-      if (me.char === 'christopher') { if (performance.now() / 1000 >= (me.sleepUntil || 0)) wake('Rested', true); }
-      else if (me.energy >= 100 && me.sanity >= 100) wake('Rested');
+      if (me.char === 'christopher') { if (performance.now() / 1000 >= (me.sleepUntil || 0)) wake(KE('Rested'), true); }
+      else if (me.energy >= 100 && me.sanity >= 100) wake(KE('Rested'));
     } else {
       // normal survivors last half a game day on a full night; Christopher lasts a week
       const awake = me.char === 'christopher' ? 100 / (CHRIS.awakeDays * 24 * 3600 / TIME_SCALE) : ENERGY_PER_SEC;
@@ -3163,7 +3163,7 @@
         me.fraying = now - me.lastKillAt > CHRIS.killGap * 60 / TIME_SCALE;
         if (me.fraying) {
           me.sanity = clamp(me.sanity - CHRIS.fray * dt);
-          if (!updateMind.fray || now - updateMind.fray > 30) { updateMind.fray = now; floatText(me.x, me.y + 20, getLang() !== 'en' ? K('ไม่ได้ฆ่ามานาน… สติเริ่มหลุด') : 'Too long without a kill…', '#D98AB5'); }
+          if (!updateMind.fray || now - updateMind.fray > 30) { updateMind.fray = now; floatText(me.x, me.y + 20, getLang() !== 'en' ? K('ไม่ได้ฆ่ามานาน… สติเริ่มหลุด') : KE('Too long without a kill…'), '#D98AB5'); }
         }
       }
       let ds = 0;
@@ -3174,7 +3174,7 @@
     }
     const st = me.sanity < 15 ? 2 : me.sanity < 40 ? 1 : 0;
     if (st !== me.mind) {
-      if (st > (me.mind || 0)) floatText(me.x, me.y, st === 2 ? 'Feeling sick…' : 'Panicking!', st === 2 ? '#9BC27A' : '#E08AB5');
+      if (st > (me.mind || 0)) floatText(me.x, me.y, st === 2 ? KE('Feeling sick…') : KE('Panicking!'), st === 2 ? '#9BC27A' : '#E08AB5');
       me.mind = st; renderMoodles.last = null; send(true);
     }
     if (st === 2 && !me.sleeping) {             // sick: slowly loses health, but the sickness alone won't kill
@@ -3186,17 +3186,17 @@
   }
   function renderMoodles() {
     const m = [];
-    if (me.water <= 0) m.push(['Parched · losing health', '#F04A50']); else if (me.water < 20) m.push(['Very thirsty', '#E0A93A']); else if (me.water < 45) m.push(['Thirsty', '#6FB3E8']);
-    if (me.food <= 0) m.push(['Starving · losing health', '#F04A50']); else if (me.food < 20) m.push(['Very hungry', '#E0A93A']); else if (me.food < 45) m.push(['Hungry', '#E8C547']);
-    if (me.exhausted) m.push(['Exhausted', '#9C8CE0']);
-    if (isCritical(me)) m.push(['Badly hurt · can\'t run', '#F04A50']);
-    if (me.sleeping) m.push([me.sleepSpot === 'bed' ? 'Sleeping · move to wake' : 'Napping · move to wake', '#B9B0F0']);
-    else if (me.energy <= 0) m.push(['Need sleep · losing sanity', '#9C8CE0']); else if (me.energy < 25) m.push(['Sleepy', '#9C8CE0']);
-    if (me.mind === 2) m.push(['Sick · losing health', '#9BC27A']); else if (me.mind === 1) m.push(['Panicking', '#E08AB5']);
-    if (me.swarm >= 3) m.push([getLang() !== 'en' ? K('โดนรุม! · หนีแทบไม่ได้') : 'Surrounded! · can\'t break free', '#F04A50']);
-    else if ([...zombies.values()].some((z) => z.act !== 'dead' && !z.dormant && Math.hypot(z.x - me.x, z.y - me.y) < 260)) m.push([getLang() !== 'en' ? K('กลัว') : 'Scared', '#E0A93A']);
-    if (!powerOn()) m.push([getLang() !== 'en' ? K('ไฟดับ') : 'No power', '#8C8578']);
-    if (!waterOn()) m.push([getLang() !== 'en' ? K('น้ำไม่ไหล') : 'No running water', '#8C8578']);
+    if (me.water <= 0) m.push([KE('Parched · losing health'), '#F04A50']); else if (me.water < 20) m.push([KE('Very thirsty'), '#E0A93A']); else if (me.water < 45) m.push([KE('Thirsty'), '#6FB3E8']);
+    if (me.food <= 0) m.push([KE('Starving · losing health'), '#F04A50']); else if (me.food < 20) m.push([KE('Very hungry'), '#E0A93A']); else if (me.food < 45) m.push([KE('Hungry'), '#E8C547']);
+    if (me.exhausted) m.push([KE('Exhausted'), '#9C8CE0']);
+    if (isCritical(me)) m.push([KE('Badly hurt · can\'t run'), '#F04A50']);
+    if (me.sleeping) m.push([me.sleepSpot === 'bed' ? KE('Sleeping · move to wake') : KE('Napping · move to wake'), '#B9B0F0']);
+    else if (me.energy <= 0) m.push([KE('Need sleep · losing sanity'), '#9C8CE0']); else if (me.energy < 25) m.push([KE('Sleepy'), '#9C8CE0']);
+    if (me.mind === 2) m.push([KE('Sick · losing health'), '#9BC27A']); else if (me.mind === 1) m.push([KE('Panicking'), '#E08AB5']);
+    if (me.swarm >= 3) m.push([getLang() !== 'en' ? K('โดนรุม! · หนีแทบไม่ได้') : KE('Surrounded! · can\'t break free'), '#F04A50']);
+    else if ([...zombies.values()].some((z) => z.act !== 'dead' && !z.dormant && Math.hypot(z.x - me.x, z.y - me.y) < 260)) m.push([getLang() !== 'en' ? K('กลัว') : KE('Scared'), '#E0A93A']);
+    if (!powerOn()) m.push([getLang() !== 'en' ? K('ไฟดับ') : KE('No power'), '#8C8578']);
+    if (!waterOn()) m.push([getLang() !== 'en' ? K('น้ำไม่ไหล') : KE('No running water'), '#8C8578']);
     const key = m.map((x) => x[0]).join('|');
     if (key === renderMoodles.last) return; renderMoodles.last = key;
     $('moodles').replaceChildren(...m.map(([t, c]) => el('span', { class: 'moodle', style: 'border-color:' + c }, el('i', { style: 'background:' + c }), t)));
@@ -3217,7 +3217,7 @@
   let tiredToastAt = 0;
   function tooTired() {
     const now = performance.now();
-    if (now - tiredToastAt > 1200) { floatText(me.x, me.y + 40, 'Too tired', '#E0A93A'); tiredToastAt = now; }
+    if (now - tiredToastAt > 1200) { floatText(me.x, me.y + 40, KE('Too tired'), '#E0A93A'); tiredToastAt = now; }
   }
 
   function inFront(dx, dy, range) {
@@ -3229,7 +3229,7 @@
   function attack() {
     const now = performance.now() / 1000;
     if (storyBusy || me.hidden || me.act === 'dead' || me.act === 'shoot' || me.act === 'hit' || me.act === 'knocked' || me.act === 'down' || now < me.nextPunch) return;
-    if (me.sleeping) { wake('Woke up'); return; }
+    if (me.sleeping) { wake(KE('Woke up')); return; }
     if (me.exhausted || me.st < WEAPON.cost) { tooTired(); return; }
     me.w = true;                                   // attacking draws your weapon
     me.nextPunch = now + WEAPON.cd;
@@ -3267,8 +3267,8 @@
   // Finishers on a zombie that's down, three blows, the last one always ends it:
   // Mia smashes with the bat (only while carrying it), Adrian stamps on its head
   const FINISHERS = {
-    mina:   { anim: 'side-smash', len: 3.0, hits: [0.92, 1.5, 2.08], gap: 75, needBat: true, label: 'SMASH' },
-    adrian: { anim: 'side-stomp', len: 1.9, hits: [0.3, 0.82, 1.32], gap: 48, label: 'STOMP' }
+    mina:   { anim: 'side-smash', len: 3.0, hits: [0.92, 1.5, 2.08], gap: 75, needBat: true, label: KE('SMASH') },
+    adrian: { anim: 'side-stomp', len: 1.9, hits: [0.3, 0.82, 1.32], gap: 48, label: KE('STOMP') }
   };
   const finisherFor = (c) => FINISHERS[c] || null;
   const SMASH_REACH = 160;
@@ -3322,7 +3322,7 @@
   function flyKick() {
     const now = performance.now() / 1000;
     if (storyBusy || me.hidden || me.sleeping || ['dead', 'hit', 'knocked', 'down', 'flykick', 'shoot'].includes(me.act)) return;
-    if (now < (me.nextFly || 0)) { floatText(me.x, me.y + 40, (getLang() !== 'en' ? K('โดดเตะได้ใน ') : 'Flying kick in ') + Math.ceil(me.nextFly - now) + 's', '#A9A396'); return; }
+    if (now < (me.nextFly || 0)) { floatText(me.x, me.y + 40, (getLang() !== 'en' ? K('โดดเตะได้ใน ') : KE('Flying kick in ')) + Math.ceil(me.nextFly - now) + 's', '#A9A396'); return; }
     if (me.exhausted || me.st < FLYKICK.cost) { tooTired(); return; }
     spendStamina(FLYKICK.cost);
     me.nextFly = now + FLYKICK.cd; me.nextPunch = now + FLYKICK.len;
@@ -3348,7 +3348,7 @@
         if (amHost()) damageZombie(best, dmg, me.x, id, true);
         else { best.act = 'down'; best.actUntil = now + 0.3; floatText(best.x, best.y, '-' + dmg, '#C8101A'); }
         me.hit = { t: best.id, id, d: dmg, k: 1 }; me.hitUntil = now + 1.5;
-        playPunch(1); floatText(best.x, best.y - 40, 'FLYING KICK!', '#F3D9A0');
+        playPunch(1); floatText(best.x, best.y - 40, KE('FLYING KICK!'), '#F3D9A0');
         send(true);
       }
     }
@@ -3390,7 +3390,7 @@
       const th = getLang() !== 'en';
       const box = document.createElement('div');
       box.id = 'cutscene';
-      box.innerHTML = '<video playsinline preload="auto"></video><button class="skip">' + (th ? K('ข้าม ⏭') : 'SKIP ⏭') + '</button><button class="tap" hidden>▶ ' + (th ? K('แตะเพื่อเริ่ม') : 'TAP TO PLAY') + '</button>';
+      box.innerHTML = '<video playsinline preload="auto"></video><button class="skip">' + (th ? K('ข้าม ⏭') : KE('SKIP ⏭')) + '</button><button class="tap" hidden>▶ ' + (th ? K('แตะเพื่อเริ่ม') : KE('TAP TO PLAY')) + '</button>';
       document.body.append(box);
       const v = box.querySelector('video'), tap = box.querySelector('.tap');
       v.src = src;
@@ -3412,13 +3412,13 @@
   function helpUp(o) {
     const now = performance.now() / 1000;
     me.helpUp = { t: o.userId, id: uid() }; me.helpUntil = now + 1.5;
-    floatText(o.x, o.y + 40, 'Helping ' + o.name + ' up', '#7BC47F');
+    floatText(o.x, o.y + 40, KE('Helping ') + o.name + KE(' up'), '#7BC47F');
     send(true);
   }
   function takeHit(dmg, fromX, shove, byFriend, knock) {
     if (me.act === 'dead') return;
     if (performance.now() / 1000 < (me.graceUntil || 0)) return;     // just got back up after dying: a few seconds' grace
-    if (me.sleeping) wake('Woke up!', true);
+    if (me.sleeping) wake(KE('Woke up!'), true);
     const fromZombie = !byFriend && dmg > 0;
     if (fromZombie && me.swarm >= 3) { dmg *= 1 + 0.35 * (me.swarm - 2); if (me.swarm >= 4 && Math.random() < 0.25) knock = true; }   // swarmed: they tear at you
     dmg = Math.max(1, Math.round(dmg * (me.armor || 1)));
@@ -3436,8 +3436,8 @@
       // floored: a heavy blow from a friend, a hit while already down, or sometimes a zombie's shove
       const wasDown = me.act === 'down';
       if (fromZombie) addWound(wasDown);
-      if (knock || wasDown || (shove && Math.random() < 0.3)) { startAct('down', DOWN_LEN); me.motion = 0; me.kb = (me.x >= fromX ? 1 : -1) * 200; if (!wasDown) floatText(me.x, me.y + 40, SANDBOX_MODE ? 'Knocked down! (E to get up — playground only)' : 'Knocked down! A friend must help you up', '#E0A93A'); }
-      else if (shove) { startAct('pushed', 0.55); me.kb = (me.x >= fromX ? 1 : -1) * 520; floatText(me.x, me.y + 40, 'Shoved!', '#8C9BE0'); }
+      if (knock || wasDown || (shove && Math.random() < 0.3)) { startAct('down', DOWN_LEN); me.motion = 0; me.kb = (me.x >= fromX ? 1 : -1) * 200; if (!wasDown) floatText(me.x, me.y + 40, SANDBOX_MODE ? KE('Knocked down! (E to get up — playground only)') : KE('Knocked down! A friend must help you up'), '#E0A93A'); }
+      else if (shove) { startAct('pushed', 0.55); me.kb = (me.x >= fromX ? 1 : -1) * 520; floatText(me.x, me.y + 40, KE('Shoved!'), '#8C9BE0'); }
       else if (byFriend && me.rig && me.rig.anims.knocked) { startAct('knocked', 0.7); me.kb = (me.x >= fromX ? 1 : -1) * 320; }   // a teammate's punch sends you flying
       else if (me.act !== 'flykick') { startAct('hit', 0.35); me.kb = (me.x >= fromX ? 1 : -1) * 260; }   // mid-air, Kate takes the blow but keeps flying
       playPunch(1);
@@ -3452,19 +3452,19 @@
   function useKit() {
     const k = kitSlot(); if (!k) return;
     k.u = usesOf(k) - 1;
-    if (k.u <= 0) { me.inv.items.splice(me.inv.items.indexOf(k), 1); floatText(me.x, me.y + 60, 'First aid kit used up', '#E0A93A'); }
+    if (k.u <= 0) { me.inv.items.splice(me.inv.items.indexOf(k), 1); floatText(me.x, me.y + 60, KE('First aid kit used up'), '#E0A93A'); }
     invDirty = true; renderInventory(); saveSoon();
   }
   function heal() {
     if (!me.canHeal || me.act === 'dead') return;
-    if (me.sleeping) { wake('Woke up'); return; }
-    if (!kitSlot()) { floatText(me.x, me.y + 40, 'No first aid kit left: can\'t treat anyone', '#A9A396'); return; }
+    if (me.sleeping) { wake(KE('Woke up')); return; }
+    if (!kitSlot()) { floatText(me.x, me.y + 40, KE('No first aid kit left: can\'t treat anyone'), '#A9A396'); return; }
     const now = performance.now() / 1000;
-    if (now < me.nextHeal) { floatText(me.x, me.y + 40, 'Heal ready in ' + Math.ceil(me.nextHeal - now) + 's', '#A9A396'); return; }
+    if (now < me.nextHeal) { floatText(me.x, me.y + 40, KE('Heal ready in ') + Math.ceil(me.nextHeal - now) + 's', '#A9A396'); return; }
     let best = null, bestD = 120;
     others.forEach((o) => { const d = Math.hypot(o.x - me.x, o.y - me.y); if (d < bestD && (o.act === 'dead' || o.hp < o.maxHp)) { best = o; bestD = d; } });
     if (!best) {
-      if (me.hp >= me.maxHp && !me.wounds.some((w) => !w.bd)) { floatText(me.x, me.y + 40, 'No one to treat', '#A9A396'); return; }
+      if (me.hp >= me.maxHp && !me.wounds.some((w) => !w.bd)) { floatText(me.x, me.y + 40, KE('No one to treat'), '#A9A396'); return; }
       if (me.exhausted || me.st < SELF_HEAL.cost) { tooTired(); return; }
       spendStamina(SELF_HEAL.cost);
       me.nextHeal = now + SELF_HEAL.cd;
@@ -3480,7 +3480,7 @@
     const amt = revive ? 30 : 25;
     me.heal = { t: best.userId, id: uid(), amt, rev: revive };
     me.healUntil = now + 1.5;
-    floatText(best.x, best.y, (revive ? 'REVIVED +' : '+') + amt, '#7BC47F');
+    floatText(best.x, best.y, (revive ? KE('REVIVED +') : '+') + amt, '#7BC47F');
     useKit();
     send(true);
   }
@@ -3489,15 +3489,15 @@
   // ---- Body: wounds on each part, like Project Zomboid. A zombie's hit leaves a scratch, a laceration or a bite.
   // Open wounds bleed until bandaged (a scratch stops by itself after a while); bandaged wounds close over time.
   const BODY_PARTS = {
-    hd: ['Head', K('หัว')], nk: ['Neck', K('คอ')], ch: ['Torso', K('ลำตัว')],
-    la: ['Left arm', K('แขนซ้าย')], ra: ['Right arm', K('แขนขวา')], lh: ['Left hand', K('มือซ้าย')], rh: ['Right hand', K('มือขวา')],
-    ll: ['Left leg', K('ขาซ้าย')], rl: ['Right leg', K('ขาขวา')], lf: ['Left foot', K('เท้าซ้าย')], rf: ['Right foot', K('เท้าขวา')]
+    hd: [KE('Head'), K('หัว')], nk: [KE('Neck'), K('คอ')], ch: [KE('Torso'), K('ลำตัว')],
+    la: [KE('Left arm'), K('แขนซ้าย')], ra: [KE('Right arm'), K('แขนขวา')], lh: [KE('Left hand'), K('มือซ้าย')], rh: [KE('Right hand'), K('มือขวา')],
+    ll: [KE('Left leg'), K('ขาซ้าย')], rl: [KE('Right leg'), K('ขาขวา')], lf: [KE('Left foot'), K('เท้าซ้าย')], rf: [KE('Right foot'), K('เท้าขวา')]
   };
   const HIT_WEIGHT = { hd: 5, nk: 5, ch: 14, la: 13, ra: 13, lh: 9, rh: 9, ll: 10, rl: 10, lf: 6, rf: 6 };
   const WOUND = {
-    s: { en: 'Scratch', th: K('แผลข่วน'), bleed: 0.05, heal: 240, stops: 90 },
-    l: { en: 'Laceration', th: K('แผลฉีก'), bleed: 0.15, heal: 480 },
-    b: { en: 'Bite', th: K('แผลกัด'), bleed: 0.2, heal: 720 }
+    s: { en: KE('Scratch'), th: K('แผลข่วน'), bleed: 0.05, heal: 240, stops: 90 },
+    l: { en: KE('Laceration'), th: K('แผลฉีก'), bleed: 0.15, heal: 480 },
+    b: { en: KE('Bite'), th: K('แผลกัด'), bleed: 0.2, heal: 720 }
   };
   const MAX_WOUNDS = 8;
   const isBleeding = (w) => !w.bd && !(WOUND[w.k].stops && w.a >= WOUND[w.k].stops);
@@ -3526,7 +3526,7 @@
     const open = me.wounds.filter((w) => !w.bd).sort((x, y) => WOUND[y.k].bleed - WOUND[x.k].bleed);
     if (!open.length) return false;
     open[0].bd = true;
-    floatText(me.x, me.y + 64, getLang() !== 'en' ? K('พันแผลแล้ว') : 'Bandaged', '#7BC47F');
+    floatText(me.x, me.y + 64, getLang() !== 'en' ? K('พันแผลแล้ว') : KE('Bandaged'), '#7BC47F');
     woundsChanged(); return true;
   }
   // bandage one wound from the body panel with whatever dressing is in your pockets (cheapest first)
@@ -3534,12 +3534,12 @@
   function dressWound(i) {
     const w = me.wounds[i]; if (!w || w.bd || me.act === 'dead') return;
     const slot = DRESSINGS.map((id) => me.inv.items.findIndex((x) => x && x.id === id)).find((j) => j >= 0);
-    if (slot == null || slot < 0) { floatText(me.x, me.y + 40, getLang() !== 'en' ? K('ไม่มีผ้าหรือผ้าพันแผล') : 'No cloth or bandage', '#A9A396'); return; }
+    if (slot == null || slot < 0) { floatText(me.x, me.y + 40, getLang() !== 'en' ? K('ไม่มีผ้าหรือผ้าพันแผล') : KE('No cloth or bandage'), '#A9A396'); return; }
     const it = ITEMS[me.inv.items[slot].id];
     w.bd = true;
     if (it.hp) me.hp = Math.min(me.maxHp, me.hp + it.hp * (me.canHeal ? 2 : 1));
     invRemoveAt(slot);
-    floatText(me.x, me.y + 64, (getLang() !== 'en' ? K('พันแผลด้วย ') : 'Bandaged with ') + it.name.toLowerCase(), '#7BC47F');
+    floatText(me.x, me.y + 64, (getLang() !== 'en' ? K('พันแผลด้วย ') : KE('Bandaged with ')) + it.name.toLowerCase(), '#7BC47F');
     invDirty = true; renderInventory(); updateCard(); woundsChanged(); send(true);
   }
   let woundsDirty = false, bleedAcc = 0, lastWoundSave = 0;
@@ -3554,7 +3554,7 @@
       w.h += w.bd ? 1 : (w.k === 's' ? 0.5 : 0);
       if (w.h >= WOUND[w.k].heal) healed = w;
     });
-    if (healed) { me.wounds.splice(me.wounds.indexOf(healed), 1); floatText(me.x, me.y + 64, getLang() !== 'en' ? K('แผลหายแล้ว') : 'A wound has healed', '#7BC47F'); woundsChanged(); }
+    if (healed) { me.wounds.splice(me.wounds.indexOf(healed), 1); floatText(me.x, me.y + 64, getLang() !== 'en' ? K('แผลหายแล้ว') : KE('A wound has healed'), '#7BC47F'); woundsChanged(); }
     me.bleeding = bleed > 0;
     $('bleedtag').hidden = !me.bleeding;
     bleedAcc += Math.min(0.5, bleed);
@@ -3590,11 +3590,11 @@
     const wounds = me.wounds.length ? me.wounds.map((w, i) => {
       const st = isBleeding(w) ? L('bleeding', K('เลือดออก')) : w.bd ? L('bandaged', K('พันแล้ว')) : L('not bleeding', K('เลือดหยุดแล้ว'));
       const pct = Math.round(w.h / WOUND[w.k].heal * 100);
-      return `<div class="wrow${isBleeding(w) ? ' bleed' : ''}"><span class="wpart">${L(BODY_PARTS[w.p][0], BODY_PARTS[w.p][1])}</span><span class="wkind">${L(WOUND[w.k].en, WOUND[w.k].th)} · ${st} · ${L('healed', K('หาย'))} ${pct}%</span>${w.bd ? '' : `<button data-dress="${i}">${L('BANDAGE', K('พันแผล'))}</button>`}</div>`;
+      return `<div class="wrow${isBleeding(w) ? ' bleed' : ''}"><span class="wpart">${L(BODY_PARTS[w.p][0], BODY_PARTS[w.p][1])}</span><span class="wkind">${L(WOUND[w.k].en, WOUND[w.k].th)} · ${st} · ${L('healed', K('หาย'))} ${pct}%</span>${w.bd ? '' : `<button data-dress="${i}">${L(KE('BANDAGE'), K('พันแผล'))}</button>`}</div>`;
     }).join('') : `<p class="bnone">${L('No wounds.', K('ไม่มีบาดแผล'))}</p>`;
-    const SLOT_L = { outer: L('Jacket', K('ชั้นนอก')), mid: L('Middle', K('ชั้นกลาง')), inner: L('Shirt', K('ชั้นใน')), bottom: L('Trousers', K('กางเกง')) };
+    const SLOT_L = { outer: L(KE('Jacket'), K('ชั้นนอก')), mid: L(KE('Middle'), K('ชั้นกลาง')), inner: L(KE('Shirt'), K('ชั้นใน')), bottom: L(KE('Trousers'), K('กางเกง')) };
     const wear = WEAR_SLOTS.map((k) => { const id = me.inv.wear[k];
-      return `<div class="crow"><span class="cslot">${SLOT_L[k]}</span><span class="cname">${id ? ITEMS[id].name : '<i>' + L('nothing', K('ไม่ได้ใส่')) + '</i>'}</span>${id ? `<button data-off="${k}">${L('TAKE OFF', K('ถอด'))}</button>` : ''}</div>`; }).join('');
+      return `<div class="crow"><span class="cslot">${SLOT_L[k]}</span><span class="cname">${id ? ITEMS[id].name : '<i>' + L('nothing', K('ไม่ได้ใส่')) + '</i>'}</span>${id ? `<button data-off="${k}">${L(KE('TAKE OFF'), K('ถอด'))}</button>` : ''}</div>`; }).join('');
     const spare = me.inv.items.map((x, i) => x && ITEMS[x.id] && ITEMS[x.id].garment ? `<div class="crow"><span class="cslot">${L('In pocket', K('ในกระเป๋า'))}</span><span class="cname">${ITEMS[x.id].name}</span><button data-on="${i}">${L('PUT ON', K('ใส่'))}</button></div>` : '').join('');
     box.innerHTML = `<div class="bhead"><b>${L('BODY', K('ร่างกาย'))}</b><button class="bx" data-close="1" aria-label="Close">✕</button></div>
       <div class="bgrid"><div>${fig}<div class="blegend"><span style="--c:#C8101A">${L('bleeding', K('เลือดออก'))}</span><span style="--c:#C9C2B4">${L('bandaged', K('พันแล้ว'))}</span></div></div>
@@ -3610,7 +3610,7 @@
   function sprayAhead() {
     const s = me.inv.items.find((x) => x && x.id === 'pepper_spray' && usesOf(x) > 0);
     if (!s || me.act === 'dead' || me.hidden) return;
-    if (me.sleeping) { wake('Woke up'); return; }
+    if (me.sleeping) { wake(KE('Woke up')); return; }
     const now = performance.now() / 1000;
     if (now < (me.nextSpray || 0)) return;
     me.nextSpray = now + 0.8;
@@ -3620,8 +3620,8 @@
     else if (hit.length) { me.spray = { id: uid(), z: hit }; me.sprayUntil = now + 1.5; }
     me.puffUntil = now + 0.6;
     s.u = usesOf(s) - 1;
-    floatText(me.x, me.y + 40, hit.length ? 'Sprayed ' + hit.length + (hit.length > 1 ? ' zombies' : ' zombie') : 'Sprayed the air', '#E0A93A');
-    if (s.u <= 0) { me.inv.items.splice(me.inv.items.indexOf(s), 1); floatText(me.x, me.y + 60, 'Pepper spray empty', '#A9A396'); }
+    floatText(me.x, me.y + 40, hit.length ? KE('Sprayed ') + hit.length + (hit.length > 1 ? KE(' zombies') : KE(' zombie')) : KE('Sprayed the air'), '#E0A93A');
+    if (s.u <= 0) { me.inv.items.splice(me.inv.items.indexOf(s), 1); floatText(me.x, me.y + 60, KE('Pepper spray empty'), '#A9A396'); }
     invDirty = true; renderInventory(); saveSoon(); send(true);
   }
   function stunZombie(z) {
@@ -3629,7 +3629,7 @@
     const now = performance.now() / 1000;
     z.stunUntil = Math.max(z.stunUntil || 0, now + SPRAY.stun); z.nextAtk = Math.max(z.nextAtk || 0, now + SPRAY.stun);
     if (z.act !== 'down') { z.act = 'hit'; z.actUntil = now + 0.5; }
-    floatText(z.x, z.y, 'Blinded', '#E0A93A');
+    floatText(z.x, z.y, KE('Blinded'), '#E0A93A');
   }
   // Christopher's Glock: an extra attack on top of his fists. 5 rounds, one shot every 8 seconds.
   const GUN = { len: 1.1, fireAt: 0.5, cd: 8, dmg: 45, range: 560 };
@@ -3637,10 +3637,10 @@
   const gunSlot = () => me && me.inv && me.inv.items.find((s) => s && s.id === 'glock');
   function fireGlock() {
     const g = gunSlot(); if (!g || me.act === 'dead' || me.hidden) return;
-    if (me.sleeping) { wake('Woke up'); return; }
+    if (me.sleeping) { wake(KE('Woke up')); return; }
     const now = performance.now() / 1000;
-    if (usesOf(g) <= 0) { floatText(me.x, me.y + 40, 'Out of ammo', '#A9A396'); return; }
-    if (now < (me.gunReady || 0)) { floatText(me.x, me.y + 40, 'Gun ready in ' + Math.ceil(me.gunReady - now) + 's', '#A9A396'); return; }
+    if (usesOf(g) <= 0) { floatText(me.x, me.y + 40, KE('Out of ammo'), '#A9A396'); return; }
+    if (now < (me.gunReady || 0)) { floatText(me.x, me.y + 40, KE('Gun ready in ') + Math.ceil(me.gunReady - now) + 's', '#A9A396'); return; }
     if (me.act && me.act !== 'emote') return;
     me.gunReady = now + GUN.cd;
     g.a = usesOf(g) - 1;
@@ -3665,7 +3665,7 @@
         me.hit = { t: best.isZombie ? best.o.id : best.o.userId, id, d: GUN.dmg, k: 0 };
         me.hitUntil = t + 1.5;
       }
-      if (g.a <= 0) floatText(me.x, me.y + 60, 'Last round fired', '#A9A396');
+      if (g.a <= 0) floatText(me.x, me.y + 60, KE('Last round fired'), '#A9A396');
       invDirty = true; renderInventory(); saveSoon(); send(true);
     }, GUN.fireAt * 1000);
   }
@@ -3674,7 +3674,7 @@
     const g = gunSlot(), left = (me.gunReady || 0) - performance.now() / 1000;
     document.body.classList.toggle('hasgun', !!g);
     if (!g) return;
-    b.textContent = usesOf(g) <= 0 ? 'EMPTY' : left > 0 ? Math.ceil(left) + 's' : 'FIRE ' + usesOf(g);
+    b.textContent = usesOf(g) <= 0 ? KE('EMPTY') : left > 0 ? Math.ceil(left) + 's' : KE('FIRE ') + usesOf(g);
     b.classList.toggle('cool', usesOf(g) <= 0 || left > 0);
   }
   setInterval(updateGunBtn, 250);   // treating himself is slower than treating a friend (3 s)
@@ -3683,7 +3683,7 @@
     const left = (me.nextHeal || 0) - performance.now() / 1000;
     b.classList.toggle('cool', left > 0);
     const k = me.canHeal && kitSlot();
-    b.textContent = !k ? 'NO KIT' : left > 0 ? Math.ceil(left) + 's' : 'HEAL ' + usesOf(k);
+    b.textContent = !k ? KE('NO KIT') : left > 0 ? Math.ceil(left) + 's' : KE('HEAL ') + usesOf(k);
     b.classList.toggle('cool', !k || left > 0);
   }
   setInterval(updateHealBtn, 250);
@@ -3691,9 +3691,9 @@
   const PUSH = { range: 115, force: 720, cost: 12, cd: 4 };
   function push() {
     if (!me.canPush || me.act === 'dead' || me.act === 'hit' || me.act === 'pushed') return;
-    if (me.sleeping) { wake('Woke up'); return; }
+    if (me.sleeping) { wake(KE('Woke up')); return; }
     const now = performance.now() / 1000;
-    if (now < (me.nextPush || 0)) { floatText(me.x, me.y + 40, 'Push in ' + Math.ceil(me.nextPush - now) + 's', '#A9A396'); return; }
+    if (now < (me.nextPush || 0)) { floatText(me.x, me.y + 40, KE('Push in ') + Math.ceil(me.nextPush - now) + 's', '#A9A396'); return; }
     if (me.exhausted || me.st < PUSH.cost) { tooTired(); return; }
     let best = null, bestD = Infinity;
     const consider = (o, z) => {
@@ -3715,9 +3715,9 @@
       if (best.z) { if (amHost()) pushZombie(best.o, kx, ky); else { best.o.act = 'hit'; best.o.actUntil = now + 0.35; } }
       me.push = { t: best.z ? best.o.id : best.o.userId, id, kx: +kx.toFixed(2), ky: +ky.toFixed(2), z: best.z ? 1 : 0 };
       me.pushUntil = now + 1.5;
-      floatText(best.o.x, best.o.y, 'PUSH!', '#8C9BE0');
+      floatText(best.o.x, best.o.y, KE('PUSH!'), '#8C9BE0');
       play('thud', 0.6);
-    } else floatText(me.x, me.y + 40, 'No one to push', '#A9A396');
+    } else floatText(me.x, me.y + 40, KE('No one to push'), '#A9A396');
     updatePushBtn();
     send(true);
   }
@@ -3726,7 +3726,7 @@
     me.kb = p.kx * PUSH.force; me.kby = p.ky * PUSH.force;
     if (p.kx) me.face = p.kx > 0 ? 'l' : 'r';               // stumble away from the pusher
     startAct('pushed', 0.55);
-    floatText(me.x, me.y, 'Pushed by ' + from, '#8C9BE0');
+    floatText(me.x, me.y, KE('Pushed by ') + from, '#8C9BE0');
     play('thud', 0.7);
     send(true);
   }
@@ -3743,7 +3743,7 @@
     const b = $('pushbtn'); if (!b || !me) return;
     const left = (me.nextPush || 0) - performance.now() / 1000;
     b.classList.toggle('cool', left > 0);
-    b.textContent = left > 0 ? Math.ceil(left) + 's' : 'PUSH';
+    b.textContent = left > 0 ? Math.ceil(left) + 's' : KE('PUSH');
   }
   setInterval(updatePushBtn, 250);
 
@@ -3763,7 +3763,7 @@
     me.wounds = []; me.inv.body = null; renderBody();
     me.hp = me.maxHp; me.st = me.maxSt; me.exhausted = false; me.sleeping = false; me.sanity = Math.max(me.sanity, 50); me.energy = Math.max(me.energy, 60); me.act = ''; me.actId++; me.dir = 'down';   // wake up right where you fell
     me.graceUntil = performance.now() / 1000 + RESPAWN_GRACE;
-    floatText(me.x, me.y + 40, getLang() !== 'en' ? K('ฟื้นแล้ว!') : 'Back on your feet!', '#7BC47F');
+    floatText(me.x, me.y + 40, getLang() !== 'en' ? K('ฟื้นแล้ว!') : KE('Back on your feet!'), '#7BC47F');
     $('youdied').hidden = true; $('respawn').hidden = true;
     send(true); updateCard(); renderOnline(); saveSoon();
   }
@@ -3840,7 +3840,7 @@
   let zombiesOn = true;
   function applyZombies(on) {
     zombiesOn = !!on;
-    $('zbtn').textContent = 'Zombies: ' + (zombiesOn ? 'ON' : 'OFF');
+    $('zbtn').textContent = KE('Zombies: ') + (zombiesOn ? KE('ON') : KE('OFF'));
     $('zbtn').classList.toggle('on', zombiesOn);
     $('zbtn').setAttribute('aria-pressed', String(zombiesOn));
     if (!zombiesOn) { zombies.clear(); zHits = []; zPlayers = 0; }
@@ -3849,7 +3849,7 @@
     if (!roomRow || roomRow.hostId !== user.$id) return;
     applyZombies(on);
     try { await tables.updateRow({ databaseId: DB_ID, tableId: ROOMS, rowId: roomRow.$id, data: { noZombies: !on } }); }
-    catch (e) { applyZombies(!on); floatText(me.x, me.y + 40, 'Could not change setting', '#E0A93A'); }
+    catch (e) { applyZombies(!on); floatText(me.x, me.y + 40, KE('Could not change setting'), '#E0A93A'); }
   }
 
   // ================================================================ SURVIVAL SYSTEMS
@@ -3871,10 +3871,10 @@
   function updateUtilities() {
     const h = hoursIn(), th = getLang() !== 'en';
     const say = (k, cond, msg) => { if (cond && !utilSaid[k]) { utilSaid[k] = 1; alertBar(msg); } };
-    say('pw', h >= UTIL.power - UTIL.warn && h < UTIL.power, th ? K('ไฟเริ่มกะพริบ… อีกไม่นานไฟจะดับ') : 'The lights are flickering… the power won\'t last');
-    say('p0', h >= UTIL.power, th ? K('ไฟดับแล้ว') : 'The power is out');
-    say('ww', h >= UTIL.water - UTIL.warn && h < UTIL.water, th ? K('น้ำไหลอ่อนลง… รีบรองน้ำเก็บไว้!') : 'The water pressure is dropping… store water now!');
-    say('w0', h >= UTIL.water, th ? K('น้ำหยุดไหลแล้ว · เหลือแค่น้ำที่เก็บไว้') : 'The taps are dry · only stored water is left');
+    say('pw', h >= UTIL.power - UTIL.warn && h < UTIL.power, th ? K('ไฟเริ่มกะพริบ… อีกไม่นานไฟจะดับ') : KE('The lights are flickering… the power won\'t last'));
+    say('p0', h >= UTIL.power, th ? K('ไฟดับแล้ว') : KE('The power is out'));
+    say('ww', h >= UTIL.water - UTIL.warn && h < UTIL.water, th ? K('น้ำไหลอ่อนลง… รีบรองน้ำเก็บไว้!') : KE('The water pressure is dropping… store water now!'));
+    say('w0', h >= UTIL.water, th ? K('น้ำหยุดไหลแล้ว · เหลือแค่น้ำที่เก็บไว้') : KE('The taps are dry · only stored water is left'));
   }
   let alertTimer = 0;
   function alertBar(msg) {
@@ -3972,11 +3972,11 @@
   }
   function boardDoor(d) {
     const di = DOOR_IDX.get(d), th = getLang() !== 'en';
-    if (boardsOn(di) >= BOARD.max) { floatText(me.x, me.y + 40, th ? K('ตอกครบ 3 แผ่นแล้ว') : 'Already 3 planks', '#A9A396'); return; }
+    if (boardsOn(di) >= BOARD.max) { floatText(me.x, me.y + 40, th ? K('ตอกครบ 3 แผ่นแล้ว') : KE('Already 3 planks'), '#A9A396'); return; }
     const i = me.inv.items.findIndex((s) => s && s.id === 'plank'); if (i < 0) return;
     invRemoveAt(i); wsChange('b', di, BOARD.hits); d.open = 0;
     startAct('work', 0.9); play('thud', 0.5); makeHostNoise(me.x, me.y, NOISE.bang);
-    floatText(me.x, me.y + 40, (th ? K('ตอกไม้ปิดประตู ') : 'Boarded up ') + boardsOn(di) + '/' + BOARD.max, '#C8A96A');
+    floatText(me.x, me.y + 40, (th ? K('ตอกไม้ปิดประตู ') : KE('Boarded up ')) + boardsOn(di) + '/' + BOARD.max, '#C8A96A');
     renderInventory(); send(true);
   }
   function unboardDoor(d) {
@@ -3984,7 +3984,7 @@
     const left = WS.b[di] || 0, take = ((left - 1) % BOARD.hits) + 1;     // pry off the top plank (whatever's left of it)
     wsChange('b', di, -take); startAct('work', 1.2); play('thud', 0.4);
     if (take === BOARD.hits) invAdd('plank');
-    floatText(me.x, me.y + 40, th ? K('งัดไม้ออก 1 แผ่น') : 'Pried a plank off', '#C8A96A');
+    floatText(me.x, me.y + 40, th ? K('งัดไม้ออก 1 แผ่น') : KE('Pried a plank off'), '#C8A96A');
     renderInventory(); send(true);
   }
   // only the host moves zombies, so noise from my own hammering is handed to them via the host
@@ -4001,20 +4001,20 @@
     const th = getLang() !== 'en', k = tubKey(p), have = WS.t[k] || 0;
     if (waterOn() && have < TUB.full) {
       wsChange('t', k, TUB.full); startAct('work', 1.6); play('thud', 0.2);
-      floatText(me.x, me.y + 40, th ? K('เปิดน้ำใส่อ่างจนเต็ม · เก็บไว้ดื่มทีหลัง') : 'Filled the bath · water for later', '#6FB3E8'); send(true); return;
+      floatText(me.x, me.y + 40, th ? K('เปิดน้ำใส่อ่างจนเต็ม · เก็บไว้ดื่มทีหลัง') : KE('Filled the bath · water for later'), '#6FB3E8'); send(true); return;
     }
-    if (have <= 0 && !waterOn()) { floatText(me.x, me.y + 40, th ? K('อ่างแห้ง ก๊อกก็ไม่มีน้ำแล้ว') : 'The bath is empty and the taps are dry', '#A9A396'); return; }
+    if (have <= 0 && !waterOn()) { floatText(me.x, me.y + 40, th ? K('อ่างแห้ง ก๊อกก็ไม่มีน้ำแล้ว') : KE('The bath is empty and the taps are dry'), '#A9A396'); return; }
     if (!waterOn()) wsChange('t', k, -1);
     me.water = clamp(me.water + TUB.drink); startAct('drink', 1.2); me.eatKind = 'water'; updateCard();
-    floatText(me.x, me.y + 40, (th ? K('ดื่มน้ำ +') : 'Drank +') + TUB.drink + (waterOn() ? '' : ' · ' + (th ? K('เหลือ ') : '') + (WS.t[k] || 0) + (th ? '' : ' left')), '#6FB3E8'); send(true);
+    floatText(me.x, me.y + 40, (th ? K('ดื่มน้ำ +') : KE('Drank +')) + TUB.drink + (waterOn() ? '' : ' · ' + (th ? K('เหลือ ') : '') + (WS.t[k] || 0) + (th ? '' : KE(' left'))), '#6FB3E8'); send(true);
   }
   function fillBottle(i) {
     const th = getLang() !== 'en', w = nearWater();
     if (!w) return false;
-    if (w.p.kind === 'sink' && !waterOn()) { floatText(me.x, me.y + 40, th ? K('ก๊อกไม่มีน้ำแล้ว') : 'The tap is dry', '#A9A396'); return true; }
-    if (w.p.kind === 'tub') { const k = tubKey(w.p); if (!waterOn()) { if (!(WS.t[k] > 0)) { floatText(me.x, me.y + 40, th ? K('อ่างแห้ง') : 'The bath is empty', '#A9A396'); return true; } wsChange('t', k, -1); } }
+    if (w.p.kind === 'sink' && !waterOn()) { floatText(me.x, me.y + 40, th ? K('ก๊อกไม่มีน้ำแล้ว') : KE('The tap is dry'), '#A9A396'); return true; }
+    if (w.p.kind === 'tub') { const k = tubKey(w.p); if (!waterOn()) { if (!(WS.t[k] > 0)) { floatText(me.x, me.y + 40, th ? K('อ่างแห้ง') : KE('The bath is empty'), '#A9A396'); return true; } wsChange('t', k, -1); } }
     invRemoveAt(i); invAdd('water_bottle'); renderInventory(); play('thud', 0.15);
-    floatText(me.x, me.y + 40, th ? K('เติมน้ำใส่ขวดแล้ว') : 'Filled the bottle', '#6FB3E8'); return true;
+    floatText(me.x, me.y + 40, th ? K('เติมน้ำใส่ขวดแล้ว') : KE('Filled the bottle'), '#6FB3E8'); return true;
   }
 
   // ---- bathroom vents: crawl to another room on the same floor
@@ -4024,23 +4024,23 @@
     const th = getLang() !== 'en';
     const list = VENTS.filter((o) => o.f === v.f && o !== v).sort((a, b) => Math.abs(a.x - v.x) + Math.abs(a.y - v.y) - Math.abs(b.x - v.x) - Math.abs(b.y - v.y));
     const box = $('ventp');
-    box.replaceChildren(el('div', { class: 'vt' }, th ? K('คลานผ่านช่องแอร์ไปห้อง…') : 'Crawl through the vent to…'),
-      ...list.map((o) => el('button', { class: 'vb', onclick: () => { box.hidden = true; startCrawl(v, o); } }, (th ? K('ห้อง ') : 'Room ') + o.room)),
-      el('button', { class: 'vb x', onclick: () => { box.hidden = true; } }, th ? K('ยกเลิก') : 'Cancel'));
+    box.replaceChildren(el('div', { class: 'vt' }, th ? K('คลานผ่านช่องแอร์ไปห้อง…') : KE('Crawl through the vent to…')),
+      ...list.map((o) => el('button', { class: 'vb', onclick: () => { box.hidden = true; startCrawl(v, o); } }, (th ? K('ห้อง ') : KE('Room ')) + o.room)),
+      el('button', { class: 'vb x', onclick: () => { box.hidden = true; } }, th ? K('ยกเลิก') : KE('Cancel')));
     box.hidden = false;
   }
   function startCrawl(from, to) {
     const dur = 2 + Math.abs(to.x - from.x) / T * 0.12;
     crawl = { to, until: performance.now() / 1000 + dur };
     me.hidden = true; me.motion = 0; play('thud', 0.25);
-    floatText(me.x, me.y + 40, getLang() !== 'en' ? K('คลานเข้าช่องแอร์…') : 'Into the vent…', '#A9A396'); send(true);
+    floatText(me.x, me.y + 40, getLang() !== 'en' ? K('คลานเข้าช่องแอร์…') : KE('Into the vent…'), '#A9A396'); send(true);
   }
   function updateCrawl(now) {
     if (!crawl) return;
     if (now < crawl.until) { if (Math.random() < 0.02) play('thud', 0.06); return; }
     const v = crawl.to; crawl = null;
     me.x = v.x + v.w / 2; me.y = v.y + v.h + 18; me.hidden = false; me.dir = 'down';
-    play('thud', 0.3); floatText(me.x, me.y + 40, (getLang() !== 'en' ? K('ออกมาที่ห้อง ') : 'Came out in room ') + v.room, '#7BC47F'); send(true);
+    play('thud', 0.3); floatText(me.x, me.y + 40, (getLang() !== 'en' ? K('ออกมาที่ห้อง ') : KE('Came out in room ')) + v.room, '#7BC47F'); send(true);
   }
 
   // ---- corpses lying about. Some of them aren't finished.
@@ -4078,10 +4078,10 @@
   function wearWeapon() {
     const s = me.held, it = s && ITEMS[s.id]; if (!it || !it.weapon || !WEAR_MAX[it.weapon]) return;
     s.dur = (s.dur ?? WEAR_MAX[it.weapon]) - 1;
-    if (s.dur === Math.ceil(WEAR_MAX[it.weapon] * 0.2)) floatText(me.x, me.y + 60, getLang() !== 'en' ? it.name + K(' ใกล้พังแล้ว') : it.name + ' is about to break', '#E0A93A');
+    if (s.dur === Math.ceil(WEAR_MAX[it.weapon] * 0.2)) floatText(me.x, me.y + 60, getLang() !== 'en' ? it.name + K(' ใกล้พังแล้ว') : it.name + KE(' is about to break'), '#E0A93A');
     if (s.dur <= 0) {
       me.inv.items.splice(me.inv.items.indexOf(s), 1); me.held = null;
-      floatText(me.x, me.y + 60, getLang() !== 'en' ? it.name + K(' พังแล้ว!') : it.name + ' broke!', '#F04A50'); play('thud', 0.6);
+      floatText(me.x, me.y + 60, getLang() !== 'en' ? it.name + K(' พังแล้ว!') : it.name + KE(' broke!'), '#F04A50'); play('thud', 0.6);
     }
     renderInventory();
   }
@@ -4146,7 +4146,7 @@
             z.nextAtk = now + ZOMBIE.cd * 1.3; z.act = 'attack'; z.actUntil = now + 0.4;
             applyWS('b', di, -1); makeNoise(m.x, m.y, NOISE.bang, 6, z);
             if (wp.door.f === curFloor && Math.hypot(m.x - me.x, m.y - me.y) < 700) play('thud', 0.35);
-            if (!(WS.b[di] > 0) && wp.door.f === curFloor) floatText(m.x, m.y, getLang() !== 'en' ? K('ไม้กั้นประตูพังแล้ว!') : 'The boards gave way!', '#F04A50');
+            if (!(WS.b[di] > 0) && wp.door.f === curFloor) floatText(m.x, m.y, getLang() !== 'en' ? K('ไม้กั้นประตูพังแล้ว!') : KE('The boards gave way!'), '#F04A50');
           }
           z.tx = z.x; z.ty = z.y; return;
         }
@@ -4217,15 +4217,15 @@
   let roomRow = null;
   function applyFriendlyFire(on) {
     friendlyFire = !!on;
-    $('ffbtn').textContent = 'Friendly fire: ' + (friendlyFire ? 'ON' : 'OFF');
+    $('ffbtn').textContent = KE('Friendly fire: ') + (friendlyFire ? KE('ON') : KE('OFF'));
     $('ffbtn').classList.toggle('on', friendlyFire);
     $('ffbtn').setAttribute('aria-pressed', String(friendlyFire));
   }
   async function setFriendlyFire(on) {
-    if (!roomRow || roomRow.hostId !== user.$id) { floatText(me.x, me.y + 40, 'Only the host can change this', '#A9A396'); return; }
+    if (!roomRow || roomRow.hostId !== user.$id) { floatText(me.x, me.y + 40, KE('Only the host can change this'), '#A9A396'); return; }
     applyFriendlyFire(on);
     try { await tables.updateRow({ databaseId: DB_ID, tableId: ROOMS, rowId: roomRow.$id, data: { friendlyFire: !!on } }); }
-    catch (e) { applyFriendlyFire(!on); floatText(me.x, me.y + 40, 'Could not save setting', '#F04A50'); }
+    catch (e) { applyFriendlyFire(!on); floatText(me.x, me.y + 40, KE('Could not save setting'), '#F04A50'); }
   }
 
   function updateStaminaBar() {
@@ -4260,7 +4260,7 @@
     const url = portraitUrl();
     if (url !== lastPortrait) { $('portrait').style.backgroundImage = `url("${url}")`; lastPortrait = url; }
     $('portrait').classList.toggle('dead', me.act === 'dead');
-    $('portrait').setAttribute('aria-label', me.charName + (me.act === 'dead' ? ', dead' : ', ' + me.hp + ' of ' + me.maxHp + ' health'));
+    $('portrait').setAttribute('aria-label', me.charName + (me.act === 'dead' ? ', dead' : ', ' + me.hp + ' of ' + me.maxHp + KE(' health')));
     $('hpfill').style.width = (100 * me.hp / me.maxHp) + '%';
     $('hpnum').textContent = Math.ceil(me.hp) + '/' + me.maxHp;
     if (me.food != null) { $('foodfill').style.width = me.food.toFixed(1) + '%'; $('waterfill').style.width = me.water.toFixed(1) + '%'; }
@@ -4307,9 +4307,9 @@
   function openTalk() {
     if (!me || me.act === 'dead') return;
     const th = getLang() !== 'en';
-    $('talkbox').querySelector('small').textContent = th ? K('พูดออกเสียง · ได้ยินแค่คนที่อยู่ใกล้ ๆ') : 'Say it out loud · only people close by will hear';
-    $('talkin').placeholder = th ? K('พิมพ์สิ่งที่จะพูด…') : 'What do you say…';
-    $('talksend').textContent = th ? K('พูด') : 'SAY';
+    $('talkbox').querySelector('small').textContent = th ? K('พูดออกเสียง · ได้ยินแค่คนที่อยู่ใกล้ ๆ') : KE('Say it out loud · only people close by will hear');
+    $('talkin').placeholder = th ? K('พิมพ์สิ่งที่จะพูด…') : KE('What do you say…');
+    $('talksend').textContent = th ? K('พูด') : KE('SAY');
     $('talkbox').classList.add('open'); keys.clear(); $('talkin').focus();
   }
   function closeTalk() { $('talkbox').classList.remove('open'); $('talkin').value = ''; $('talkin').blur(); }
@@ -4396,14 +4396,14 @@
     const c = CHARACTERS.find((x) => x.id === id) || { name: id };
     callTo = id;
     const ring = el('div', { class: 'ring' });
-    const cap = el('div', { class: 'cap' }, (th ? K('ตะโกนบอก ') : 'SHOUT TO ') + c.name, el('small', null, th ? K('ซอมบี้ได้ยินด้วยนะ') : 'Zombies will hear you'));
+    const cap = el('div', { class: 'cap' }, (th ? K('ตะโกนบอก ') : KE('SHOUT TO ')) + c.name, el('small', null, th ? K('ซอมบี้ได้ยินด้วยนะ') : KE('Zombies will hear you')));
     const opts = Story.ACTIONS.map((act, i) => {
       const a = -Math.PI / 2 + i * Math.PI * 2 / Story.ACTIONS.length;
       return el('button', { class: 'opt act', type: 'button', style: `left:calc(50% + ${Math.round(Math.cos(a) * R)}px);top:calc(50% + ${Math.round(Math.sin(a) * R)}px)`,
         onclick: (e) => { e.stopPropagation(); callFriend(id, act); } }, Story.actionLabel(act), el('kbd', null, String(i + 1)));
     });
     const img = el('img', { src: c.chibiColor || c.chibi || '', alt: '', style: 'width:100%;height:100%;object-fit:cover;object-position:50% 0' });
-    const mid = el('button', { class: 'mid', type: 'button', 'aria-label': th ? K('ย้อนกลับ') : 'Back', style: 'overflow:hidden;padding:0', onclick: (e) => { e.stopPropagation(); openCallWheel(); } }, img);
+    const mid = el('button', { class: 'mid', type: 'button', 'aria-label': th ? K('ย้อนกลับ') : KE('Back'), style: 'overflow:hidden;padding:0', onclick: (e) => { e.stopPropagation(); openCallWheel(); } }, img);
     $('callwheel').replaceChildren(ring, cap, ...opts, mid);
     opts[0].focus({ preventScroll: true });
   }
@@ -4412,15 +4412,15 @@
     callTo = null;
     const th = getLang() !== 'en', R = innerHeight <= 500 ? 96 : 118;
     const ring = el('div', { class: 'ring' });
-    const cap = el('div', { class: 'cap' }, th ? K('ตะโกนเรียกเพื่อน') : 'SHOUT FOR A FRIEND', el('small', null, th ? K('ซอมบี้ได้ยินด้วยนะ') : 'Zombies will hear you'));
+    const cap = el('div', { class: 'cap' }, th ? K('ตะโกนเรียกเพื่อน') : KE('SHOUT FOR A FRIEND'), el('small', null, th ? K('ซอมบี้ได้ยินด้วยนะ') : KE('Zombies will hear you')));
     const opts = callTargets().map((id, i) => {
       const c = CHARACTERS.find((x) => x.id === id) || { name: id };
       const a = -Math.PI / 2 + i * Math.PI / 2;            // top, right, bottom, left
       const img = el('img', { src: c.chibiColor || c.chibi || '', alt: '' });
       return el('button', { class: 'opt', type: 'button', style: `left:calc(50% + ${Math.round(Math.cos(a) * R)}px);top:calc(50% + ${Math.round(Math.sin(a) * R)}px)`,
-        'aria-label': (th ? K('เรียก ') : 'Call ') + c.name, onclick: (e) => { e.stopPropagation(); openCallActions(id); } }, img, c.name, el('kbd', null, String(i + 1)));
+        'aria-label': (th ? K('เรียก ') : KE('Call ')) + c.name, onclick: (e) => { e.stopPropagation(); openCallActions(id); } }, img, c.name, el('kbd', null, String(i + 1)));
     });
-    const mid = el('button', { class: 'mid', type: 'button', 'aria-label': th ? K('ปิด') : 'Close', onclick: (e) => { e.stopPropagation(); closeCallWheel(); } }, '✕');
+    const mid = el('button', { class: 'mid', type: 'button', 'aria-label': th ? K('ปิด') : KE('Close'), onclick: (e) => { e.stopPropagation(); closeCallWheel(); } }, '✕');
     $('callwheel').replaceChildren(ring, cap, ...opts, mid);
     $('callwheel').classList.add('open');
     opts[0].focus({ preventScroll: true });
@@ -4442,10 +4442,10 @@
   function overlay(title, html) { $('overlay').hidden = false; $('overlay').querySelector('h1').textContent = title; $('overlay').querySelector('p').innerHTML = html || ''; }
 
   (async function boot() {
-    if (code.length !== 6) { overlay('NO ROOM CODE', '<a href="lobby.html">Go to the lobby</a> to create or join a room.'); return; }
+    if (code.length !== 6) { overlay(KE('NO ROOM CODE'), '<a href="lobby.html">Go to the lobby</a> to create or join a room.'); return; }
     $('code').textContent = code;
     if (window.SANDBOX) {                       // playground from the Archive: offline, nothing saved
-      $('leave').textContent = '← ARCHIVE';
+      $('leave').textContent = KE('← ARCHIVE');
       $('info').querySelector('b').innerHTML = 'PLAYGROUND · <span style="color:#E6E1D6">OFFLINE TEST</span>';
     }
     user = await requireUser();
@@ -4453,7 +4453,7 @@
     let players = [];
     try { players = await listPlayers(code); } catch (e) {}
     const row = players.find((p) => p.userId === user.$id);
-    if (!row) { overlay('NOT IN THIS ROOM', 'Join room ' + code + ' from the <a href="lobby.html?code=' + code + '">lobby</a> first.'); return; }
+    if (!row) { overlay(KE('NOT IN THIS ROOM'), KE('Join room ') + code + ' from the <a href="lobby.html?code=' + code + '">lobby</a> first.'); return; }
     const charId = row.character || 'adrian';
     const info = CHARACTERS.find((c) => c.id === charId);
     const spawnX = (6 + row.slot * 3) * T, spawnY = 32 * T;
@@ -4470,9 +4470,9 @@
     document.body.classList.toggle('pusher', me.canPush && !me.canHeal);
     $('punchbtn').textContent = WEAPON.verb;
     $('emotebtn').classList.toggle('on', !!EMOTES[charId]);
-    if (charId !== 'oliver') { $('emotebtn').firstChild.textContent = getLang() !== 'en' ? K('โพส') : 'POSE'; $('emotebtn').setAttribute('aria-label', 'Emote: pose for a photo'); }
+    if (charId !== 'oliver') { $('emotebtn').firstChild.textContent = getLang() !== 'en' ? K('โพส') : KE('POSE'); $('emotebtn').setAttribute('aria-label', KE('Emote: pose for a photo')); }
     if (FINISHERS[charId]) $('smashlbl').textContent = FINISHERS[charId].label;
-    if (charId === 'kate') { $('smashlbl').textContent = 'FLY KICK'; $('smashbtn').setAttribute('aria-label', 'Flying kick'); }
+    if (charId === 'kate') { $('smashlbl').textContent = KE('FLY KICK'); $('smashbtn').setAttribute('aria-label', KE('Flying kick')); }
     try { roomRow = await findRoom(code); } catch (e) {}
     // story and freestyle alike: everyone starts where their own story does, at 11:00 in the morning
     {
@@ -4496,7 +4496,7 @@
     applyFriendlyFire(roomRow && roomRow.friendlyFire);
     applyZombies(!(roomRow && roomRow.noZombies));
     $('zbtn').disabled = !(roomRow && roomRow.hostId === user.$id);
-    if ($('zbtn').disabled) $('zbtn').title = 'Only the room host can change this';
+    if ($('zbtn').disabled) $('zbtn').title = KE('Only the room host can change this');
     $('ffbtn').disabled = !(roomRow && roomRow.hostId === user.$id);
     me.rowId = row.$id;
     // Coming back after a reload or a dropped connection: pick up where we left off.
@@ -4524,8 +4524,8 @@
     loadClaims().catch(() => {});
     lastSaved = { hp: me.hp, x: me.x, y: me.y, t: performance.now(), food: Math.round(me.food * 10), water: Math.round(me.water * 10), inv: JSON.stringify(me.inv) };
     setupCard(row.name || profile.name);
-    $('speed').textContent = 'Speed ' + me.speed.spd + '/10 · ' + me.maxHp + ' HP · stamina regen ' + me.stamina.regen + '/s';
-    $('weapon').textContent = WEAPON.name + ' · ' + me.dmg + ' damage' + (me.canHeal ? ' · H to heal' : '');
+    $('speed').textContent = KE('Speed ') + me.speed.spd + '/10 · ' + me.maxHp + KE(' HP · stamina regen ') + me.stamina.regen + '/s';
+    $('weapon').textContent = WEAPON.name + ' · ' + me.dmg + KE(' damage') + (me.canHeal ? KE(' · H to heal') : '');
     curFloor = floorAt(me.y); cam.x = me.x; cam.y = me.y; updateWhere();
     ROSTER.forEach((c) => loadChar(c.id));
     $('overlay').hidden = true;
@@ -4554,12 +4554,12 @@
       if (!seen) {
         try { localStorage.setItem(key, '1'); } catch (e) {}
         await playCutscene(CUTSCENES[charId]);
-        Story.title({ kicker: 'THE GRAND MERIDIAN · 11:00', title: getLang() !== 'en' ? K('บทที่ 1') : 'CHAPTER 1' });
+        Story.title({ kicker: KE('THE GRAND MERIDIAN · 11:00'), title: getLang() !== 'en' ? K('บทที่ 1') : KE('CHAPTER 1') });
         sayLines(Story.opening(charId), 2.0);
       }
     }
-    $('callbtn').firstChild.textContent = getLang() !== 'en' ? K('เรียก') : 'CALL';
-    $('talkbtn').firstChild.textContent = getLang() !== 'en' ? K('พูด') : 'SAY';
+    $('callbtn').firstChild.textContent = getLang() !== 'en' ? K('เรียก') : KE('CALL');
+    $('talkbtn').firstChild.textContent = getLang() !== 'en' ? K('พูด') : KE('SAY');
   })();
 
   function layoutHUD() {

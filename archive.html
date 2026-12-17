@@ -158,13 +158,13 @@
   let rig = null, ANIMS = {}, GROUND = 1007;
 
   const ARCHIVE = {
-    adrian: { rig: true, faces: [['normal', 'Normal'], ['tired-1', 'Tired'], ['tired-2', 'Exhausted'], ['injured', 'Injured'], ['bloodied', 'Bloodied'], ['kill-injured', 'Critical'], ['sick', 'Sick'], ['sick-injured', 'Sick + hurt'], ['sleep', 'Asleep']] },
-    oliver: { rig: true, faces: [['normal', 'Normal'], ['panic', 'Injured'], ['panic-2', 'Panic'], ['panic-blood', 'Critical'], ['tired-2', 'Tired'], ['tired-1', 'Tired + hurt'], ['sleep', 'Asleep']] },
+    adrian: { rig: true, faces: [['normal', KE('Normal')], ['tired-1', KE('Tired')], ['tired-2', KE('Exhausted')], ['injured', KE('Injured')], ['bloodied', KE('Bloodied')], ['kill-injured', KE('Critical')], ['sick', KE('Sick')], ['sick-injured', KE('Sick + hurt')], ['sleep', KE('Asleep')]] },
+    oliver: { rig: true, faces: [['normal', KE('Normal')], ['panic', KE('Injured')], ['panic-2', KE('Panic')], ['panic-blood', KE('Critical')], ['tired-2', KE('Tired')], ['tired-1', KE('Tired + hurt')], ['sleep', KE('Asleep')]] },
     sofia: { rig: true },
-    mina: { rig: true, faces: [['normal', 'Normal'], ['tired', 'Tired'], ['panic', 'Panic'], ['sick', 'Sick'], ['injured', 'Injured']] },
-    jerome: { rig: true, faces: [['normal', 'Normal'], ['panic-tired', 'Tired'], ['bloody', 'Injured'], ['bloody-2', 'Critical'], ['sleep', 'Asleep']] }
+    mina: { rig: true, faces: [['normal', KE('Normal')], ['tired', KE('Tired')], ['panic', KE('Panic')], ['sick', KE('Sick')], ['injured', KE('Injured')]] },
+    jerome: { rig: true, faces: [['normal', KE('Normal')], ['panic-tired', KE('Tired')], ['bloody', KE('Injured')], ['bloody-2', KE('Critical')], ['sleep', KE('Asleep')]] }
   };
-  const STATS = ['HEALTH', 'STRENGTH', 'SPEED', 'STEALTH', 'STAMINA', 'SURVIVAL'];
+  const STATS = [KE('HEALTH'), KE('STRENGTH'), KE('SPEED'), KE('STEALTH'), KE('STAMINA'), KE('SURVIVAL')];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let view = 'front', cur = null, anim = 'walk', speed = 1, playing = true, clock = 0, lastNow = 0;
@@ -173,7 +173,7 @@
   function buildTabs() {
     $('tabs').replaceChildren(...ROSTER.map((c) => mk('button', {
       class: 'tab', role: 'tab', id: 'tab-' + c.id, 'aria-selected': 'false', onclick: () => show(c.id)
-    }, mk('span', { class: 'no' }, c.no), c.name.toUpperCase(), ARCHIVE[c.id] && ARCHIVE[c.id].rig || c.chibiColor ? '' : mk('span', { class: 'soon' }, 'MODEL SOON'))));
+    }, mk('span', { class: 'no' }, c.no), c.name.toUpperCase(), ARCHIVE[c.id] && ARCHIVE[c.id].rig || c.chibiColor ? '' : mk('span', { class: 'soon' }, KE('MODEL SOON')))));
     $('tabs').addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
       const i = ROSTER.findIndex((c) => c.id === cur);
@@ -189,20 +189,20 @@
     const c = localize(CHARACTERS.find((x) => x.id === id)), a = ARCHIVE[id] || {};
     const th = getLang() !== 'en';
     const L = th ? { age: K('อายุ'), job: K('อาชีพ'), origin: K('สัญชาติ'), stats: K('ค่าสถานะ'), strength: K('จุดแข็ง'), weakness: K('จุดอ่อน'), faces: K('สีหน้า'), parts: K('ชิ้นส่วนแอนิเมชัน') }
-                 : { age: 'AGE', job: 'JOB', origin: 'ORIGIN', stats: 'STATS', strength: 'STRENGTH', weakness: 'WEAKNESS', faces: 'EXPRESSIONS', parts: 'ANIMATION PARTS' };
+                 : { age: KE('AGE'), job: KE('JOB'), origin: KE('ORIGIN'), stats: KE('STATS'), strength: KE('STRENGTH'), weakness: KE('WEAKNESS'), faces: KE('EXPRESSIONS'), parts: KE('ANIMATION PARTS') };
     ROSTER.forEach((x) => $('tab-' + x.id).setAttribute('aria-selected', String(x.id === id)));
     history.replaceState(null, '', '#' + id);
     $('bigname').textContent = c.name;
     document.title = c.name + ' · Character Archive — UUJJGK';
 
     const sel = CHARACTERS.find((x) => x.id === id).select || {}, seatedSrc = sel.seated ? sel.src : null;
-    $('pictoggle').replaceChildren(...[['model', th ? K('จิบิ') : 'CHIBI'], ['seated', th ? K('ภาพนั่ง') : 'SEATED']].map(([k, label]) =>
+    $('pictoggle').replaceChildren(...[['model', th ? K('จิบิ') : KE('CHIBI')], ['seated', th ? K('ภาพนั่ง') : KE('SEATED')]].map(([k, label]) =>
       mk('button', { type: 'button', 'aria-pressed': String(pic === k), ...(k === 'seated' && !seatedSrc ? { disabled: '' } : {}),
         onclick: () => { if (pic !== k) { pic = k; show(cur); } } }, label)));
     if (pic === 'seated' && seatedSrc) {
       if (a.rig) { rig = Rig.create(id); ANIMS = rig.anims; GROUND = rig.ground; if (!ANIMS[anim]) { anim = 'walk'; view = 'front'; } }
       canvas = ctx = null;
-      $('model').replaceChildren(mk('div', { class: 'nomodel seated' }, mk('img', { src: seatedSrc, alt: c.name + (th ? K(' นั่งเก้าอี้') : ' seated') })));
+      $('model').replaceChildren(mk('div', { class: 'nomodel seated' }, mk('img', { src: seatedSrc, alt: c.name + (th ? K(' นั่งเก้าอี้') : KE(' seated')) })));
       $('controls').replaceChildren();
       $('row2').replaceChildren();
     } else if (a.rig) {
@@ -214,27 +214,27 @@
       sizeCanvas();
       renderControls();
       $('row2').replaceChildren(
-        mk('span', null, 'SPEED'),
+        mk('span', null, KE('SPEED')),
         ...[0.5, 1, 2].map((s) => mk('button', { 'aria-pressed': String(s === speed), 'data-s': s, onclick: () => setSpeed(s) }, s + '×')),
-        mk('button', { id: 'pp', 'aria-pressed': String(!playing), onclick: togglePlay }, playing ? 'PAUSE' : 'PLAY'));
+        mk('button', { id: 'pp', 'aria-pressed': String(!playing), onclick: togglePlay }, playing ? KE('PAUSE') : KE('PLAY')));
     } else if (FLIP[id]) {
       canvas = ctx = null;
       showFlip(id, c, th);
     } else {
       canvas = ctx = null;
       $('model').replaceChildren(mk('div', { class: 'nomodel' }, mk('img', { src: c.chibiColor || c.chibi, alt: c.name + (c.chibiColor ? '' : ' sketch') })));
-      $('controls').replaceChildren(mk('span', { class: 'anim', style: 'opacity:.6;cursor:default' }, c.chibiColor ? (th ? K('ยังไม่ได้วาดด้านข้างและด้านหลัง') : 'SIDE AND BACK NOT DRAWN YET') : 'COLOR MODEL NOT DRAWN YET'));
+      $('controls').replaceChildren(mk('span', { class: 'anim', style: 'opacity:.6;cursor:default' }, c.chibiColor ? (th ? K('ยังไม่ได้วาดด้านข้างและด้านหลัง') : KE('SIDE AND BACK NOT DRAWN YET')) : KE('COLOR MODEL NOT DRAWN YET')));
       $('row2').replaceChildren();
     }
 
     const max = Math.max(...c.vals);
     const faces = a.faces ? mk('div', { class: 'strip' }, ...a.faces.map(([f, label]) => mk('figure', { class: 'face', style: 'margin:0' },
       mk('img', { src: `assets/portraits/${id}/${f}.png`, alt: c.name + ' · ' + label, loading: 'lazy' }), mk('span', null, label))))
-      : mk('div', { class: 'empty' }, 'No expressions drawn yet.');
+      : mk('div', { class: 'empty' }, KE('No expressions drawn yet.'));
     const parts = a.rig ? mk('div', { class: 'strip', id: 'frames' })
       : FLIP[id] ? mk('div', { class: 'strip' }, ...[...new Set(Object.values(FLIP[id]).flatMap((v) => Object.values(v).flat().map(([f]) => f)))]
           .map((f) => mk('figure', { class: 'frame', title: f, style: 'margin:0' }, mk('img', { src: `assets/archive/${id}/${f}.png`, alt: f, loading: 'lazy' }))))
-      : mk('div', { class: 'empty' }, 'No animation parts yet.');
+      : mk('div', { class: 'empty' }, KE('No animation parts yet.'));
     $('info').replaceChildren(
       mk('div', { class: 'head' },
         mk('div', { class: 'role' }, c.no + ' · ' + c.role),
@@ -275,11 +275,11 @@
                TIRED: [['front_h', 2.2], ['front_c', 0.5], ['front_h', 1.4]] }
     }
   };
-  let flip = { view: 'front', move: 'WALK', timer: null };
+  let flip = { view: 'front', move: KE('WALK'), timer: null };
   function showFlip(id, c, th) {
     const set = FLIP[id];
     if (!set[flip.view]) flip.view = 'front';
-    if (!set[flip.view][flip.move]) flip.move = 'WALK';
+    if (!set[flip.view][flip.move]) flip.move = KE('WALK');
     // preload every frame so switching moves never flashes
     Object.values(set).forEach((v) => Object.values(v).flat().forEach(([f]) => { const im = new Image(); im.src = `assets/archive/${id}/${f}.png`; }));
     const img = mk('img', { alt: c.name + ' model, animated' });
@@ -296,17 +296,17 @@
       };
       step();
     };
-    const L = th ? { front: K('ด้านหน้า'), side: K('ด้านข้าง'), STAND: K('ยืน'), WALK: K('เดิน'), RUN: K('วิ่ง'), SHOOT: K('ยิงปืน'), DRESS: K('ถอดแจ็คเก็ต'), TIRED: K('เหนื่อย') } : { front: 'FRONT', side: 'SIDE', STAND: 'STAND', WALK: 'WALK', RUN: 'RUN', SHOOT: 'SHOOT', DRESS: 'NO JACKET', TIRED: 'TIRED' };
+    const L = th ? { front: K('ด้านหน้า'), side: K('ด้านข้าง'), STAND: K('ยืน'), WALK: K('เดิน'), RUN: K('วิ่ง'), SHOOT: K('ยิงปืน'), DRESS: K('ถอดแจ็คเก็ต'), TIRED: K('เหนื่อย') } : { front: KE('FRONT'), side: KE('SIDE'), STAND: KE('STAND'), WALK: KE('WALK'), RUN: KE('RUN'), SHOOT: KE('SHOOT'), DRESS: KE('NO JACKET'), TIRED: KE('TIRED') };
     const controls = () => {
       $('controls').replaceChildren(
-        mk('div', { class: 'views', role: 'group', 'aria-label': 'View' }, ...Object.keys(set).map((v) => mk('button', { class: 'vbtn', 'aria-pressed': String(v === flip.view),
-          onclick: () => { flip.view = v; if (!set[v][flip.move]) flip.move = 'WALK'; controls(); run(); } }, L[v]))),
+        mk('div', { class: 'views', role: 'group', 'aria-label': KE('View') }, ...Object.keys(set).map((v) => mk('button', { class: 'vbtn', 'aria-pressed': String(v === flip.view),
+          onclick: () => { flip.view = v; if (!set[v][flip.move]) flip.move = KE('WALK'); controls(); run(); } }, L[v]))),
         ...Object.keys(set[flip.view]).map((m) => mk('button', { class: 'anim', 'aria-pressed': String(m === flip.move),
           onclick: () => { flip.move = m; controls(); run(); } }, L[m])),
         ...(flip.view === 'side' ? [mk('button', { class: 'anim', onclick: () => { flip.face = flip.face === 'r' ? 'l' : 'r'; run(); } }, '⇄')] : []));
     };
     controls(); run();
-    $('row2').replaceChildren(mk('span', null, 'SPEED'),
+    $('row2').replaceChildren(mk('span', null, KE('SPEED')),
       ...[0.5, 1, 2].map((v) => mk('button', { 'aria-pressed': String(v === speed), onclick: () => { speed = v; showFlip(id, c, th); } }, v + '×')));
   }
 
@@ -316,7 +316,7 @@
   try { pg = { ...pg, ...JSON.parse(localStorage.getItem(PG_KEY) || '{}') }; } catch (e) {}
   function playground(id, c, th) {
     const T = th ? { title: K('สนามทดลอง'), play: K('▶ ลองเล่นเป็น ') + c.name, friends: K('เพื่อนหุ่นยืนนิ่ง'), zombies: K('ซอมบี้'), ff: K('ตีเพื่อนได้'), story: K('โหมดเนื้อเรื่อง (ฉากเปิดตามกลุ่ม)'), note: K('เล่นบนเครื่องนี้คนเดียว ไม่บันทึกอะไร') }
-                 : { title: 'PLAYGROUND', play: '▶ PLAY AS ' + c.name.toUpperCase(), friends: 'Teammate dummies', zombies: 'Zombies', ff: 'Friendly fire', story: 'Story mode (opening scene for the group)', note: 'Offline on this device · nothing is saved' };
+                 : { title: KE('PLAYGROUND'), play: KE('▶ PLAY AS ') + c.name.toUpperCase(), friends: KE('Teammate dummies'), zombies: KE('Zombies'), ff: KE('Friendly fire'), story: KE('Story mode (opening scene for the group)'), note: KE('Offline on this device · nothing is saved') };
     const save = () => { try { localStorage.setItem(PG_KEY, JSON.stringify(pg)); } catch (e) {} };
     const opt = (k, label) => mk('label', { class: 'pgopt' },
       mk('input', { type: 'checkbox', ...(pg[k] ? { checked: '' } : {}), onchange: (e) => { pg[k] = e.target.checked; save(); } }), label);
@@ -332,8 +332,8 @@
         const b = mk('button', { class: 'pgplay', onclick: go }, T.play);
         if (c.lock === 'story') {
           b.disabled = true;
-          Promise.resolve().then(() => account.get()).then((u) => { if (canPlay(c, u)) b.disabled = false; else b.textContent = th ? K('ต้องผ่านสตอรี่ก่อน') : 'FINISH THE STORY TO UNLOCK'; })
-            .catch(() => { b.textContent = th ? K('ต้องผ่านสตอรี่ก่อน') : 'FINISH THE STORY TO UNLOCK'; });
+          Promise.resolve().then(() => account.get()).then((u) => { if (canPlay(c, u)) b.disabled = false; else b.textContent = th ? K('ต้องผ่านสตอรี่ก่อน') : KE('FINISH THE STORY TO UNLOCK'); })
+            .catch(() => { b.textContent = th ? K('ต้องผ่านสตอรี่ก่อน') : KE('FINISH THE STORY TO UNLOCK'); });
         }
         return b;
       })(),
@@ -345,7 +345,7 @@
   function renderControls() {
     const views = ['front', 'side', 'back'].filter((v) => Object.values(ANIMS).some((a) => a.view === v));
     if (!views.includes(view)) view = 'front';
-    const viewBtns = views.length > 1 ? [mk('div', { class: 'views', role: 'group', 'aria-label': 'View' }, ...views.map((v) => mk('button', { class: 'vbtn', 'aria-pressed': String(v === view), onclick: () => setView(v) }, ({ front: 'FRONT', side: 'SIDE', back: 'BACK' })[v])))] : [];
+    const viewBtns = views.length > 1 ? [mk('div', { class: 'views', role: 'group', 'aria-label': KE('View') }, ...views.map((v) => mk('button', { class: 'vbtn', 'aria-pressed': String(v === view), onclick: () => setView(v) }, ({ front: KE('FRONT'), side: KE('SIDE'), back: KE('BACK') })[v])))] : [];
     $('controls').replaceChildren(...viewBtns, ...Object.entries(ANIMS).filter(([, v]) => v.view === view).map(([k, v]) => mk('button', { class: 'anim', 'data-k': k, 'aria-pressed': String(k === anim), onclick: () => setAnim(k) }, v.label)));
   }
   function setView(v) {
@@ -355,7 +355,7 @@
   }
   function renderParts() {
     $('frames').replaceChildren(...ANIMS[anim].parts.map((p) => mk('figure', { class: 'frame', title: p, style: 'margin:0' }, mk('img', { src: `assets/archive/${cur}/${p}.png`, alt: p }))));
-    $('frameslabel').textContent = 'ANIMATION PARTS · ' + ANIMS[anim].label;
+    $('frameslabel').textContent = KE('ANIMATION PARTS · ') + ANIMS[anim].label;
   }
   function setAnim(k) {
     anim = k; clock = 0;
@@ -363,7 +363,7 @@
     if ($('frames')) renderParts();
   }
   function setSpeed(s) { speed = s; document.querySelectorAll('[data-s]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.s === s))); }
-  function togglePlay() { playing = !playing; const b = $('pp'); if (b) { b.textContent = playing ? 'PAUSE' : 'PLAY'; b.setAttribute('aria-pressed', String(!playing)); } }
+  function togglePlay() { playing = !playing; const b = $('pp'); if (b) { b.textContent = playing ? KE('PAUSE') : KE('PLAY'); b.setAttribute('aria-pressed', String(!playing)); } }
 
   function sizeCanvas() {
     if (!canvas) return;

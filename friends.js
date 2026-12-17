@@ -74,7 +74,7 @@
     return n;
   };
   const btn = el('button', { id: 'fr-btn', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'fr-panel' });
-  const panel = el('div', { id: 'fr-panel', role: 'dialog', 'aria-label': 'Friends' });
+  const panel = el('div', { id: 'fr-panel', role: 'dialog', 'aria-label': KE('Friends') });
   const toasts = el('div', { id: 'fr-toasts', 'aria-live': 'polite' });
   document.body.append(btn, panel, toasts);
   // in the game the button joins the column of room buttons (before the status effects)
@@ -148,7 +148,7 @@
   const nameOf = (id) => (profiles.get(id) && profiles.get(id).name) || (rowsTheirs.find((r) => r.from === id) || {}).fromName || 'Survivor';
 
   async function addFriend(userId) {
-    if (userId === me.$id) return T('That is your own code.', K('นี่คือโค้ดของคุณเอง'));
+    if (userId === me.$id) return T(KE('That is your own code.'), K('นี่คือโค้ดของคุณเอง'));
     const existing = rowsMine.find((r) => r.to === userId);
     try {
       if (existing) await tables.updateRow({ databaseId: DB_ID, tableId: FRIENDS, rowId: existing.$id, data: { status: 'ok' } });
@@ -161,10 +161,10 @@
   }
   async function addByCode(code) {
     code = (code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (code.length !== 6) return T('Friend codes have 6 characters.', K('โค้ดเพื่อนมี 6 ตัวอักษร'));
+    if (code.length !== 6) return T(KE('Friend codes have 6 characters.'), K('โค้ดเพื่อนมี 6 ตัวอักษร'));
     const res = await tables.listRows({ databaseId: DB_ID, tableId: PROFILES, queries: [Query.equal('friendCode', code), Query.limit(1)] });
     const p = res.rows.map(flat)[0];
-    if (!p) return T('No player with that code.', K('ไม่พบผู้เล่นที่ใช้โค้ดนี้'));
+    if (!p) return T(KE('No player with that code.'), K('ไม่พบผู้เล่นที่ใช้โค้ดนี้'));
     profiles.set(p.userId, p);
     return addFriend(p.userId);
   }
@@ -199,9 +199,9 @@
     shown.add(inv.$id);
     const close = () => { dismissed.add(inv.$id); saveDismissed(); card.remove(); };
     const card = el('div', { class: 'fr-toast', role: 'alert' },
-      el('div', null, el('b', null, inv.fromName || 'A friend'), ' ' + T('invited you to room', K('ชวนคุณเข้าห้อง')) + ' ', el('b', null, inv.code)),
-      el('button', { class: 'red', type: 'button', onclick: () => { close(); joinRoomCode(inv.code); } }, T('JOIN', K('เข้าห้อง'))),
-      el('button', { type: 'button', 'aria-label': T('Dismiss', K('ปิด')), onclick: close }, '✕'));
+      el('div', null, el('b', null, inv.fromName || KE('A friend')), ' ' + T('invited you to room', K('ชวนคุณเข้าห้อง')) + ' ', el('b', null, inv.code)),
+      el('button', { class: 'red', type: 'button', onclick: () => { close(); joinRoomCode(inv.code); } }, T(KE('JOIN'), K('เข้าห้อง'))),
+      el('button', { type: 'button', 'aria-label': T(KE('Dismiss'), K('ปิด')), onclick: close }, '✕'));
     toasts.append(card);
   }
   async function loadInvites() {
@@ -220,18 +220,18 @@
   }
   function statusText(id) {
     const p = profiles.get(id);
-    if (!isOnline(p)) return T('Offline', K('ออฟไลน์'));
-    return p.room ? T('Online · in room ', K('ออนไลน์ · อยู่ห้อง ')) + p.room : T('Online', K('ออนไลน์'));
+    if (!isOnline(p)) return T(KE('Offline'), K('ออฟไลน์'));
+    return p.room ? T(KE('Online · in room '), K('ออนไลน์ · อยู่ห้อง ')) + p.room : T(KE('Online'), K('ออนไลน์'));
   }
   function render() {
     const L = lists(), code = /select\.html/.test(location.pathname) ? pageCode() : '';
     const online = L.friends.filter((id) => isOnline(profiles.get(id))).length;
     const badge = L.incoming.length;
-    btn.replaceChildren(...[el('span', { class: 'dot', style: online ? '' : 'background:#55555C' }), T('FRIENDS', K('เพื่อน')) + (L.friends.length ? ` ${online}/${L.friends.length}` : ''), badge ? el('span', { class: 'badge' }, String(badge)) : null].filter(Boolean));
+    btn.replaceChildren(...[el('span', { class: 'dot', style: online ? '' : 'background:#55555C' }), T(KE('FRIENDS'), K('เพื่อน')) + (L.friends.length ? ` ${online}/${L.friends.length}` : ''), badge ? el('span', { class: 'badge' }, String(badge)) : null].filter(Boolean));
     if (!panel.classList.contains('open')) return;
-    const input = el('input', { maxlength: '6', placeholder: 'ABC123', 'aria-label': T('Friend code', K('โค้ดเพื่อน')), autocomplete: 'off', spellcheck: 'false' });
-    const addBtn = el('button', { class: 'red', type: 'button' }, T('ADD', K('เพิ่ม')));
-    const doAdd = async () => { addBtn.disabled = true; message(T('Looking…', K('กำลังค้นหา…'))); const m = await addByCode(input.value); message(m || T('Request sent.', K('ส่งคำขอแล้ว'))); addBtn.disabled = false; };
+    const input = el('input', { maxlength: '6', placeholder: 'ABC123', 'aria-label': T(KE('Friend code'), K('โค้ดเพื่อน')), autocomplete: 'off', spellcheck: 'false' });
+    const addBtn = el('button', { class: 'red', type: 'button' }, T(KE('ADD'), K('เพิ่ม')));
+    const doAdd = async () => { addBtn.disabled = true; message(T(KE('Looking…'), K('กำลังค้นหา…'))); const m = await addByCode(input.value); message(m || T(KE('Request sent.'), K('ส่งคำขอแล้ว'))); addBtn.disabled = false; };
     addBtn.addEventListener('click', doAdd);
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') doAdd(); });
     const row = (id, sub, ...actions) => el('div', { class: 'fr-row' }, avatar(id), el('div', { class: 'fr-who' }, el('b', null, nameOf(id)), el('span', null, sub)), ...actions);
@@ -239,30 +239,30 @@
     const isFriendOrPending = (id) => L.mineOk.has(id);
     const notFriends = roomPlayers.filter((p) => !isFriendOrPending(p.userId));
     const parts = [
-      el('h3', null, T('YOUR FRIEND CODE', K('โค้ดเพื่อนของคุณ'))),
+      el('h3', null, T(KE('YOUR FRIEND CODE'), K('โค้ดเพื่อนของคุณ'))),
       el('div', { class: 'fr-code' }, el('b', null, myProfile ? myProfile.friendCode : '······'),
-        el('button', { type: 'button', onclick: async (e) => { try { await navigator.clipboard.writeText(myProfile.friendCode); e.target.textContent = T('COPIED', K('คัดลอกแล้ว')); } catch (err) {} } }, T('COPY', K('คัดลอก')))),
-      el('h3', null, T('ADD A FRIEND', K('เพิ่มเพื่อน'))),
+        el('button', { type: 'button', onclick: async (e) => { try { await navigator.clipboard.writeText(myProfile.friendCode); e.target.textContent = T(KE('COPIED'), K('คัดลอกแล้ว')); } catch (err) {} } }, T(KE('COPY'), K('คัดลอก')))),
+      el('h3', null, T(KE('ADD A FRIEND'), K('เพิ่มเพื่อน'))),
       el('div', { class: 'fr-add' }, input, addBtn),
       el('div', { class: 'fr-msg' }, msg),
-      L.incoming.length ? [el('h3', null, T('FRIEND REQUESTS', K('คำขอเป็นเพื่อน'))),
+      L.incoming.length ? [el('h3', null, T(KE('FRIEND REQUESTS'), K('คำขอเป็นเพื่อน'))),
         ...L.incoming.map((id) => row(id, T('wants to be friends', K('อยากเป็นเพื่อนกับคุณ')),
-          el('button', { class: 'green', type: 'button', onclick: () => setMine(id, 'ok') }, T('ACCEPT', K('รับ'))),
+          el('button', { class: 'green', type: 'button', onclick: () => setMine(id, 'ok') }, T(KE('ACCEPT'), K('รับ'))),
           el('button', { type: 'button', onclick: () => setMine(id, 'no') }, '✕')))] : null,
-      el('h3', null, T('FRIENDS', K('เพื่อน'))),
+      el('h3', null, T(KE('FRIENDS'), K('เพื่อน'))),
       friendsSorted.length ? friendsSorted.map((id) => {
         const p = profiles.get(id), on = isOnline(p);
         const acts = [];
-        if (code && on && p.room !== code) acts.push(el('button', { class: 'red', type: 'button', disabled: sentInvites.has(id) ? '' : null, onclick: () => invite(id) }, sentInvites.has(id) ? T('INVITED', K('ชวนแล้ว')) : T('INVITE', K('ชวน'))));
-        if (on && p.room && p.room !== code) acts.push(el('button', { type: 'button', onclick: () => joinRoomCode(p.room) }, T('JOIN', K('เข้าห้อง'))));
-        acts.push(el('button', { type: 'button', title: T('Remove friend', K('ลบเพื่อน')), 'aria-label': T('Remove friend', K('ลบเพื่อน')), onclick: () => { if (confirm(T('Remove ', K('ลบ ')) + nameOf(id) + T(' from friends?', K(' ออกจากเพื่อน?')))) setMine(id, null); } }, '−'));
+        if (code && on && p.room !== code) acts.push(el('button', { class: 'red', type: 'button', disabled: sentInvites.has(id) ? '' : null, onclick: () => invite(id) }, sentInvites.has(id) ? T(KE('INVITED'), K('ชวนแล้ว')) : T(KE('INVITE'), K('ชวน'))));
+        if (on && p.room && p.room !== code) acts.push(el('button', { type: 'button', onclick: () => joinRoomCode(p.room) }, T(KE('JOIN'), K('เข้าห้อง'))));
+        acts.push(el('button', { type: 'button', title: T(KE('Remove friend'), K('ลบเพื่อน')), 'aria-label': T(KE('Remove friend'), K('ลบเพื่อน')), onclick: () => { if (confirm(T(KE('Remove '), K('ลบ ')) + nameOf(id) + T(KE(' from friends?'), K(' ออกจากเพื่อน?')))) setMine(id, null); } }, '−'));
         return row(id, statusText(id), ...acts);
-      }) : el('div', { class: 'fr-empty' }, T('No friends yet. Share your code, or add players from your room below.', K('ยังไม่มีเพื่อน ส่งโค้ดให้เพื่อน หรือเพิ่มผู้เล่นในห้องด้านล่าง'))),
-      L.sent.length ? [el('h3', null, T('WAITING FOR THEM', K('รอเพื่อนตอบรับ'))),
-        ...L.sent.map((id) => row(id, T('request sent', K('ส่งคำขอแล้ว')), el('button', { type: 'button', onclick: () => setMine(id, null) }, T('CANCEL', K('ยกเลิก')))))] : null,
-      notFriends.length ? [el('h3', null, T('PLAYERS IN THIS ROOM', K('ผู้เล่นในห้องนี้'))),
-        ...notFriends.map((p) => row(p.userId, '', el('button', { class: 'red', type: 'button', onclick: () => addFriend(p.userId) }, T('+ ADD', K('+ เพิ่มเพื่อน')))))] : null,
-      code ? el('div', { class: 'fr-empty', style: 'margin-top:10px' }, T('Invite online friends into room ', K('ชวนเพื่อนที่ออนไลน์เข้าห้อง ')) + code + '.') : null
+      }) : el('div', { class: 'fr-empty' }, T(KE('No friends yet. Share your code, or add players from your room below.'), K('ยังไม่มีเพื่อน ส่งโค้ดให้เพื่อน หรือเพิ่มผู้เล่นในห้องด้านล่าง'))),
+      L.sent.length ? [el('h3', null, T(KE('WAITING FOR THEM'), K('รอเพื่อนตอบรับ'))),
+        ...L.sent.map((id) => row(id, T('request sent', K('ส่งคำขอแล้ว')), el('button', { type: 'button', onclick: () => setMine(id, null) }, T(KE('CANCEL'), K('ยกเลิก')))))] : null,
+      notFriends.length ? [el('h3', null, T(KE('PLAYERS IN THIS ROOM'), K('ผู้เล่นในห้องนี้'))),
+        ...notFriends.map((p) => row(p.userId, '', el('button', { class: 'red', type: 'button', onclick: () => addFriend(p.userId) }, T(KE('+ ADD'), K('+ เพิ่มเพื่อน')))))] : null,
+      code ? el('div', { class: 'fr-empty', style: 'margin-top:10px' }, T(KE('Invite online friends into room '), K('ชวนเพื่อนที่ออนไลน์เข้าห้อง ')) + code + '.') : null
     ];
     panel.replaceChildren(...parts.flat(2).filter(Boolean));
   }

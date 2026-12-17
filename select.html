@@ -209,18 +209,18 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const T = {
-    en: { hint: 'GRAND MERIDIAN HOTEL · CHOOSE YOUR SURVIVOR · FIRST TO LOCK IN GETS THEM', ability: 'SPECIAL ABILITY', mine: 'YOUR SURVIVOR',
-          room: 'IN THIS ROOM', copy: 'COPY LINK', copied: 'COPIED', leave: 'LEAVE', start: 'START', takenBy: 'TAKEN BY', you: 'YOU',
-          yourPick: 'YOUR PICK', taken: 'TAKEN', available: 'AVAILABLE', lockedStory: 'FINISH THE STORY', lockedStoryHint: 'Finish the story to unlock this survivor.', cancel: 'CANCEL PICK', switchTo: 'SWITCH TO ', lockIn: 'LOCK IN ',
-          openSlot: 'Open slot · join with code ', host: 'Host', locked: 'Locked', choosing: 'Choosing…', player: 'Player ',
-          tooSlow: 'TOO SLOW! SOMEONE JUST TOOK ', view: 'View ',
-          mode: 'GAME MODE', story: 'STORY', free: 'FREESTYLE', test: 'TEST', storyNote: 'Scenes and dialogue for your group (draft)', freeNote: 'Free play, no story', testNote: 'A grey test area to try things out with friends', hostPicks: 'The host picks the mode' },
+    en: { hint: KE('GRAND MERIDIAN HOTEL · CHOOSE YOUR SURVIVOR · FIRST TO LOCK IN GETS THEM'), ability: KE('SPECIAL ABILITY'), mine: KE('YOUR SURVIVOR'),
+          room: KE('IN THIS ROOM'), copy: KE('COPY LINK'), copied: KE('COPIED'), leave: KE('LEAVE'), start: KE('START'), takenBy: KE('TAKEN BY'), you: KE('YOU'),
+          yourPick: KE('YOUR PICK'), taken: KE('TAKEN'), available: KE('AVAILABLE'), lockedStory: KE('FINISH THE STORY'), lockedStoryHint: KE('Finish the story to unlock this survivor.'), cancel: KE('CANCEL PICK'), switchTo: KE('SWITCH TO '), lockIn: KE('LOCK IN '),
+          openSlot: KE('Open slot · join with code '), host: KE('Host'), locked: KE('Locked'), choosing: KE('Choosing…'), player: KE('Player '),
+          tooSlow: KE('TOO SLOW! SOMEONE JUST TOOK '), view: KE('View '),
+          mode: KE('GAME MODE'), story: KE('STORY'), free: KE('FREESTYLE'), test: KE('TEST'), storyNote: KE('Scenes and dialogue for your group (draft)'), freeNote: KE('Free play, no story'), testNote: KE('A grey test area to try things out with friends'), hostPicks: KE('The host picks the mode') },
     th: { hint: K('GRAND MERIDIAN HOTEL · เลือกผู้รอดชีวิต · ใครกดเลือกก่อนได้ตัวนั้น'), ability: K('ความสามารถพิเศษ'), mine: K('ตัวละครของคุณ'),
           room: K('ผู้เล่นในห้อง'), copy: K('คัดลอกลิงก์'), copied: K('คัดลอกแล้ว'), leave: K('ออก'), start: K('เริ่มเกม'), takenBy: K('ถูกเลือกโดย'), you: K('คุณ'),
           yourPick: K('ของคุณ'), taken: K('มีคนเลือกแล้ว'), available: K('ว่าง'), lockedStory: K('ผ่านสตอรี่ก่อน'), lockedStoryHint: K('ต้องผ่านสตอรี่ก่อนจึงจะเล่นตัวนี้ได้'), cancel: K('ยกเลิกการเลือก'), switchTo: K('เปลี่ยนเป็น '), lockIn: K('เลือก '),
           openSlot: K('ช่องว่าง · เข้าร่วมด้วยรหัส '), host: K('หัวห้อง'), locked: K('เลือกแล้ว'), choosing: K('กำลังเลือก…'), player: K('ผู้เล่น '),
           tooSlow: K('ช้าไปนิด! มีคนเพิ่งเลือก '), view: K('ดู '),
-          mode: K('โหมดเกม'), story: 'STORY', free: 'FREESTYLE', test: K('ทดสอบ'), storyNote: K('มีฉากและบทพูดตามกลุ่มตัวละคร (ฉบับร่าง)'), freeNote: K('เล่นอิสระ ไม่มีเนื้อเรื่อง'), testNote: K('พื้นที่สีเทาไว้ทดสอบต่างๆ กับเพื่อน'), hostPicks: K('หัวห้องเป็นคนเลือกโหมด') }
+          mode: K('โหมดเกม'), story: KE('STORY'), free: KE('FREESTYLE'), test: K('ทดสอบ'), storyNote: K('มีฉากและบทพูดตามกลุ่มตัวละคร (ฉบับร่าง)'), freeNote: K('เล่นอิสระ ไม่มีเนื้อเรื่อง'), testNote: K('พื้นที่สีเทาไว้ทดสอบต่างๆ กับเพื่อน'), hostPicks: K('หัวห้องเป็นคนเลือกโหมด') }
   };
   const t = (k) => T[getLang() === 'en' ? 'en' : 'th'][k];
   function applyStatic() {
@@ -261,7 +261,7 @@
   $('ring3').setAttribute('points', hexPts(Array(6).fill(1)));
 
   const ownerOf = (cid) => players.find((p) => p.character === cid) || null;
-  const playerLabel = (p) => (p.userId === user.$id ? 'YOU' : 'P' + p.slot + ' ' + (p.name || '').toUpperCase());
+  const playerLabel = (p) => (p.userId === user.$id ? KE('YOU') : 'P' + p.slot + ' ' + (p.name || '').toUpperCase());
 
   let shownId = null;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -289,8 +289,8 @@
     $('c-pro').textContent = c.strength;
     $('c-con').textContent = c.weakness;
     $('data').setAttribute('points', hexPts(c.vals.map((v) => v / 10)));
-    $('radar').setAttribute('aria-label', c.name + ' stats: ' + ['Health', 'Strength', 'Speed', 'Stealth', 'Stamina', 'Survival'].map((n, i) => n + ' ' + c.vals[i]).join(', '));
-    $('statgrid').replaceChildren(...['HP', 'STR', 'SPD', 'STL', 'STA', 'SRV'].map((s, i) => el('div', { class: 'stat' }, el('span', null, s), el('span', null, c.vals[i]))));
+    $('radar').setAttribute('aria-label', c.name + KE(' stats: ') + [KE('Health'), KE('Strength'), KE('Speed'), KE('Stealth'), KE('Stamina'), KE('Survival')].map((n, i) => n + ' ' + c.vals[i]).join(', '));
+    $('statgrid').replaceChildren(...[KE('HP'), KE('STR'), KE('SPD'), KE('STL'), KE('STA'), KE('SRV')].map((s, i) => el('div', { class: 'stat' }, el('span', null, s), el('span', null, c.vals[i]))));
 
     // Picture: when the survivor changes, the old one fades out sliding left and the new one fades in
     const art = c.select;
@@ -298,7 +298,7 @@
     const changed = shownId !== c.id; shownId = c.id;
     $('c-full').src = art.src; $('c-full').style.height = art.h + 'px';
     $('c-full').style.left = art.seated ? '279px' : '320px';
-    $('c-full').alt = c.name + (art.seated ? ' seated portrait' : ' portrait');
+    $('c-full').alt = c.name + (art.seated ? KE(' seated portrait') : KE(' portrait'));
     if (changed && !reduceMotion) $('c-full').animate([{ opacity: 0, translate: '36px 0' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: 120, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
     $('c-chibi').hidden = !art.seated;                 // without a seated drawing the model itself is the big picture
     $('c-chibi').src = c.chibiColor || c.chibi;
@@ -365,7 +365,7 @@
   async function refresh() {
     players = await listPlayers(code);
     me = players.find((p) => p.userId === user.$id) || null;
-    if (!me) { overlay('YOU LEFT THE ROOM', 'You are no longer in room ' + code + '. <a href="lobby.html">Back to the lobby</a>'); return; }
+    if (!me) { overlay(KE('YOU LEFT THE ROOM'), KE('You are no longer in room ') + code + '. <a href="lobby.html">Back to the lobby</a>'); return; }
     render();
   }
 
@@ -411,12 +411,12 @@
   });
 
   function showStarted() {
-    overlay('ENTERING THE HOTEL…', 'All survivors are locked in.');
+    overlay(KE('ENTERING THE HOTEL…'), KE('All survivors are locked in.'));
     setTimeout(() => { location.href = 'room.html?code=' + code; }, 1200);
   }
 
   (async function init() {
-    if (code.length !== 6) { overlay('NO ROOM CODE', '<a href="lobby.html">Go to the lobby</a> to create or join a room.'); return; }
+    if (code.length !== 6) { overlay(KE('NO ROOM CODE'), '<a href="lobby.html">Go to the lobby</a> to create or join a room.'); return; }
     $('room-code').textContent = code;
     user = await requireUser();
     try {
@@ -424,8 +424,8 @@
       room = joined.room;
       try { localStorage.setItem('uujjgk_room', code); } catch (e) {}
     } catch (e) {
-      overlay('CAN’T JOIN', '');
-      $('ov-text').append(e.message + ' ', el('a', { href: 'lobby.html' }, 'Back to the lobby'));
+      overlay(KE('CAN’T JOIN'), '');
+      $('ov-text').append(e.message + ' ', el('a', { href: 'lobby.html' }, KE('Back to the lobby')));
       return;
     }
     await refresh();
